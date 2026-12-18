@@ -1,0 +1,19 @@
+[
+    {
+        "version": "0.0.1",
+        "date": "2026-12-18",
+        "changes": [
+            "Konzola Na Terenu za upravu kluba (predsjednik, blagajnik, tajnik) i našeg administratora, na hrvatskom i engleskom; izbornik ovisi o ulozi. / The Na Terenu console for a club's board (president, treasurer, secretary) and our admin, in Croatian and English; the menu follows the role.",
+            "Naš administrator: zahtjevi klubova i RNO registar, klubovi, ugovori i paketi, pregled kluba za podršku (samo čitanje, u reviziji), potvrda knjiga i zatvaranja kluba, ekrani platforme. / Our admin: club requests and the RNO register, clubs, contracts and plans, a club's support view (read only, audited), confirming the books and a club's closing, the platform screens.",
+            "Pokretanje kluba i Postavke kluba: kontrolni popis, porezni profil, žiro računi, sportovi, mjesta, osoba za zaštitu djece, uloge i pozivnice. / Starting a club and Club settings: the checklist, the tax profile, bank accounts, sports, places, the safeguarding contact, roles and invitations.",
+            "Članovi, grupe i sezone: popis s pretragom, uvoz iz Excela ili CSV-a, Nova sezona, zakonski popis članova (PDF, Excel), pozivnice roditeljima i pisma s kodom. / Members, groups and seasons: the list with search, import from Excel or CSV, Nova sezona, the statutory members list (PDF, Excel), invitations to parents and letters with a code.",
+            "Upisi: obrazac kluba, javna stranica kluba, zahtjevi za upis i pregled privola. / Sign-ups: the club's form, its public page, the requests and the consents overview.",
+            "Članarine: planovi, obračun s nacrtom, terećenja s pozivom na broj HR01, uplatnice HUB-3A s barkodom, početna stanja. / Fees: plans, the charge run with its draft, charges with HR01 references, HUB-3A slips with the barcode, opening balances.",
+            "Izvadci i uplate: uvoz camt.053 i CSV, uparivanje po pozivu na broj bez klika, prijedlozi, gotovina s potvrdom; Dužnici i opomene s koracima i pauzama. / Statements and payments: camt.053 and CSV import, matching by the reference with no click, suggestions, cash with a confirmation; Debtors and reminders with steps and pauses.",
+            "Blagajna i Knjige: unosi s vrstom, uplatnice i isplatnice, storno, zaključivanje mjeseca, izvoz za knjigovođu, knjiga blagajne i knjiga primitaka i izdataka (PDF, Excel). / Treasury and Books: entries with a type, cash receipts and payouts, storno, month closing, the accountant's export, the cash book and the receipts and expenses book (PDF, Excel).",
+            "Kalendar, Evidencija dolazaka, Obavijesti s „tko je pročitao”, Ankete i knjiga odluka. / The calendar, attendance, announcements with who read them, polls and the decision register.",
+            "Uprava: liječničke svjedodžbe, treneri i posebna uvjerenja, zaštita djece, evidencija uvida, Obveze kluba i Pregled; izvoz podataka kluba i zatvaranje. / The board: medical certificates, coaches and criminal-record certificates, safeguarding, the access log, the club's obligations and the Overview; the club's export and closing.",
+            "Lozinka se traži ponovno prije svake dodjele novca ili osjetljivih podataka. / The password is asked again before any grant of money or sensitive data."
+        ]
+    }
+]

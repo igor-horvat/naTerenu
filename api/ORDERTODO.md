@@ -1,0 +1,223 @@
+# Na Terenu API — deploy cheat-sheet
+
+Travels inside every API archive (`bin/exportVersionToAWSgen.sh` refuses to pack without it) and
+lands in the home's root. The full story (first-time setup, DNS, SES, the buckets, the databases,
+where the field-encryption key is kept, vhosts, certificates, cron, the uptime check) is
+`docs/RUNBOOK-environments.md` in the repo; where this step sits in a release is the root
+`ORDERTODO.md` step 6 (the API first, then the console, the site and the web app); what has to
+happen around it before the pilot club goes live is `../docs/GO-LIVE.md`.
+
+**Nothing is deployed yet** (2026-11-20): the domain `naterenu.app` exists since 2026-12-09 (its Route 53 zone:
+the runbook's §1, done), but no home exists on the box and the rest of the runbook is not carried out (root `ORDERTODO.md`). The deploy scripts name the Staronaut box
+(`EC2_HOST` / `EC2_KEY` in `bin/basicExports.sh` and `app/bin/basicExports.sh`).
+
+## Before every deploy: the checks, on the laptop
+
+```
+cd ~/_mycode/naTerenu/api
+lsof -nP -tiTCP:5190 -sTCP:LISTEN | xargs kill     # laptop: free the local API port if a stale one holds it
+```
+
+```
+cd ~/_mycode/naTerenu/api
+pnpm test                                  # every spec (jest), the 16 *.db.spec.ts each on a throwaway MySQL with the demo
+                                           # (~1.5 min; needs the MySQL binaries); a missing node_modules: pnpm install --frozen-lockfile
+npm run build && npm run test:platform     # the platform end to end: the built API on its own throwaway MySQL, nothing sent;
+                                           # "133 passed, 0 failed" (port 5190 free, or API_PORT=5198)
+bash bin/rehearsal.sh                      # every flow, PLAN §3-§4 as one story, on its own throwaway MySQL (port 3399;
+                                           # naTerenu_code untouched) through the API on 5190: "0 failed" (../docs/REHEARSAL.md)
+bash bin/CheckErrorCodes.sh                # the error registry = the i18n files' errorcode block
+bash bin/CheckEraseCoverage.sh             # export / erase cover every user column; reads naTerenu_code
+bash bin/CheckDataRights.sh --db           # every table is a row of docs/DATA-rights.md (what the export gives, what an erase does)
+bash bin/CheckDbTimezones.sh               # MySQL's time-zone tables (Zagreb's wall-clock time: the calendar, the daily steps)
+bash bin/CheckSensitiveProcs.sh            # every proc that touches health or criminal-record data writes the sensitive-data log
+bash bin/CheckS3UrlColumns.sh
+npm run build && PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/CheckMemberResponses.sh
+                                           # the contact-details check: every member-facing route as six demo personas
+```
+
+```
+cd ~/_mycode/naTerenu/app
+bash bin/CheckI18nKeys.sh --all && bash bin/CheckLegalVersions.sh
+```
+
+`pnpm test` is every spec, the real procedures included (task 33: each `*.db.spec.ts` on a throwaway
+MySQL of its own, cloned from one built per run; never `naTerenu_code`); `npm run test:platform` is the
+platform end to end through the built API (`/health`, sign-up to erase, a guardian's invitation, the
+socket, no secret in a log) on its own throwaway MySQL, mail only logged, no push, no jobs, every key of
+`.env` overridden -- it stops at the first mail that was not suppressed; the rehearsal is every flow of
+the first version end to end (`RECORD=1` also writes the run into `../docs/REHEARSAL.md`; `SKIP_BUILD=1`
+uses `dist/` as it is), and the `Check*.sh` scripts hold the rules a test cannot see. `test:platform`,
+the rehearsal and `withLocalServers.sh` need port 5190 free (each takes `API_PORT`). Which test is for
+what: `CLAUDE.md` › "Tests".
+
+## Ship, from the laptop
+
+```
+cd ~/_mycode/naTerenu/api
+bash bin/exportVersionToAWSgen.sh                                # -> DEV  (~/naTerenu_dev)   api + srv + web + appweb
+printf 'prod\n' | TARGET=prod bash bin/exportVersionToAWSgen.sh  # -> PROD (~/naTerenu_prod); 'prod' typed for you
+```
+
+`DRY_RUN=1` builds and packs everything and uploads nothing (checked for dev and prod on
+2026-11-13, task 27); `API_ONLY=1` ships the API alone, `SKIP_SRV=1` / `SKIP_WEB=1` /
+`SKIP_APPWEB=1` leave the console / the site / the app's web build out.
+
+## THIS release: the first one (0.0.1), DB version 20
+
+A new home builds the schema from `mysql/tables/`, already at the current version
+(`mysql/currentDBversion.txt`): there is nothing to migrate. Follow `docs/RUNBOOK-environments.md`
+§3 and §5 (the homes and their `.env`, prepare, secrets, `createTablesInDB.sh`,
+`saveProceduresInDB.sh`, `runWorkingToRunning.sh`, the front ends, the first admin), then §6 (cron:
+the hourly dump, the logs, the daily dumps to S3) and §7 (the uptime check). In short, on the box:
+
+```
+cd ~/naTerenu_dev                                        # prod: ~/naTerenu_prod, prod_ in the names
+bash bin/prepareThatVersion.sh "$(ls -t exports/api_dev_*.tar.bz2 | head -1)"
+bash bin/ensureSecrets.sh
+printf 'YES\n' | bash bin/createTablesInDB.sh             # prod wants the name typed: printf 'naTerenu_prod\n' | …
+bash bin/saveProceduresInDB.sh
+bash bin/runWorkingToRunning.sh
+bash bin/CheckDbTimezones.sh
+```
+
+The very first archive into a home has no `bin/` yet: the bootstrap block of RUNBOOK §5 unpacks
+`getPrepareScript.sh` first. **On prod, copy `FIELD_ENCRYPTION_KEY` into the password manager right
+after `bin/ensureSecrets.sh` made it**: losing it loses every OIB and chat text (RUNBOOK §3, *The
+field-encryption key: where it is kept*). **Never load the demo data on a server**
+(`bin/seedDemo.sh` refuses), and never run `bin/rehearsal.sh` or `bin/e2eTask02.sh` there (they
+refuse too). Check: `curl -s http://127.0.0.1:5191/api/v1/check/health` (prod 5192) --
+`{"ok":true,"db":"ok","jobs":"ok","daily":"ok"}`; `…/api/v1/check` names the last daily step
+(`lastDailyStep` is `null` until the first one has run, 03:00); `curl -s http://127.0.0.1:5191/api/v1/health` -- no
+token, `{"ok":true,"config":"dev","version":"<APPVERSION.txt>","db":true,"schema":20,"time":"…Z"}` (task 30): the version
+that was just shipped and the schema it runs on. `"db":false` there means the database or a procedure is missing
+(`bin/saveProceduresInDB.sh`).
+
+## Every later release: the migration ladder
+
+**Run the transforms above `SELECT MAX(Version) FROM VersionDB`**, in order, then the procedures
+once. Each transform is guarded and idempotent (run twice, it changes nothing;
+`mysql/transform/README.md`). Never skip one in the middle. Stop the API across the window when a
+transform or a procedure's signature changes (the old code would call the new procedures).
+The `connectToDB.sh` line first says where to start. After that, each import ends "done" and then
+"database version now N", the `-> N` of its line (task 41), so the next one is `verN_to_verN+1.sql`
+with no lookup in between. A "WARNING: could not read MAX(Version)" after "done" means the import
+itself worked, only the read did not: check with the `connectToDB.sh` line before the next one.
+
+```
+cd ~/naTerenu_dev                              # prod: ~/naTerenu_prod
+echo "SELECT MAX(Version) FROM VersionDB;" | bash bin/connectToDB.sh
+pm2 stop naTerenuApiDev                        # prod: naTerenuApiProd -- only if a transform or a proc signature changes
+bash bin/backupDatabase.sh
+bash bin/prepareThatVersion.sh exports/<api_archive>
+bash bin/importInDBFromFile.sh -f mysql/transform/ver1_to_ver2.sql     # -> 2, club onboarding (task 07)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver2_to_ver3.sql     # -> 3, seasons, groups, members, the members list (08)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver3_to_ver4.sql     # -> 4, the import from Excel and CSV (09)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver4_to_ver5.sql     # -> 5, guardians, invitations, claims (10)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver5_to_ver6.sql     # -> 6, the sign-up form and consents (11)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver6_to_ver7.sql     # -> 7, fee plans and charges (12)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver7_to_ver8.sql     # -> 8, HUB-3A slips (13)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver8_to_ver9.sql     # -> 9, bank statements, matching, cash (14)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver9_to_ver10.sql    # -> 10, reminders and debtors (15)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver10_to_ver11.sql   # -> 11, the calendar and RSVP (16)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver11_to_ver12.sql   # -> 12, attendance (17)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver12_to_ver13.sql   # -> 13, the chat with the safeguarding rules (18)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver13_to_ver14.sql   # -> 14, announcements (19)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver14_to_ver15.sql   # -> 15, medical certificates, the sensitive-data log (20)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver15_to_ver16.sql   # -> 16, the coach register, criminal-record certificates (21)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver16_to_ver17.sql   # -> 17, the treasury (22; the books, task 23, needed none)
+bash bin/saveProceduresInDB.sh && bash bin/importInDBFromFile.sh -f mysql/transform/ver16_to_ver17.sql   # 17 AGAIN, after the procs: the second run backfills the entries
+bash bin/importInDBFromFile.sh -f mysql/transform/ver17_to_ver18.sql   # -> 18, polls and the register of decisions (24)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver18_to_ver19.sql   # -> 19, Home, the child's page, the obligations list (25)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver19_to_ver20.sql   # -> 20, data rights and the club's exit (26)
+bash bin/saveProceduresInDB.sh                 # always
+bash bin/runWorkingToRunning.sh
+curl -s http://127.0.0.1:5191/api/v1/check/health   # prod: 5192 -- {"ok":true,"db":"ok","jobs":"ok","daily":"ok"}
+curl -s http://127.0.0.1:5191/api/v1/health         # prod: 5192 -- "version" = the archive's, "db":true, "schema" = currentDBversion.txt
+```
+
+Each line only when the database is below its target (a database at 18 runs the last two; one below 17 runs 17's transform twice, as written: api/CLAUDE.md, Layout). The
+first release builds version 20 directly (above), so today no home needs any of them; the laptop's
+`naTerenu_code` went up the same ladder, task by task. A later release that changes the schema adds
+its `ver<N>_to_ver<N+1>.sql` here, with its line, before the procedures.
+
+## Two environments, one server
+
+| home | .env NODE_ENV | pm2 | port | database | API host |
+|---|---|---|---|---|---|
+| `~/naTerenu_prod` | `production` | `naTerenuApiProd` | 5192 | `naTerenu_prod` | api.naterenu.app |
+| `~/naTerenu_dev` | `development` | `naTerenuApiDev` | 5191 | `naTerenu_dev` | api.dev.naterenu.app |
+
+(The dev process is `naTerenuApiDev` since task 31, as every app's dev process; nothing was ever
+deployed under the old name.) `NODE_ENV` lives in each home's `.env`, **not** in `~/.bashrc`. Every script refuses
+to run when the `.env` and the directory name disagree. The steps of a release, in that home:
+
+```
+cd ~/naTerenu_dev
+# 1. unpack + pnpm install --prod into working/ (the live API is untouched until step 3)
+#    Needs pnpm on the server ONCE: node -v (>= 22.13), then npm install -g pnpm@11.28.5
+bash bin/prepareThatVersion.sh "$(ls -t exports/api_dev_*.tar.bz2 | head -1)"
+
+# 2. secrets -- the API REFUSES TO START without JWT_SECRET, JWT_REFRESH_SECRET, COOKIE_SECRET,
+#    FIELD_ENCRYPTION_KEY and DB_HOST/DB_USER/DB_PASSWORD/DB_NAME in this home's .env.
+bash bin/ensureSecrets.sh --check     # reports only, never prints a value
+bash bin/ensureSecrets.sh             # adds what is missing; keeps what is set (never replaces the field key)
+
+# 2b. a transform, if the schema changed (the ladder above), then the procedures
+bash bin/saveProceduresInDB.sh
+
+# 3. swap working/ -> running/ and (re)start pm2 with this home's NODE_ENV
+bash bin/runWorkingToRunning.sh
+
+# 4. the static builds, in this order (their deploy scripts came in the API archive)
+bash bin/deploySrvVersion.sh "$(ls -t exports/srv_dev_*.tar.bz2 | head -1)"         # admin(.dev).naterenu.app
+bash bin/deployWebVersion.sh "$(ls -t exports/web_dev_*.tar.bz2 | head -1)"         # (dev.)naterenu.app
+bash bin/deployAppWebVersion.sh "$(ls -t exports/appweb_dev_*.tar.bz2 | head -1)"  # app(.dev).naterenu.app, the letters' host
+```
+
+Check (RUNBOOK §5, round 5's table): `curl -s https://api.dev.naterenu.app/api/v1/check` says
+`"ok":true` with the last daily step, `…/check/health` says `{"ok":true,"db":"ok","jobs":"ok","daily":"ok"}`;
+the boot log says `mail transport OK`, `field encryption: key #1 loaded`; `dev.naterenu.app`,
+`admin.dev.naterenu.app` and `app.dev.naterenu.app` answer 200; a club's sign-up link
+`https://app.dev.naterenu.app/k/<slug>/upis` opens the form; sign in to the console.
+
+The API binds to **127.0.0.1** only; each vhost proxies to `http://127.0.0.1:5191/` (dev) or
+`http://127.0.0.1:5192/` (prod) with WebSockets (the chat, "Plaćeno" at once and the attendance
+sheet need them; RUNBOOK §4). The daily job (charges, reminders, RSVP reminders, the medical,
+background and obligations steps) runs inside the API: nothing to install (RUNBOOK §5, *The daily
+job*). Never `JOBS=0` in a home's `.env`: no slip, reminder or invitation would ever go out.
+
+## Cron and backups
+
+RUNBOOK §6 adds the lines once (the hourly dump on the box, the nightly log cleaning, the daily
+dumps to `s3://staronaut-backups/naTerenu-<env>/daily/`). Run each once by hand first;
+`bash bin/backupDatabase.sh --verify` restores the newest dump and proves it works; *Restoring one*
+in §6 is the deliberate, by-hand restore. §7 is the uptime check (Route 53's, and
+`bin/uptimeCheck.sh` on the box mailing `UPTIME_MAIL_TO`: written, not installed).
+
+## Rollback
+
+- **The API:** the previous archive is still in `exports/`; procedures are not versioned with it,
+  so re-import them from the same archive:
+  ```
+  cd ~/naTerenu_prod && P=$(ls -t exports/api_prod_*.tar.bz2 | sed -n 2p) && echo "back to $P" \
+    && bash bin/prepareThatVersion.sh "$P" && bash bin/saveProceduresInDB.sh && bash bin/runWorkingToRunning.sh
+  ```
+- **A front end:** `printf 'y\n' | bash bin/deploySrvVersion.sh --rollback` (also
+  `deployWebVersion.sh`, `deployAppWebVersion.sh`), from the home you deployed to.
+- **A transform** is not undone: restore the dump `backupDatabase.sh` made just before the release
+  (RUNBOOK › Rollback). **Payments matched and cash entries numbered after that dump would be
+  lost**: never restore over a day the clubs worked; fix forward instead.
+
+## Never
+
+- run `createTablesInDB.sh` in a home that holds data you want (on prod it makes you type the
+  database name; on dev a plain YES wipes it);
+- lose, replace by hand or "regenerate" `FIELD_ENCRYPTION_KEY` (every OIB and chat text of that
+  environment becomes unreadable), or restore a prod dump into dev;
+- copy one home's `.env` to the other without changing `NODE_ENV`, `DB_*`, the three secrets, the
+  field-encryption key, the bucket and the IAM key;
+- load the demo data, run the rehearsal or an e2e script on a server;
+- point the dev app build (`.dev` bundle) at the production API, or the other way round;
+- print claim-code letters from dev or before the domain and the app host are live: the app host is
+  printed on them (PLAN §1.5).

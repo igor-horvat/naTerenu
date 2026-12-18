@@ -1,0 +1,149 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+
+import { DatabaseService } from '../../../common/database/mysql2.db.service';
+import { ReturnData } from '../../../common/database/mysql.db.return';
+
+/** What SchoolClassSave takes after the three ids. */
+export interface ClassFields {
+    forPersonID: number | null;
+    forUserID: number | null;
+    forName: string;
+    className: string;
+    schoolName: string;
+    schoolYear: string;
+    notes: string;
+}
+
+/** What SchoolContactSave takes after the three ids. */
+export interface ContactFields {
+    personID: number | null;
+    role: string;
+    name: string;
+    label: string;
+    phone: string;
+    email: string;
+    isEmergency: number;
+}
+
+/** What SchoolClassmateSave takes after the three ids. */
+export interface ClassmateFields {
+    /** A person = linked; 0 = just the name (DB 39); null = on an update, as it is. */
+    personID: number | null;
+    childName: string;
+    notes: string;
+    /** The parents as they are now, JSON for the proc; null leaves them alone. */
+    parents: Array<{ PersonID?: number; Name?: string; Phone?: string }> | null;
+}
+
+/**
+ * School (DB 32; shown as Classmates since DB 39): a class or group, its teachers and
+ * emergency numbers, and the classmates with their parents -- each a name, or linked
+ * to a person in People. Every rule -- membership, who may change a class
+ * (SchoolClassAccess), allowances, limits -- is in the procedures; this only calls them.
+ */
+@Injectable()
+export class SchoolService {
+
+    constructor(
+        @Inject(DatabaseService) private dbService: DatabaseService,
+    ) { }
+    private readonly logger = new Logger('SchoolService');
+
+    public async activeHouseholdID(requestID: string, userID: number): Promise<number> {
+        const ret = await this.dbService.procedureExecute(
+            requestID, 'CALL UserActiveHouseholdGet(?)', [userID],
+        );
+        return Number((ret['data'][0] as Array<{ ActiveHouseholdID: number }>)?.[0]?.ActiveHouseholdID ?? 0);
+    }
+
+    /** Sets 'classes' (every year, DB 42), 'groups', 'contacts', 'classmates' and 'parents'. */
+    public schoolGet(requestID: string, householdID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolGet' });
+        return this.dbService.procedureExecute(requestID, 'CALL SchoolGet(?, ?)', [householdID, userID]);
+    }
+
+    /** ClassID 0 creates. */
+    public classSave(
+        requestID: string, classID: number, householdID: number, userID: number, f: ClassFields,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolClassSave' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL SchoolClassSave(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [classID, householdID, userID, f.forUserID, f.forName, f.className, f.schoolName, f.schoolYear, f.notes, f.forPersonID],
+        );
+    }
+
+    public classArchive(requestID: string, classID: number, userID: number, archive: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolClassArchive' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL SchoolClassArchive(?, ?, ?)', [classID, userID, archive],
+        );
+    }
+
+    /** DB 42: one year of the class, or (wholeGroup 1) every year of it. */
+    public classDelete(requestID: string, classID: number, userID: number, wholeGroup: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolClassDelete' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL SchoolClassDelete(?, ?, ?)', [classID, userID, wholeGroup],
+        );
+    }
+
+    /** DB 42: the next year of the class, copied from its latest year. Set 'class'. */
+    public classNewYear(
+        requestID: string, classID: number, userID: number, className: string, schoolYear: string,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolClassNewYear' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL SchoolClassNewYear(?, ?, ?, ?)', [classID, userID, className, schoolYear],
+        );
+    }
+
+    /** ContactID 0 creates in `classID`; an update ignores `classID`. */
+    public contactSave(
+        requestID: string, contactID: number, classID: number, userID: number, f: ContactFields,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolContactSave' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL SchoolContactSave(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [contactID, classID, userID, f.role, f.name, f.label, f.phone, f.email, f.isEmergency, f.personID],
+        );
+    }
+
+    public contactDelete(requestID: string, contactID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolContactDelete' });
+        return this.dbService.procedureExecute(requestID, 'CALL SchoolContactDelete(?, ?)', [contactID, userID]);
+    }
+
+    /** ClassmateID 0 creates in `classID`; an update ignores `classID`. */
+    public classmateSave(
+        requestID: string, classmateID: number, classID: number, userID: number, f: ClassmateFields,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolClassmateSave' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL SchoolClassmateSave(?, ?, ?, ?, ?, ?, ?)',
+            [classmateID, classID, userID, f.personID, f.childName, f.notes,
+                f.parents === null ? null : JSON.stringify(f.parents)],
+        );
+    }
+
+    /** DB 39: link a classmate to a person (personID > 0) or unlink them (0). Set 'classmate'. */
+    public classmateLink(requestID: string, classmateID: number, userID: number, personID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolClassmateLink' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL SchoolClassmateLink(?, ?, ?)', [classmateID, userID, personID],
+        );
+    }
+
+    /** DB 39: link a classmate's parent to a person (personID > 0) or unlink them (0). Set 'parent'. */
+    public parentLink(requestID: string, parentID: number, userID: number, personID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolParentLink' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL SchoolParentLink(?, ?, ?)', [parentID, userID, personID],
+        );
+    }
+
+    public classmateDelete(requestID: string, classmateID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> SchoolClassmateDelete' });
+        return this.dbService.procedureExecute(requestID, 'CALL SchoolClassmateDelete(?, ?)', [classmateID, userID]);
+    }
+}

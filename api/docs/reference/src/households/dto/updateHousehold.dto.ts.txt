@@ -1,0 +1,9 @@
+import { IsDefined, IsString, MaxLength, MinLength } from 'class-validator';
+
+export class UpdateHouseholdDto {
+    @IsDefined({ message: '41564' })
+    @IsString({ message: '41564' })
+    @MinLength(1, { message: '41565' })
+    @MaxLength(60, { message: '41565' })
+    Name!: string;
+}

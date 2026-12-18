@@ -1,0 +1,4 @@
+{
+  "NSCameraUsageDescription": "Na Terenu uses the camera to scan the QR code on a club's letter and when you take a profile photo yourself.",
+  "NSPhotoLibraryUsageDescription": "Na Terenu opens your photos only when you choose a profile photo yourself."
+}

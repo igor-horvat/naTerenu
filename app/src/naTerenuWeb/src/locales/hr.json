@@ -1,0 +1,655 @@
+{
+    "web": {
+        "nav": {
+            "features": "Što dobivate",
+            "how": "Kako počinje",
+            "faq": "Pitanja",
+            "contact": "Prijavite klub",
+            "menu": "Izbornik",
+            "skip": "Prijeđi na sadržaj",
+            "language": "Jezik",
+            "theme": "Tema",
+            "themeSystem": "Sustav",
+            "themeLight": "Svijetla",
+            "themeDark": "Tamna"
+        },
+        "meta": {
+            "homeTitle": "{{brand}} — cijeli klub na jednom mjestu",
+            "homeDescription": "Aplikacija za sportske klubove: članovi i roditelji, članarine s uplatnicama i uparivanjem izvadaka, tjedan ekipe i papirologija koju svaki klub mora voditi."
+        },
+        "hero": {
+            "eyebrow": "Za uprave sportskih klubova",
+            "title": "Cijeli klub na jednom mjestu",
+            "sub": "Članovi i njihovi roditelji, članarine s uplatnicama i uparivanjem bankovnih izvadaka, tjedan ekipe i papirologija koju svaki klub mora voditi. Uprava radi u konzoli, a treneri i roditelji u aplikaciji.",
+            "ctaRequest": "Prijavite klub",
+            "ctaFeatures": "Što dobivate",
+            "note": "Klubove uključujemo jedan po jedan, nakon razgovora s upravom."
+        },
+        "placeholder": {
+            "heroShot": "Tjedan ekipe",
+            "hint": "Snimka zaslona slijedi"
+        },
+        "features": {
+            "eyebrow": "Što dobivate",
+            "title": "Jedna aplikacija umjesto Excela, Vibera i fascikla",
+            "sub": "Sve što uprava, treneri i roditelji danas rade na pet mjesta, na jednom.",
+            "members": {
+                "name": "Članovi i popis članova",
+                "body": "Članove uvezete iz Excela ili CSV-a, razvrstate po sezonama, sekcijama i grupama, a zakonski popis članova uvijek je spreman za ispis."
+            },
+            "parents": {
+                "name": "Roditelji i skrbnici",
+                "body": "Svako dijete ima svoje odrasle: mamu, tatu, skrbnika, a po potrebi i baku ili djeda kao pratnju. Svatko vidi samo svoje dijete, a vlastiti račun dijete može imati od 16. godine."
+            },
+            "fees": {
+                "name": "Članarine i uplatnice",
+                "body": "Odredite članarine po grupi, a aplikacija izradi zaduženja i HUB-3A uplatnice s barkodom i pozivom na broj. Roditelj uplatnicu dobije u aplikaciji, e-poštom ili poveznicom."
+            },
+            "bank": {
+                "name": "Izvadci i dužnici",
+                "body": "Učitate izvadak iz internetskog bankarstva i uplate se same upare sa zaduženjima. Blagajnik odmah vidi tko duguje, a opomene se šalju po vašem rasporedu."
+            },
+            "week": {
+                "name": "Tjedan ekipe",
+                "body": "Treninzi i utakmice u kalendaru, dolazim ili ne dolazim jednim dodirom, evidencija dolazaka, obavijesti i razgovori grupe, uz pravila koja štite djecu."
+            },
+            "paperwork": {
+                "name": "Papirologija kluba",
+                "body": "Rokovi liječničkih pregleda, registar trenera, posebna uvjerenja za rad s djecom, blagajna i poslovne knjige, ankete i odluke uprave. Aplikacija vas podsjeti prije nego što rok istekne."
+            }
+        },
+        "how": {
+            "eyebrow": "Kako počinje",
+            "title": "Od prijave do prvog treninga u aplikaciji",
+            "sub": "Roditelji ne čuju ništa dok uprava ne kaže da je sve spremno.",
+            "request": {
+                "name": "Prijava kluba",
+                "body": "Član uprave prijavi klub njegovim OIB-om. Podatke kluba povučemo iz javnog registra, a mi provjerimo da prijavu šalje osoba iz kluba."
+            },
+            "agreement": {
+                "name": "Ugovor o obradi podataka",
+                "body": "Klub je voditelj obrade podataka svojih članova, a mi ih obrađujemo za klub. To uređuje ugovor koji potpisujemo prije nego što klub počne s radom."
+            },
+            "setup": {
+                "name": "Postavljanje",
+                "body": "Predsjednik upiše podatke kluba i pozove upravu. Tajnik otvori sezonu i grupe te uveze članove, a blagajnik postavi članarine. Sve možete pregledati prije nego što išta ode roditeljima."
+            },
+            "live": {
+                "name": "Klub je aktivan",
+                "body": "Roditelji i članovi dobiju pozivnice, a od tada stižu uplatnice, podsjetnici i obavijesti. Treneri vode tjedan ekipe u aplikaciji."
+            }
+        },
+        "faq": {
+            "eyebrow": "Pitanja",
+            "title": "Što uprave najčešće pitaju",
+            "who": {
+                "q": "Za koga je {{brand}}?",
+                "a": "Za sportske klubove u Hrvatskoj, ponajprije udruge s djecom i mladima: za predsjednika, tajnika i blagajnika, trenere i voditelje ekipa te za roditelje i članove."
+            },
+            "parents": {
+                "q": "Moraju li roditelji instalirati aplikaciju?",
+                "a": "Ne moraju. Ista aplikacija radi i u pregledniku, a uplatnicu roditelj može otvoriti i poveznicom, bez korisničkog računa. Aplikacija na mobitelu donosi obavijesti na zaslon."
+            },
+            "excel": {
+                "q": "Imamo članove u Excelu. Moramo li sve prepisivati?",
+                "a": "Ne. Popis uvezete iz Excela ili CSV-a, provjerite ga i tek onda šaljete pozivnice roditeljima."
+            },
+            "data": {
+                "q": "Čiji su podaci o članovima?",
+                "a": "Klupski. Klub je voditelj obrade, a mi izvršitelj prema ugovoru o obradi podataka. Kad klub odlazi, dobiva izvoz svih svojih podataka."
+            },
+            "invoices": {
+                "q": "Izdaje li {{brand}} račune?",
+                "a": "Ne. {{brand}} ne izdaje fiskalizirane račune ni eRačune i ne prima uplate: članarine roditelji plaćaju uplatnicom na račun kluba, a klub u aplikaciji vodi zaduženja, uplate i blagajnu."
+            },
+            "devices": {
+                "q": "Što nam treba od opreme?",
+                "a": "Ništa novo. Uprava radi u pregledniku na računalu, a treneri i roditelji na mobitelu ili u pregledniku."
+            }
+        },
+        "contact": {
+            "title": "Prijavite klub",
+            "sub": "Prijavu ispunjava član uprave, s OIB-om kluba. Javit ćemo vam se čim je pregledamo.",
+            "subMail": "Napišite nam koji je vaš klub, koliko ima članova i koja je vaša uloga u upravi. Javit ćemo vam se i dogovoriti sljedeće korake.",
+            "questions": "Imate pitanje prije prijave? Pišite nam:",
+            "cta": "Prijavite klub",
+            "ctaMail": "Pišite nam: {{email}}"
+        },
+        "footer": {
+            "blurb": "Članovi i roditelji, članarine i uplatnice, tjedan ekipe i papirologija kluba.",
+            "clubs": "Za klubove",
+            "legal": "Pravno",
+            "terms": "Uvjeti korištenja",
+            "privacy": "Privatnost",
+            "cookies": "Kolačići",
+            "dpa": "Obrada podataka za klubove"
+        },
+        "auth": {
+            "backToSite": "Natrag na početnu stranicu",
+            "code": "Kod"
+        },
+        "apps": {
+            "open": "Otvori aplikaciju",
+            "browser": "Otvori u pregledniku",
+            "appStore": "App Store",
+            "googlePlay": "Google Play",
+            "comingSoon": "Aplikacija uskoro stiže u App Store i Google Play. Do tada sve radi u pregledniku."
+        },
+        "verifyEmail": {
+            "metaTitle": "Potvrda e-pošte — {{brand}}",
+            "metaDescription": "Potvrdite svoju adresu e-pošte za aplikaciju {{brand}}.",
+            "checking": "Potvrđujemo vašu e-poštu…",
+            "checkingSub": "Pričekajte trenutak.",
+            "invalidTitle": "Neispravna poveznica",
+            "invalidBody": "Ova poveznica za potvrdu nedostaje ili je oštećena. Provjerite nije li je vaš program za e-poštu prelomio u dva reda.",
+            "okTitle": "E-pošta je potvrđena",
+            "okBody": "To je bilo sve. Otvorite aplikaciju {{brand}} i prijavite se.",
+            "failedTitle": "Potvrda nije uspjela",
+            "failedFallback": "Zatražite novu poruku za potvrdu i pokušajte ponovno."
+        },
+        "newPassword": {
+            "metaTitle": "Nova lozinka — {{brand}}",
+            "metaDescription": "Odaberite novu lozinku za svoj račun u aplikaciji {{brand}}.",
+            "title": "Postavite novu lozinku",
+            "sub": "Odaberite lozinku koju još niste koristili.",
+            "password": "Nova lozinka",
+            "confirm": "Potvrdite novu lozinku",
+            "rule": "Najmanje 8 znakova, s malim i velikim slovom i brojkom.",
+            "submit": "Postavi lozinku",
+            "saving": "Spremanje…",
+            "weak": "Lozinka mora imati najmanje 8 znakova, malo i veliko slovo i brojku.",
+            "mismatch": "Lozinke se ne podudaraju.",
+            "invalidTitle": "Neispravna poveznica",
+            "invalidBody": "Ova poveznica za promjenu lozinke nedostaje ili je oštećena. Zatražite novu na zaslonu za prijavu.",
+            "doneTitle": "Lozinka je promijenjena",
+            "doneBody": "Sada se možete prijaviti s novom lozinkom.",
+            "failedFallback": "Nismo mogli postaviti novu lozinku. Poveznica je možda istekla ili je već iskorištena."
+        },
+        "invite": {
+            "metaTitle": "Pozivnica — {{brand}}",
+            "metaDescription": "Pozivnica u aplikaciju {{brand}}.",
+            "checking": "Provjeravamo pozivnicu…",
+            "invalidTitle": "Neispravna poveznica",
+            "invalidBody": "Poveznica pozivnice nedostaje ili je oštećena. Provjerite nije li je vaš program za e-poštu prelomio u dva reda.",
+            "goneTitle": "Pozivnica više ne vrijedi",
+            "goneBody": "Pozivnica je istekla, opozvana ili je već iskorištena. Zamolite osobu koja vas je pozvala da vam pošalje novu.",
+            "closedTitle": "Pozivnica se sada ne može prihvatiti",
+            "closedBody": "Klub trenutačno ne radi u aplikaciji {{brand}} (zatvoren je ili privremeno zaustavljen). Obratite se upravi kluba.",
+            "failedTitle": "Pozivnicu nismo mogli otvoriti",
+            "failedFallback": "Pokušajte ponovno za nekoliko minuta.",
+            "clubRole": {
+                "title": "Pozivnica u klub",
+                "sub": "Pozvani ste u klub, s ulogom navedenom u nastavku."
+            },
+            "guardian": {
+                "title": "Pozivnica za dijete",
+                "subFull": "Pozvani ste da u aplikaciji {{brand}} budete skrbnik djeteta: vidite sve o djetetu u klubu, primate uplatnice i dajete privole.",
+                "subHelper": "Pozvani ste da u aplikaciji {{brand}} budete pratnja djeteta: pratite raspored i dolaske, bez članarina i privola."
+            },
+            "ownAccount": {
+                "title": "Vaš vlastiti račun",
+                "sub": "Pozvani ste da otvorite vlastiti račun u aplikaciji {{brand}}. Vlastiti račun moguć je od navršenih 16 godina."
+            },
+            "role": {
+                "president": "predsjednik",
+                "treasurer": "blagajnik",
+                "secretary": "tajnik",
+                "coach": "trener",
+                "team_manager": "voditelj ekipe",
+                "other": "uloga u klubu"
+            },
+            "relation": {
+                "mother": "mama",
+                "father": "tata",
+                "legal_guardian": "skrbnik",
+                "grandmother": "baka",
+                "grandfather": "djed",
+                "other": "druga odrasla osoba"
+            },
+            "level": {
+                "full": "skrbnik",
+                "helper": "pratnja"
+            },
+            "facts": {
+                "club": "Klub",
+                "role": "Uloga",
+                "groups": "Grupe",
+                "children": "Za dijete ili djecu",
+                "forWhom": "Za",
+                "relation": "Vi ste",
+                "level": "Kao",
+                "from": "Poziva vas",
+                "email": "E-pošta",
+                "expires": "Vrijedi do",
+                "member": "Član",
+                "record": "Članski karton"
+            },
+            "hasAccountTitle": "Prijavite se svojim računom",
+            "hasAccountBody": "Adresa {{email}} već ima račun u aplikaciji {{brand}}. Prijavite se njome u aplikaciji ili u pregledniku i ondje prihvatite pozivnicu.",
+            "signUp": {
+                "title": "Otvorite račun",
+                "sub": "Račun će biti otvoren na adresu {{email}}, na koju je stigla pozivnica.",
+                "name": "Ime",
+                "surname": "Prezime (nije obvezno)",
+                "password": "Lozinka",
+                "confirm": "Potvrdite lozinku",
+                "rule": "Najmanje 8 znakova, s malim i velikim slovom i brojkom.",
+                "accept": "Prihvaćam",
+                "privacyLink": "pravila privatnosti",
+                "termsLink": "uvjete korištenja",
+                "submit": "Otvori račun i prihvati pozivnicu",
+                "saving": "Otvaramo račun…",
+                "weak": "Lozinka mora imati najmanje 8 znakova, malo i veliko slovo i brojku.",
+                "mismatch": "Lozinke se ne podudaraju.",
+                "consentMissing": "Za otvaranje računa prihvatite pravila privatnosti i uvjete korištenja.",
+                "iAm": "Ja sam:",
+                "relationMissing": "Odaberite jeste li mama, tata ili skrbnik."
+            },
+            "doneTitle": "Račun je spreman",
+            "doneLogin": "Prijavite se adresom {{email}} i novom lozinkom.",
+            "doneBody": {
+                "club_role": "Uloga u klubu već je dodana: preuzmite aplikaciju ili radite u pregledniku.",
+                "guardian": "Već ste povezani s djetetom: preuzmite aplikaciju ili je otvorite u pregledniku.",
+                "own_account": "Račun je već povezan s vašim članstvom: preuzmite aplikaciju ili je otvorite u pregledniku.",
+                "member": "Dijete vas čeka u aplikaciji, već povezano s vama: preuzmite aplikaciju ili je otvorite u pregledniku.",
+                "memberSelf": "Vaše članstvo čeka vas u aplikaciji, već povezano s vašim računom: preuzmite aplikaciju ili je otvorite u pregledniku."
+            },
+            "member": {
+                "title": "Klub {{club}} vas je povezao s članom {{member}}",
+                "titleSelf": "Klub {{club}} vas je povezao s vašim članskim kartonom {{member}}",
+                "sub": "Klub je upisao člana i naveo vašu e-poštu kao roditelja ili skrbnika. Potvrdom u aplikaciji {{brand}} pratite raspored, članarine i obavijesti kluba za tog člana.",
+                "subSelf": "Klub vas je upisao kao člana. Potvrdom se članski karton povezuje s vašim računom u aplikaciji {{brand}}."
+            }
+        },
+        "clubPage": {
+            "metaTitle": "Stranica kluba — {{brand}}",
+            "metaDescription": "Javna stranica kluba u aplikaciji {{brand}}: sportovi, grupe koje primaju nove članove, kontakt i upis.",
+            "titleOf": "{{club}} — {{brand}}",
+            "loading": "Učitavanje stranice kluba",
+            "failed": "Stranicu kluba trenutačno nije moguće učitati. Pokušajte ponovno.",
+            "notFoundTitle": "Stranica kluba nije pronađena",
+            "notFoundBody": "Klub s ovom adresom nema javnu stranicu. Provjerite poveznicu ili se obratite izravno klubu.",
+            "logoAlt": "Logo kluba {{club}}",
+            "signup": "Upiši se",
+            "signupHint": "Obrazac za upis otvara se u aplikaciji {{brand}}. Čitati ga možete odmah, a za slanje je potreban račun.",
+            "formClosed": "Klub trenutačno ne prima upise putem obrasca. Obratite se izravno klubu.",
+            "sports": "Sportovi",
+            "groups": "Grupe koje primaju nove članove",
+            "born": "godište {{years}}",
+            "contact": "Kontakt",
+            "foot": "Na ovoj stranici klub objavljuje samo ono što je sam odabrao. Imena članova ovdje se nikada ne objavljuju."
+        },
+        "slip": {
+            "metaTitle": "Uplatnica — {{brand}}",
+            "metaDescription": "Uplatnica otvorena poveznicom.",
+            "loading": "Učitavanje uplatnice…",
+            "failed": "Uplatnicu trenutačno nije moguće učitati. Pokušajte ponovno.",
+            "notFoundTitle": "Uplatnica nije pronađena",
+            "notFoundBody": "Poveznica nije ispravna. Provjerite je li kopirana cijela, ili otvorite uplatnicu iz zadnje e-pošte kluba.",
+            "heading": "Uplatnica",
+            "opening": "Početno stanje (dug iz ranijeg razdoblja)",
+            "toPay": "Za platiti",
+            "paidSoFar": "Već plaćeno: {{paid}}",
+            "due": "Rok plaćanja",
+            "barcodeLabel": "Barkod uplatnice (HUB-3A)",
+            "scanHint": "Otvorite aplikaciju svoje banke, odaberite plaćanje skeniranjem i usmjerite kameru drugog uređaja na barkod. Ili kopirajte podatke ispod.",
+            "copyTitle": "Podaci za plaćanje",
+            "recipient": "Primatelj",
+            "iban": "IBAN",
+            "reference": "Model i poziv na broj",
+            "amount": "Iznos",
+            "description": "Opis plaćanja",
+            "purpose": "Šifra namjene: {{code}}",
+            "copy": "Kopiraj",
+            "copied": "Kopirano",
+            "pdf": "Preuzmi PDF",
+            "png": "Preuzmi sliku barkoda",
+            "share": "Podijeli sliku barkoda",
+            "footer": "Novac ide izravno na račun kluba {{club}}. Poziv na broj upišite točno kako piše: on povezuje uplatu s članarinom. Ista uplatnica je i u aplikaciji {{brand}} (Izbornik › Članarine).",
+            "state": {
+                "paid": {
+                    "title": "Plaćeno",
+                    "body": "Ova uplatnica je plaćena. Hvala! ({{club}})"
+                },
+                "cancelled": {
+                    "title": "Uplatnica je otkazana",
+                    "body": "Klub {{club}} je stornirao ovo zaduženje: po ovoj uplatnici ne plaćate ništa."
+                },
+                "replaced": {
+                    "title": "Zamijenjeno",
+                    "body": "Ova uplatnica više ne vrijedi: klub {{club}} izdao je novu. Otvorite je iz novije e-pošte ili u aplikaciji."
+                },
+                "written_off": {
+                    "title": "Otpisano",
+                    "body": "Klub {{club}} je otpisao ovo zaduženje: ne plaćate ništa."
+                },
+                "unavailable": {
+                    "title": "Plaćanje trenutačno nije moguće",
+                    "body": "Klub {{club}} trenutačno ne prima uplate kroz aplikaciju. Javite se klubu."
+                },
+                "noAccount": {
+                    "title": "Klub nema račun za uplate",
+                    "body": "Klub {{club}} još nije upisao žiro račun za uplate. Javite se blagajniku kluba."
+                },
+                "none": {
+                    "title": "Nema uplatnice",
+                    "body": "Za ovo nema ništa za platiti."
+                }
+            }
+        },
+        "legal": {
+            "updated": "Zadnja izmjena",
+            "contents": "Na ovoj stranici",
+            "draft": "Nacrt",
+            "draftBody": "Ovaj tekst još nije pregledao pravnik i zamijenit će ga konačna verzija. Dijelovi u uglatim zagradama tek se upisuju."
+        },
+        "terms": {
+            "metaTitle": "Uvjeti korištenja — {{brand}}",
+            "metaDescription": "Uvjeti pod kojima koristite aplikaciju {{brand}}.",
+            "title": "Uvjeti korištenja",
+            "intro": "Ovi uvjeti vrijede za sve koji imaju korisnički račun u aplikaciji {{brand}}, na mobitelu ili u pregledniku: članove uprave, trenere i voditelje ekipa, roditelje i skrbnike te članove s vlastitim računom. Odnos kluba i nas uređuje i poseban ugovor s klubom.",
+            "who": {
+                "h": "Tko smo",
+                "body": "Aplikaciju {{brand}} pruža [NAZIV TVRTKE ILI OBRTA], OIB [OIB], [ADRESA], e-pošta [E-POŠTA] (u nastavku: mi)."
+            },
+            "what": {
+                "h": "Što je {{brand}}",
+                "body": "{{brand}} je alat kojim sportski klub vodi članove, članarine, raspored ekipe i svoje zakonske obveze, a roditelji i članovi prate ono što se odnosi na njih. O članstvu, članarinama, grupama i treninzima odlučuje klub, a ne mi."
+            },
+            "account": {
+                "h": "Korisnički račun",
+                "points": [
+                    "Račun otvarate pozivnicom kluba ili druge odrasle osobe djeteta, ili sami. Podaci moraju biti točni, a lozinku čuvate sami i ne dajete je drugima.",
+                    "Račun može imati osoba od najmanje 16 godina. Podatke mlađeg djeteta vode njegovi skrbnici.",
+                    "Uloge u klubu (predsjednik, tajnik, blagajnik, trener, voditelj ekipe) dodjeljuje i oduzima klub.",
+                    "Račun možemo privremeno ili trajno blokirati samo zbog zlouporabe aplikacije, uznemiravanja drugih korisnika, pokušaja neovlaštenog pristupa tuđim podacima ili kršenja zakona. Javit ćemo vam razlog, a prigovor možete poslati na [E-POŠTA].",
+                    "Račun možete obrisati u aplikaciji kad god želite. Evidencije koje klub mora čuvati po zakonu ostaju klubu."
+                ]
+            },
+            "children": {
+                "h": "Djeca, skrbnici i pratnja",
+                "points": [
+                    "Dijete je s odraslima povezano pojedinačno: svaka odrasla osoba ima svoju vezu sa svakim djetetom.",
+                    "Skrbnik (mama, tata ili zakonski skrbnik) vidi sve o djetetu u klubu, prima uplatnice, daje privole i može pozvati drugu odraslu osobu.",
+                    "Pratnja (primjerice baka ili djed) vidi raspored i dolaske djeteta. Skrbnik je može ukloniti u bilo kojem trenutku.",
+                    "Pozivnicom potvrđujete da ste doista roditelj, skrbnik ili pratnja tog djeteta. Lažno predstavljanje razlog je za blokadu računa.",
+                    "Dvije odrasle osobe istog djeteta dijele samo to dijete: ne vide jedna drugoj kontakte ni drugu djecu."
+                ]
+            },
+            "club": {
+                "h": "Klub i njegovi podaci",
+                "body": "Podatke o članovima, grupama, članarinama, dolascima i obvezama unosi i za njih odgovara klub. Ako je podatak o vama ili vašem djetetu netočan, obratite se klubu. Kad klub prestane koristiti aplikaciju, zadržavate svoj račun, ali više ne vidite taj klub."
+            },
+            "money": {
+                "h": "Članarine i plaćanje",
+                "points": [
+                    "Iznose članarina, rokove i popuste određuje klub.",
+                    "Članarinu plaćate uplatnicom, izravno na račun kluba, ili gotovinom u klubu. {{brand}} ne prima vaš novac i ne provodi plaćanja.",
+                    "{{brand}} ne izdaje fiskalizirane račune ni eRačune. Potvrdu ili račun, ako vam pripada, izdaje klub.",
+                    "Uplata se u aplikaciji vidi kad je klub upari s bankovnim izvatkom ili je upiše blagajnik, što može potrajati nekoliko dana.",
+                    "Korištenje aplikacije za roditelje i članove je besplatno."
+                ]
+            },
+            "chat": {
+                "h": "Razgovori i zaštita djece",
+                "points": [
+                    "Odrasla osoba i maloljetnik ne mogu razgovarati nasamo, osim djeteta s vlastitim skrbnicima.",
+                    "Skrbnici vide razgovore grupe u kojoj je njihovo dijete.",
+                    "Poruku koja zabrinjava možete prijaviti osobi koju je klub odredio za zaštitu djece. Hitne slučajeve prijavite policiji (192).",
+                    "[Pravila o čuvanju obrisanih poruka u razgovorima s maloljetnicima: upisuje pravnik.]"
+                ]
+            },
+            "conduct": {
+                "h": "Pravila ponašanja",
+                "body": "Ne objavljujte tuđe osobne podatke ni fotografije djece bez dopuštenja skrbnika, ne vrijeđajte i ne uznemiravajte druge, ne šaljite oglase i ne pokušavajte doći do podataka koji nisu vaši. Podatke o članovima koje vidite zbog svoje uloge u klubu koristite samo za rad kluba."
+            },
+            "liability": {
+                "h": "Odgovornost",
+                "body": "Trudimo se da {{brand}} radi bez prekida, ali ne možemo jamčiti da će uvijek biti dostupan. Podsjetnici na rokove (liječnički pregledi, uvjerenja, članarine) su pomoć: za ispunjenje zakonskih obveza odgovara klub. Za točnost podataka koje unese klub ili drugi korisnik odgovara onaj tko ih je unio. Ovi uvjeti ne ograničavaju vaša zakonska prava potrošača."
+            },
+            "changes": {
+                "h": "Izmjene uvjeta",
+                "body": "Uvjete mijenjamo samo zbog promjene propisa, novih ili promijenjenih mogućnosti aplikacije ili sigurnosti. O bitnim izmjenama obavijestit ćemo vas u aplikaciji najmanje [30] dana unaprijed i zatražiti da ih prihvatite. Ako se s njima ne slažete, možete obrisati račun."
+            },
+            "law": {
+                "h": "Mjerodavno pravo i sporovi",
+                "body": "Primjenjuje se hrvatsko pravo. Spor ćemo pokušati riješiti dogovorom. Kao potrošač možete se obratiti i tijelu za izvansudsko rješavanje potrošačkih sporova [navesti tijelo] ili nadležnom sudu."
+            },
+            "contact": {
+                "h": "Kontakt",
+                "body": "[NAZIV TVRTKE ILI OBRTA], [ADRESA], [E-POŠTA]."
+            }
+        },
+        "privacy": {
+            "metaTitle": "Pravila privatnosti — {{brand}}",
+            "metaDescription": "Koje podatke {{brand}} obrađuje, zašto, koliko dugo i koja su vaša prava.",
+            "title": "Pravila privatnosti",
+            "intro": "Ova pravila objašnjavaju koje podatke obrađujemo kad vi ili vaše dijete koristite aplikaciju {{brand}} ili ste član kluba koji je koristi, zašto, koliko dugo i koja su vaša prava.",
+            "controller": {
+                "h": "Tko obrađuje vaše podatke",
+                "body": "Voditelj obrade za korisničke račune i platformu {{brand}} je [NAZIV TVRTKE ILI OBRTA], OIB [OIB], [ADRESA] (u nastavku: mi). Pitanja o privatnosti: [E-POŠTA]. Službenik za zaštitu podataka: [imenovati ili navesti da nije obvezan]."
+            },
+            "roles": {
+                "h": "Dvije uloge: mi i klub",
+                "body": "{{brand}} radi za mnoge klubove. Za vaš korisnički račun i rad platforme voditelj obrade smo mi. Za podatke o članstvu voditelj obrade je klub, a mi ih obrađujemo za njega, prema ugovoru o obradi podataka (sažetak je na stranici Obrada podataka za klubove).",
+                "points": [
+                    "Mi smo voditelj za: korisnički račun, prijavu i sigurnost, zapis vaših prihvaćanja uvjeta i pravila, obavijesti aplikacije te veze između djeteta i njegovih odraslih.",
+                    "Klub je voditelj, a mi izvršitelj za: popis članova, grupe, članarine, zaduženja i uplate, dolaske, obavijesti i razgovore kluba, datume liječničkih pregleda, registar trenera, evidenciju posebnih uvjerenja, blagajnu, ankete i odluke.",
+                    "Zahtjev o tim podacima možete uputiti klubu ili nama, a mi ćemo ga proslijediti klubu."
+                ]
+            },
+            "collect": {
+                "h": "Koje podatke obrađujemo",
+                "points": [
+                    "Korisnički račun: ime, prezime (nije obvezno), adresa e-pošte, broj telefona (nije obvezan), lozinka (čuvamo samo njezin sažetak, nikad samu lozinku), jezik i postavke.",
+                    "Uređaji i prijave: vrsta uređaja, verzija aplikacije, vrijeme prijave i oznaka uređaja za push obavijesti.",
+                    "Član kluba (unosi klub ili skrbnik): ime i prezime, datum rođenja, OIB (čuvamo ga šifriranog), adresa, grupa, datum učlanjenja i prestanka članstva.",
+                    "Skrbnici i pratnja: s kojim ste djetetom povezani, u kojem svojstvu (mama, tata, skrbnik, baka, djed, druga osoba) i na kojoj razini (skrbnik ili pratnja).",
+                    "Članarine: zaduženja, uplate, poziv na broj i podaci iz bankovnog izvatka kluba koji se odnose na uplatu (ime platitelja, iznos, datum, opis plaćanja).",
+                    "Tjedan ekipe: odgovori dolazim ili ne dolazim, evidencija dolazaka, poruke u razgovorima (tekst čuvamo šifriran) i obavijesti.",
+                    "Uloge u klubu: tko je predsjednik, tajnik, blagajnik, trener ili voditelj ekipe, a za trenere i podaci iz registra trenera.",
+                    "Zapisi sustava: IP adresa i vrijeme zahtjeva, radi sigurnosti i otklanjanja grešaka."
+                ]
+            },
+            "children": {
+                "h": "Djeca",
+                "points": [
+                    "Većina članova klubova su djeca. Podatke djeteta unose klub i njegovi skrbnici, a vide ih samo skrbnici, pratnja u svom opsegu i osobe u klubu kojima uloga to dopušta.",
+                    "Vlastiti korisnički račun dijete može imati od navršenih 16 godina. Do tada privole daje skrbnik.",
+                    "Privole za dijete (primjerice za objavu fotografija) traže se odvojeno, za svaku svrhu posebno, i mogu se povući. [Tko potpisuje privole u dobi od 16 do 17 godina: upisuje pravnik.]",
+                    "Popis članova nikad se ne objavljuje na ovoj stranici. Javna stranica kluba ne sadrži imena članova."
+                ]
+            },
+            "special": {
+                "h": "Zdravstveni podaci i podaci o kaznenoj evidenciji",
+                "points": [
+                    "Liječnički pregledi: klub po zakonu mora imati valjanu liječničku svjedodžbu za svakog sportaša. Bilježi se samo datum pregleda, do kada vrijedi i je li predana suglasnost skrbnika. Ne čuvamo dijagnoze, ograničenja ni preslike.",
+                    "Posebna uvjerenja za rad s djecom: bilježe se samo datumi (suglasnost, zahtjev, izdavanje, sljedeća provjera) i oznaka da je uvjerenje uredno. Ne čuvamo dokument ni njegov sadržaj.",
+                    "Te podatke vide samo osobe u klubu kojima je to nužno, a svaki uvid i svaka izmjena bilježe se.",
+                    "[Pravna osnova za obradu ovih podataka (čl. 9. i čl. 10. Opće uredbe o zaštiti podataka): upisuje pravnik.]"
+                ]
+            },
+            "purposes": {
+                "h": "Zašto i na kojoj osnovi",
+                "points": [
+                    "Da bismo pružili uslugu koju ste zatražili (korisnički račun, pozivnice, prikaz podataka o djetetu): izvršenje ugovora (čl. 6. st. 1. t. (b) Opće uredbe o zaštiti podataka).",
+                    "Da bi klub ispunio zakonske obveze, poput popisa članova, liječničkih pregleda, provjere osoba koje rade s djecom i poslovnih knjiga: pravna obveza kluba (čl. 6. st. 1. t. (c)).",
+                    "Za vođenje članstva i članarina: ugovor o članstvu između vas i kluba.",
+                    "Sigurnost, sprječavanje zlouporabe i otklanjanje grešaka: legitimni interes (čl. 6. st. 1. t. (f)).",
+                    "Push obavijesti: vaše dopuštenje na uređaju, koje možete povući u postavkama telefona.",
+                    "Marketinške poruke ne šaljemo. Ako ih ikad uvedemo, samo uz vašu posebnu privolu, koju možete povući."
+                ]
+            },
+            "sharing": {
+                "h": "Kome dajemo podatke",
+                "points": [
+                    "Klubu čiji ste član vi ili vaše dijete: osobama s ulogom u klubu, svakoj u opsegu njezine uloge.",
+                    "Drugim odraslima istog djeteta: samo vaše ime i svojstvo (primjerice mama), nikad kontakt ni vašu drugu djecu.",
+                    "Članovima iste grupe: ono što grupa dijeli (raspored, razgovor grupe). Kontakti članova međusobno su skriveni, osim ako ih sami ne otkrijete.",
+                    "Našim izvršiteljima: poslužitelj i pohrana podataka (Amazon Web Services, u EU), slanje e-pošte (Amazon SES), push obavijesti (Apple, Google, Expo) i isporuka ažuriranja aplikacije (Expo). Kad aplikacija provjerava ima li ažuriranja, Expo prima vašu IP adresu, nasumični identifikator ove instalacije aplikacije i podatke o njezinoj verziji, a ako se ažuriranje ne uspije pokrenuti, i poruku o grešci.",
+                    "Tijelima vlasti samo kad to zakon traži.",
+                    "Podatke ne prodajemo i ne dajemo ih za oglašavanje."
+                ]
+            },
+            "transfers": {
+                "h": "Prijenos izvan Europske unije",
+                "body": "Podatke čuvamo u Europskoj uniji. Push obavijesti idu preko Applea, Googlea i Expoa, a ažuriranja aplikacije preko Expoa, koji te podatke mogu obrađivati i izvan EU. Za taj prijenos oslanjamo se na [osnovu za prijenos, npr. okvir EU–SAD za privatnost podataka ili standardne ugovorne klauzule]."
+            },
+            "retention": {
+                "h": "Koliko dugo čuvamo podatke",
+                "points": [
+                    "Korisnički račun: dok ga ne obrišete. Brisanje pokrećete u aplikaciji.",
+                    "Podaci o članstvu: dok ste član kluba i nakon toga [rok], koliko klub mora čuvati popis članova i druge evidencije.",
+                    "Financijski podaci kluba (zaduženja, uplate, blagajna): [rok], najmanje koliko propisi o računovodstvu neprofitnih organizacija traže.",
+                    "Datumi liječničkih pregleda i evidencija posebnih uvjerenja: [rok].",
+                    "Poruke u razgovorima: [rok].",
+                    "Zapisi sustava i zapisi poslane e-pošte: [rok], zatim se brišu.",
+                    "Kad obrišete račun, brišu se vaš račun i veze s djecom. Evidencije koje klub mora čuvati ostaju klubu."
+                ]
+            },
+            "rights": {
+                "h": "Vaša prava",
+                "points": [
+                    "Pristup podacima i njihova kopija: izvoz iz aplikacije ili na zahtjev.",
+                    "Ispravak, brisanje, ograničenje obrade i prigovor na obradu.",
+                    "Prenosivost: izvoz u strojno čitljivom obliku.",
+                    "Povlačenje privole, gdje se obrada na njoj temelji, bez utjecaja na raniju obradu.",
+                    "Za podatke koje obrađujemo za klub zahtjev možete uputiti klubu ili nama, a mi ćemo ga proslijediti klubu.",
+                    "Pritužba Agenciji za zaštitu osobnih podataka (AZOP), Ulica Metela Ožegovića 16, 10000 Zagreb, azop@azop.hr."
+                ]
+            },
+            "security": {
+                "h": "Sigurnost",
+                "body": "Lozinke čuvamo samo kao sažetke, veze su šifrirane, a datoteke privatne. OIB-ove članova i tekst poruka čuvamo šifrirane. Podatke kluba vide samo osobe s ulogom u tom klubu, prema svojoj ulozi, a osjetljive izmjene traže ponovni upis lozinke. Naši administratori ne čitaju razgovore."
+            },
+            "changes": {
+                "h": "Izmjene",
+                "body": "Kad promijenimo ova pravila, objavit ćemo novu verziju s datumom. O bitnim izmjenama obavijestit ćemo vas u aplikaciji prije nego što stupe na snagu."
+            },
+            "contact": {
+                "h": "Kontakt",
+                "body": "Za sva pitanja o privatnosti pišite nam na [E-POŠTA]."
+            }
+        },
+        "cookies": {
+            "metaTitle": "Kolačići — {{brand}}",
+            "metaDescription": "Što {{brand}} sprema u vaš preglednik i zašto.",
+            "title": "Kolačići i spremanje u pregledniku",
+            "intro": "Ovdje piše što {{brand}} sprema u vaš preglednik ili uređaj i zašto. Ne koristimo kolačiće za oglašavanje ni za analitiku, pa vas ne pitamo za privolu.",
+            "what": {
+                "h": "Što su kolačići",
+                "body": "Kolačići i lokalna pohrana mali su zapisi koje stranica sprema u vaš preglednik. Neki su nužni da bi stranica radila, a drugi služe praćenju. Mi koristimo samo nužne."
+            },
+            "site": {
+                "h": "Na ovoj stranici",
+                "points": [
+                    "naterenuweb_lang (lokalna pohrana): jezik koji ste odabrali. Ostaje dok ga ne obrišete.",
+                    "naterenuweb_theme (lokalna pohrana): svijetla ili tamna tema. Ostaje dok je ne obrišete.",
+                    "Ova stranica ne postavlja kolačiće."
+                ]
+            },
+            "app": {
+                "h": "U aplikaciji, njezinoj inačici u pregledniku i u konzoli za uprave",
+                "points": [
+                    "Sve se sprema u lokalnu pohranu preglednika (na mobitelu: u pohranu aplikacije i sigurnu pohranu uređaja), ne u kolačiće. Odjava u aplikaciji briše sve osim oznake uređaja, zapisa do kada je skrivena traka „Preuzmite aplikaciju“ i ažuriranja aplikacije (niže); odjava u konzoli briše prijavu.",
+                    "Prijava: oznaka prijave (auth_tokens, naterenusrv_auth_tokens), podaci o prijavljenom korisniku (naTerenuApp_current_user, naterenusrv_auth_user) i oznaka uređaja (naterenu_device_id, naterenusrv_device_id), da ostanete prijavljeni dok se ne odjavite i da prijavu možete odjaviti s drugog uređaja.",
+                    "Postavke: jezik, tema, način rada (Moje / Klub) i odabrani klub (user-settings, app-mode, naterenusrv_lang, naterenusrv_theme_id, naterenusrv_club, naterenusrv_sidebar_collapsed, naterenusrv_saved_filters).",
+                    "Rad bez veze: popis vaših klubova, članstava i djece (cache-clubs, cache-memberships, cache-persons) i dolasci koje je trener označio dok nije bilo veze, dok se ne pošalju (attendance-outbox).",
+                    "Ono što ste započeli: upisnica kluba koju ste počeli ispunjavati (draft-signup), povijest koraka u pregledniku (naTerenuApp_webHistory).",
+                    "Pomoćni zapisi: do kada je skrivena traka „Preuzmite aplikaciju“ (naTerenuApp_getAppBarHiddenUntil), provjera verzije, rad bez veze, dopuštenja, pročitane upute i obavijesti (version-check, offline-mode, permission-check, help-progress, announcements).",
+                    "Ažuriranja aplikacije (samo aplikacija na mobitelu, kad su ažuriranja uključena): preuzeta ažuriranja i nasumični identifikator ove instalacije aplikacije (expo.eas-client-id, na Androidu eas-client-id), koji Expo prima kad aplikacija provjerava ima li ažuriranja. Ostaju dok ne uklonite aplikaciju."
+                ]
+            },
+            "none": {
+                "h": "Što ne koristimo",
+                "body": "Nemamo kolačiće za oglašavanje, analitiku, društvene mreže ni praćenje s jedne stranice na drugu."
+            },
+            "control": {
+                "h": "Kako ih obrisati",
+                "body": "Spremljene podatke možete obrisati u postavkama preglednika. Stranica će i dalje raditi, samo ćete ponovno odabrati jezik i temu, a u aplikaciji se ponovno prijaviti."
+            },
+            "changes": {
+                "h": "Izmjene",
+                "body": "Ako ikad uvedemo kolačiće koji nisu nužni, prvo ćemo vas pitati za privolu i ažurirati ovu stranicu."
+            }
+        },
+        "dpa": {
+            "metaTitle": "Obrada podataka za klubove — {{brand}}",
+            "metaDescription": "Javni sažetak ugovora o obradi podataka između kluba i aplikacije {{brand}}.",
+            "title": "Obrada podataka za klubove",
+            "intro": "Ovo je javni sažetak ugovora o obradi podataka (čl. 28. Opće uredbe o zaštiti podataka) koji sklapamo sa svakim klubom prije nego što klub počne koristiti aplikaciju {{brand}}. Sažetak ne zamjenjuje ugovor: vrijedi potpisani ugovor s klubom.",
+            "parties": {
+                "h": "Strane i uloge",
+                "body": "Klub je voditelj obrade osobnih podataka svojih članova, njihovih skrbnika i osoba s ulogom u klubu. [NAZIV TVRTKE ILI OBRTA], OIB [OIB], [ADRESA], koji pruža aplikaciju {{brand}}, izvršitelj je obrade: podatke obrađuje u ime kluba i po njegovim uputama."
+            },
+            "subject": {
+                "h": "Što i koliko dugo obrađujemo",
+                "body": "Obrađujemo podatke koje klub i njegovi korisnici unesu u aplikaciju, radi vođenja članstva, članarina, rada ekipa i zakonskih obveza kluba. Obrada traje dok klub koristi aplikaciju i [rok] nakon toga."
+            },
+            "data": {
+                "h": "Vrste podataka i osoba",
+                "points": [
+                    "Članovi, među njima i djeca: ime i prezime, datum rođenja, OIB, adresa, grupa, članstvo, dolasci.",
+                    "Skrbnici i pratnja: ime, kontakt, veza s djetetom.",
+                    "Članarine: zaduženja, uplate i podaci iz bankovnih izvadaka kluba.",
+                    "Osobe s ulogom u klubu: uloga, a za trenere podaci iz registra trenera.",
+                    "Posebne vrste podataka, svedene na najmanju mjeru: datumi liječničkih pregleda (bez dijagnoza i preslika) i datumi posebnih uvjerenja za rad s djecom (bez dokumenta i sadržaja).",
+                    "Razgovori i obavijesti kluba."
+                ]
+            },
+            "instructions": {
+                "h": "Samo po uputama kluba",
+                "body": "Podatke kluba obrađujemo samo da bismo klubu pružili uslugu, onako kako ga klub postavi u aplikaciji i kako piše u ugovoru. Ne koristimo ih za vlastite svrhe, ne prodajemo ih i ne koristimo za oglašavanje."
+            },
+            "duties": {
+                "h": "Što ostaje obveza kluba",
+                "points": [
+                    "Klub ima pravnu osnovu za svaki podatak koji unese i članove obavještava o obradi.",
+                    "Klub prikuplja privole gdje su potrebne, primjerice za objavu fotografija djece, i poštuje njihovo povlačenje.",
+                    "Klub odlučuje tko u klubu ima koju ulogu, a time i tko što vidi.",
+                    "Klub odgovara na zahtjeve svojih članova. Mi mu u tome pomažemo."
+                ]
+            },
+            "security": {
+                "h": "Sigurnost i povjerljivost",
+                "points": [
+                    "Veze su šifrirane, a OIB-ove i tekst poruka čuvamo šifrirane.",
+                    "Pristup podacima kluba imaju samo osobe s ulogom u tom klubu, svaka u opsegu svoje uloge.",
+                    "Svaki uvid u zdravstvene podatke i podatke o posebnim uvjerenjima bilježi se.",
+                    "Promjena žiro računa kluba, promjena predsjednika i slične osjetljive izmjene traže ponovni upis lozinke.",
+                    "Naše osoblje podacima kluba pristupa samo kad je to nužno za podršku ili održavanje, obvezano je na povjerljivost, a svaka radnja administratora bilježi se. Pregled kluba za podršku je samo za čitanje i ne prikazuje zdravstvene podatke, podatke o uvjerenjima, OIB-ove ni tekst poruka; svako otvaranje bilježi se.",
+                    "Sigurnosna kopija baze radi se svaki sat na poslužitelju i jednom dnevno izvan njega, u Europskoj uniji; OIB-ovi i tekst poruka i u njoj su šifrirani. Kopije se čuvaju najviše [rok]."
+                ]
+            },
+            "subprocessors": {
+                "h": "Podizvršitelji",
+                "points": [
+                    "Amazon Web Services (poslužitelj, baza podataka i pohrana datoteka, u Europskoj uniji).",
+                    "Amazon SES (slanje e-pošte).",
+                    "Apple, Google i Expo (dostava push obavijesti).",
+                    "O novom podizvršitelju klub obavještavamo [rok] unaprijed, a klub može prigovoriti."
+                ]
+            },
+            "transfers": {
+                "h": "Prijenos izvan Europske unije",
+                "body": "Podatke čuvamo u Europskoj uniji. Push obavijesti mogu se obrađivati i izvan EU, na temelju [osnova za prijenos]."
+            },
+            "rights": {
+                "h": "Prava ispitanika",
+                "body": "Zahtjeve članova i skrbnika (pristup, ispravak, brisanje, prenosivost) rješava klub. Aplikacija mu za to daje izvoz i ispravak podataka, a zahtjev koji stigne nama prosljeđujemo klubu bez odgađanja."
+            },
+            "breach": {
+                "h": "Povreda osobnih podataka",
+                "body": "O povredi osobnih podataka koja se tiče podataka kluba obavještavamo klub bez nepotrebnog odgađanja, najkasnije u roku od [rok] nakon što za nju saznamo, s podacima koji klubu trebaju za prijavu AZOP-u."
+            },
+            "end": {
+                "h": "Kad klub odlazi",
+                "body": "Klub na odlasku dobiva izvoz svih svojih podataka u jednoj ZIP datoteci, u obliku CSV, Excel i PDF (popis članova, zaduženja i uplate, blagajna i knjige, odluke, dolasci; zdravstveni podaci i podaci o uvjerenjima samo na izričit zahtjev predsjednika, a tekst poruka nikad). Klub se zatvara tek kad je taj izvoz spreman. Nakon toga podatke kluba brišemo u roku od [rok], osim onoga što moramo čuvati po zakonu. Roditelji i članovi zadržavaju svoje korisničke račune."
+            },
+            "contact": {
+                "h": "Kontakt",
+                "body": "Pitanja o ugovoru i obradi podataka: [E-POŠTA]. Klub ugovor dobiva na potpis prije početka rada."
+            }
+        }
+    }
+}

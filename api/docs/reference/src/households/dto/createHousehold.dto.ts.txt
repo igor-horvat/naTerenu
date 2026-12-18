@@ -1,0 +1,10 @@
+import { IsOptional, IsString, MaxLength } from 'class-validator';
+
+export class CreateHouseholdDto {
+    // Optional on purpose: HouseholdCreate falls back to 'My family', so the app can
+    // offer one-tap creation from an empty state without asking for a name first.
+    @IsOptional()
+    @IsString({ message: '41564' })
+    @MaxLength(60, { message: '41565' })
+    Name?: string;
+}

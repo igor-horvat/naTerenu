@@ -1,0 +1,19 @@
+{
+    "compilerOptions": {
+        "allowJs": true,
+        "esModuleInterop": true,
+        "jsx": "react-native",
+        "noEmit": true,
+        "declaration": false,
+        "skipLibCheck": true,
+        "resolveJsonModule": true
+    },
+    "include": [
+        "**/*.ts",
+        "**/*.tsx"
+    ],
+    "exclude": [
+        "node_modules",
+        "**/__tests__"
+    ]
+}

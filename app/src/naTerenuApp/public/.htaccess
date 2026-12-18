@@ -1,0 +1,59 @@
+# The Na Terenu app on the web (naTerenuApp exported for the browser, task 06) at
+# app.naterenu.app (prod) / app.dev.naterenu.app (dev) -- PLAN §1.5, api/src/configs/hosts.ts.
+# Copied into dist/ by `expo export`.
+#
+# Every address the app answers (/, /k/<slug>/upis -- the clubs' sign-up forms --, /p/<code>
+# -- PRINTED ON THE CLUBS' LETTERS --, /raspored, /poruke, /clanarine, /klub/…, /prijava,
+# /registracija…) is a client-side route (navigation/webRoutes.ts): anything that is not a
+# real file falls through to index.html. Without this file every address but / is a 404 on a
+# cold load -- a claim code typed from a letter above all. The vhost needs AllowOverride All,
+# mod_rewrite and mod_headers.
+#
+# scripts/previewWeb.js does the same locally (npm run preview:web, port 4975); keep them alike.
+
+RewriteEngine On
+# Content negotiation would look for apple-app-site-association.* instead.
+Options -MultiViews
+DirectoryIndex index.html
+
+# ---- noindex (PLAN §2.6) -----------------------------------------------------------------
+# The whole dev host, and on any host everything but the clubs' sign-up forms (/k/…): the rest
+# is one person's account, nothing to index. No [L]: the rules below still rewrite; the
+# variable comes back as REDIRECT_NT_NOINDEX after the rewrite.
+RewriteCond %{HTTP_HOST} ^app\.dev\. [NC]
+RewriteRule ^ - [E=NT_NOINDEX:1]
+RewriteCond %{REQUEST_URI} !^/k/
+RewriteRule ^ - [E=NT_NOINDEX:1]
+
+# Real files and directories (the bundles, assets, favicon, .well-known/) as they are.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# A .well-known file that is not there is a 404, never the app: iOS and Android must not read
+# the app's HTML as their association file. The same for a missing bundle (a tab still open
+# from the previous deploy asking for an old hashed chunk): a 404, not index.html as JavaScript.
+RewriteRule ^(\.well-known|_expo|assets)/ - [R=404,L]
+
+# Everything else is a route of the app.
+RewriteRule ^ /index.html [L]
+
+# Universal links: iOS wants JSON, served directly (no redirect), for a file that has no
+# extension. assetlinks.json is JSON by its name.
+<Files "apple-app-site-association">
+    ForceType application/json
+</Files>
+
+# Bundles and assets carry a hash in their names, so they never change: cached for a year.
+# Everything else (index.html at every address, the .well-known files) is asked again each
+# time, or a deploy keeps serving the previous build's references.
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow" env=NT_NOINDEX
+    Header always set X-Robots-Tag "noindex, nofollow" env=REDIRECT_NT_NOINDEX
+    <If "%{REQUEST_URI} =~ m#^/(_expo/static|assets)/#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+    <Else>
+        Header set Cache-Control "no-cache"
+    </Else>
+</IfModule>

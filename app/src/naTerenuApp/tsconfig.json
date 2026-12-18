@@ -1,0 +1,40 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "allowSyntheticDefaultImports": true,
+    "types": ["node"],
+    "paths": {
+      "@library/*": [
+        "../library/*"
+      ],
+      // Read by the type checker AND by Metro (Expo's tsconfigPaths) and tsx (npm test): the library's files import these
+      // four, and ../library/node_modules has its own copies (its devDependencies), so these send every import of them to
+      // this app's copy, one of each in the bundle (their CommonJS `main`). weAndMe's task 50 names a `.jsx` that does not
+      // exist instead, so Metro takes the ESM builds; here that bundles the library's copies too (three i18next, two
+      // react-i18next: 1271 -> 1588 modules, task 44). The owner, 2026-11-24: keep these four as they are, because the
+      // library lists the packages as its own devDependencies. __tests__/tsconfigPaths.test.ts.
+      "react-i18next": [
+        "./node_modules/react-i18next"
+      ],
+      "i18next": [
+        "./node_modules/i18next"
+      ],
+      "socket.io-client": [
+        "./node_modules/socket.io-client"
+      ],
+      "react-native-svg": [
+        "./node_modules/react-native-svg"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../library/**/*.ts",
+    "../library/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

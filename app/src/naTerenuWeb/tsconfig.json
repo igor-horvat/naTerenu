@@ -1,0 +1,44 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "jsx": "react-jsx",
+        "resolveJsonModule": true,
+        "allowJs": true,
+        "esModuleInterop": true,
+        "allowSyntheticDefaultImports": true,
+        "isolatedModules": true,
+        "skipLibCheck": true,
+        "noEmit": true,
+        "forceConsistentCasingInFileNames": true,
+        "strict": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noFallthroughCasesInSwitch": true,
+        // Only vite/client — NOT "node". Node's globals clash with lib.dom (Blob,
+        // FormData, URL, …); vite.config.ts gets them from tsconfig.node.json instead.
+        "types": ["vite/client"],
+        // No "baseUrl" (deprecated): with moduleResolution "bundler", `paths`
+        // entries resolve relative to this file.
+        "paths": {
+            "@library/*": ["../library/*"],
+            "@assets/*": ["../assets/*"],
+            "@/*": ["./src/*"],
+            // src/library/node_modules has no i18next at all, so the shared
+            // ApiClientProvider / errorMessages.ts cannot resolve it from where they
+            // sit. vite.config.ts aliases it the same way for the runtime.
+            //
+            // Deliberately NOT mapping react/react-dom here: TS already finds them
+            // (and their @types) through normal resolution, and a path mapping to the
+            // package dir makes it pick up index.js and lose @types/react entirely.
+            // The duplicate-React risk is a *runtime* concern, handled by the alias
+            // and `dedupe` in vite.config.ts.
+            "i18next": ["./node_modules/i18next"]
+        }
+    },
+    "include": [
+        "src"
+    ]
+}

@@ -1,0 +1,101 @@
+{
+    "title": "Pomoć",
+    "settingsRow": "Kako koristiti aplikaciju",
+    "readMark": "Pročitano",
+    "linkTo": "Kako: {{title}}",
+    "indexLead": "Kratki odgovori na ono što ljudi prvo pitaju. Svaki članak opisuje što aplikacija radi danas; rast će zajedno s njom.",
+    "back": "Natrag",
+    "offlineNote": "Ovi članci dio su aplikacije, pa rade i bez mreže.",
+    "sectionSteps": "Koraci",
+    "sectionTips": "Dobro je znati",
+    "sectionSeeAlso": "Pogledajte i",
+    "startAt": "Počnite na",
+    "searchPlaceholder": "Pretraži pomoć…",
+    "searchNoResults": "Ništa ne odgovara upitu „{{q}}”.",
+    "searchClear": "Očisti",
+    "searchCount": "{{n}} od {{total}}",
+    "feedbackQuestion": "Je li ovo pomoglo?",
+    "feedbackYes": "Da",
+    "feedbackNo": "Ne",
+    "feedbackThanks": "Hvala — zabilježeno.",
+    "feedbackSorry": "Žao nam je. Ako nam kažete što nedostaje, najbrže ćemo to popraviti.",
+    "feedbackEmail": "Pišite nam o ovom članku",
+    "feedbackEmailSubject": "Povratna informacija o članku: {{title}}",
+    "feedbackEmailBody": "Članak: {{title}} ({{id}})\nVerzija aplikacije: {{version}}\n\nŠto sam pokušavao napraviti:\n\nŠto mi članak nije rekao:\n",
+    "from": {
+        "home": "Početna",
+        "menu": "Izbornik",
+        "settings": "Postavke"
+    },
+    "groups": {
+        "start": "Prvi koraci",
+        "account": "Račun"
+    },
+    "articles": {
+        "children": {
+            "title": "Dodajte dijete i pozovite drugu odraslu osobu",
+            "summary": "Svaka odrasla osoba vezana je uz svako dijete posebno: nema obiteljskog računa. Roditelj ili skrbnik poziva druge, pratnja vidi manje.",
+            "steps": [
+                "Otvorite Izbornik › Moja djeca i dodirnite Dodaj dijete. Pitanja dolaze jedno po jedno: ime i prezime, datum rođenja, pa jeste li mama, tata ili skrbnik. Na kraju dodirnite Dodaj dijete.",
+                "Otvorite dijete › Odrasle osobe uz dijete i dodirnite Dodaj odraslu osobu. Jedno po jedno: e-pošta, ime (nije obavezno), tko je djetetu, razina (roditelj / skrbnik ili pratnja) i za koju djecu. Na kraju dodirnite Pošalji poziv.",
+                "Osoba bez računa dobiva poveznicu e-poštom i postavlja lozinku. Osoba s računom dobiva obavijest i potvrđuje u aplikaciji, u Moja djeca.",
+                "Poziv koji čeka povlačite na stranici djeteta: Odrasle osobe uz dijete › poziv pod Pozivi koji čekaju › Povuci, pa na pitanje „Povući poziv?” još jednom Povuci."
+            ],
+            "tips": [
+                "Pratnja (baka, djed, druga odrasla osoba) vidi raspored, dolaske i obavijesti i javlja dolazi li dijete. Ne vidi članarine, privole, liječničke preglede, razgovore ni ankete i ne može pozivati.",
+                "Odrasle osobe istog djeteta vide samo ime i odnos ostalih, nikad kontakt ni drugu djecu.",
+                "Pratnju možete ukloniti ili joj dati razinu roditelja / skrbnika. Drugog roditelja ili skrbnika ne možete ukloniti sami.",
+                "Dijete može imati vlastiti račun od 16 godina; poziv šaljete na stranici djeteta: Vlastiti račun djeteta › Pozovi dijete na vlastiti račun.",
+                "Uz jedno dijete može biti najviše 6 odraslih osoba."
+            ]
+        },
+        "klubMode": {
+            "title": "Način „Klub” za trenere i upravu",
+            "summary": "Ako imate ulogu u klubu, aplikacija ima dva načina rada: „Moje” za vas i vašu djecu te „Klub” za posao u klubu.",
+            "steps": [
+                "Na Početnoj ili u Izborniku dodirnite Klub: i ime kluba.",
+                "Donja traka mijenja se u Danas · Grupe · Poruke · Izbornik, a ispod zaglavlja piše u kojem ste klubu i s kojom ulogom.",
+                "Ako imate ulogu u više klubova, dodirnite Promijeni klub i odaberite drugi.",
+                "Za povratak otvorite Izbornik i dodirnite Natrag u Moje."
+            ],
+            "tips": [
+                "Odabrani klub pamti se na vašem računu, pa se isti otvara i na drugom uređaju.",
+                "Način „Moje” nikad nije vezan uz jedan klub: pokazuje sve vaše ljude u svim klubovima.",
+                "Uprava (predsjednik, blagajnik, tajnik) u Izborniku ima i Otvori konzolu, za popise, uplatnice i knjige.",
+                "Pločicu „Klub: …” vidi samo osoba s ulogom u klubu. Roditelj ili igrač nije uloga u klubu."
+            ]
+        },
+        "offline": {
+            "title": "Koristite aplikaciju bez mreže",
+            "summary": "Izvanmrežni način omogućuje čitanje onoga što je zadnje učitano na ovom telefonu, bez interneta. Dok je uključen, ništa se ne šalje.",
+            "steps": [
+                "Otvorite Postavke › Izvanmrežni način i uključite ga. Na pitanje „Uključiti izvanmrežni način?” dodirnite Prijeđi na izvanmrežno.",
+                "Donja traka postaje crvena i piše OFFLINE.",
+                "Isključite ga za ponovnu sinkronizaciju i izmjene."
+            ],
+            "tips": [
+                "Izmjene se bez mreže odbijaju, a ne čuvaju za kasnije — ništa nije napola spremljeno.",
+                "Dostupno je samo ono što je ranije otvoreno na ovom telefonu: popis koji nikad niste otvorili nema stavki.",
+                "Ostajete prijavljeni i bez mreže."
+            ]
+        },
+        "deleteAccount": {
+            "title": "Obrišite svoj račun",
+            "summary": "Brisanje računa počinje zahtjevom. Dodirom se ništa ne briše i možete se predomisliti.",
+            "steps": [
+                "Po želji najprije zatražite kopiju — Postavke › Privatnost › Pošalji mi moje podatke.",
+                "Otvorite Postavke › Račun › Obriši račun.",
+                "Pročitajte što se događa (tu možete zatražiti i kopiju podataka) i dodirnite Dalje.",
+                "Po želji napišite zašto odlazite i dodirnite Dalje.",
+                "Upišite OBRIŠI i dodirnite Zatraži brisanje računa.",
+                "Na pitanje „Obrisati račun?” dodirnite Zatraži brisanje.",
+                "Račun brišemo u roku od 30 dana i javljamo vam e-mailom kad je gotovo. Do tada isti ekran pokazuje datum, a Povuci zahtjev povlači zahtjev nakon pitanja."
+            ],
+            "tips": [
+                "Vaše uloge u klubovima i veze s djecom prestaju s računom. Zapisi kluba ostaju, bez vašeg imena.",
+                "Ako ste jedini predsjednik kluba, najprije ulogu predsjednika dodijelite drugoj osobi.",
+                "Nakon zahtjeva ostajete prijavljeni."
+            ]
+        }
+    }
+}

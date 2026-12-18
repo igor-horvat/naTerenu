@@ -1,0 +1,14 @@
+{
+    "extends": "./tsconfig.json",
+    "exclude": [
+        "dist",
+        "docs",
+        "logs",
+        "mysql",
+        "node_modules",
+        "other",
+        "scripts",
+        "test",
+        "**/*spec.ts"
+    ]
+}

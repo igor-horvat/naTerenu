@@ -1,0 +1,12 @@
+export class HouseholdMemberEntity {
+    UserID!: number;
+    Role!: number;
+    Colour!: string;
+    JoinedAt!: string;
+    /** The household's name for this person, falling back to their account name. */
+    DisplayName!: string;
+    Name!: string;
+    Surname!: string;
+    Email!: string;
+    ProfilePicture!: string | null;
+}

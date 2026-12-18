@@ -1,0 +1,89 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+
+import { DatabaseService } from '../../../common/database/mysql2.db.service';
+import { ReturnData } from '../../../common/database/mysql.db.return';
+
+/** What PersonSave takes after the three ids. `undefined` is sent as NULL: keep it. */
+export interface PersonFields {
+    name?: string | null;
+    circle?: string | null;
+    relationLabel?: string | null;
+    /** 'YYYY-MM-DD' sets, '' clears, null keeps. */
+    birthDate?: string | null;
+    yearKnown?: number | null;
+    phone?: string | null;
+    email?: string | null;
+    notes?: string | null;
+    remind?: number | null;
+    reminderDaysBefore?: number | null;
+}
+
+/**
+ * People (DB 36): everybody the family knows, in one place -- members, grandparents,
+ * friends, classmates and their parents, teachers. Every rule (membership, who may
+ * change a person, what blocks a delete) is in the procedures; this only calls them.
+ */
+@Injectable()
+export class PeopleService {
+
+    constructor(
+        @Inject(DatabaseService) private dbService: DatabaseService,
+    ) { }
+    private readonly logger = new Logger('PeopleService');
+
+    public async activeHouseholdID(requestID: string, userID: number): Promise<number> {
+        const ret = await this.dbService.procedureExecute(
+            requestID, 'CALL UserActiveHouseholdGet(?)', [userID],
+        );
+        return Number((ret['data'][0] as Array<{ ActiveHouseholdID: number }>)?.[0]?.ActiveHouseholdID ?? 0);
+    }
+
+    /** Sets 'people', 'relations' and 'uses'. */
+    public peopleGet(requestID: string, householdID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> PeopleGet' });
+        return this.dbService.procedureExecute(requestID, 'CALL PeopleGet(?, ?)', [householdID, userID]);
+    }
+
+    /** PersonID 0 creates. */
+    public personSave(
+        requestID: string, personID: number, householdID: number, userID: number, f: PersonFields,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> PersonSave' });
+        const v = <T>(x: T | undefined): T | null => (x === undefined ? null : x);
+        return this.dbService.procedureExecute(
+            requestID, 'CALL PersonSave(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [personID, householdID, userID, v(f.name), v(f.circle), v(f.relationLabel), v(f.birthDate),
+                v(f.yearKnown), v(f.phone), v(f.email), v(f.notes), v(f.remind), v(f.reminderDaysBefore)],
+        );
+    }
+
+    public personDelete(requestID: string, personID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> PersonDelete' });
+        return this.dbService.procedureExecute(requestID, 'CALL PersonDelete(?, ?)', [personID, userID]);
+    }
+
+    public relationAdd(
+        requestID: string, personID: number, relatedPersonID: number, kind: string, userID: number,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> PersonRelationAdd' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL PersonRelationAdd(?, ?, ?, ?)', [personID, relatedPersonID, kind, userID],
+        );
+    }
+
+    public relationRemove(requestID: string, relationID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> PersonRelationRemove' });
+        return this.dbService.procedureExecute(requestID, 'CALL PersonRelationRemove(?, ?)', [relationID, userID]);
+    }
+
+    public photoGet(requestID: string, personID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> PersonPhotoGet' });
+        return this.dbService.procedureExecute(requestID, 'CALL PersonPhotoGet(?, ?)', [personID, userID]);
+    }
+
+    /** key NULL removes. Answers `OldS3Key`, the file to delete. */
+    public photoSet(requestID: string, personID: number, userID: number, key: string | null): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> PersonPhotoSet' });
+        return this.dbService.procedureExecute(requestID, 'CALL PersonPhotoSet(?, ?, ?)', [personID, userID, key]);
+    }
+}

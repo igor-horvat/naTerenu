@@ -1,0 +1,12 @@
+import { Logger, Module } from '@nestjs/common';
+
+import { MessagesController } from './messages.controller';
+import { MessagesService } from './messages.service';
+
+// PushService and RealtimeGateway are @Global(); a message goes out over both.
+@Module({
+    controllers: [MessagesController],
+    providers: [MessagesService, Logger],
+    exports: [MessagesService],
+})
+export class CoreMessagesModule { }

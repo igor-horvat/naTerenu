@@ -1,0 +1,89 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+
+import { DatabaseService } from '../../../common/database/mysql2.db.service';
+import { ReturnData } from '../../../common/database/mysql.db.return';
+
+/**
+ * Messages between members of a household.
+ *
+ * THE QUOTA IS COUNTED FROM THE ROWS, not from `UserLimits.MessagesSent`. That column
+ * stays vestigial on purpose: a counter and the rows it counts are two truths, and they
+ * diverge the first time a message is deleted or a month rolls over mid-request. The
+ * plan's step 11.1 said the counter would "finally increment"; the procs decided
+ * otherwise and they are right — the same lesson `BirthdaysCreated` taught.
+ *
+ * Fifty a month is the CALLER's fifty, not the family's: messages are the one quota
+ * that is genuinely per person rather than per household.
+ */
+@Injectable()
+export class MessagesService {
+
+    constructor(
+        @Inject(DatabaseService) private dbService: DatabaseService,
+    ) { }
+    private readonly logger = new Logger('MessagesService');
+
+    public async activeHouseholdID(requestID: string, userID: number): Promise<number> {
+        const ret = await this.dbService.procedureExecute(
+            requestID, 'CALL UserActiveHouseholdGet(?)', [userID],
+        );
+        return Number((ret['data'][0] as Array<{ ActiveHouseholdID: number }>)?.[0]?.ActiveHouseholdID ?? 0);
+    }
+
+    /** Every conversation, with its unread count and last message. */
+    public conversationsGet(requestID: string, householdID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> ConversationsGet' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL ConversationsGet(?, ?)', [householdID, userID],
+        );
+    }
+
+    /** Idempotent: the same pair always resolves to the same conversation. */
+    public conversationEnsure(
+        requestID: string, householdID: number, userID: number, otherUserID: number,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> ConversationEnsure' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL ConversationEnsure(?, ?, ?)', [householdID, userID, otherUserID],
+        );
+    }
+
+    /**
+     * A page of messages, oldest-to-newest within the page.
+     *
+     * `beforeID` pages BACKWARDS from a known message rather than by offset: a thread
+     * grows while you are reading it, and an offset would show you the same message
+     * twice or skip one.
+     *
+     * Reading also advances the caller's `LastReadMessageID`, which is what the unread
+     * count is derived from — one comparison rather than a read-receipt table.
+     */
+    public messagesGet(
+        requestID: string, conversationID: number, userID: number, beforeID: number, limit: number,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> MessagesGet' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL MessagesGet(?, ?, ?, ?)', [conversationID, userID, beforeID, limit],
+        );
+    }
+
+    public messageSend(
+        requestID: string, conversationID: number, userID: number, body: string, replyToID: number,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> MessageSend' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL MessageSend(?, ?, ?, ?)', [conversationID, userID, body, replyToID],
+        );
+    }
+
+    /**
+     * DB 50: every other Messages proc (groups, delete, photos, polls, reminders, read,
+     * mute). Each takes the caller's UserID and does its own access check
+     * (ConversationAccessCheck); the controller only shapes the answer and tells the
+     * members.
+     */
+    public call(requestID: string, proc: string, params: unknown[]): Promise<ReturnData> {
+        this.logger.log({ requestID, message: `|Db=> ${proc}` });
+        return this.dbService.procedureExecute(requestID, `CALL ${proc}(${params.map(() => '?').join(', ')})`, params);
+    }
+}

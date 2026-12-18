@@ -1,0 +1,101 @@
+{
+    "title": "Help",
+    "settingsRow": "How to use the app",
+    "readMark": "Read",
+    "linkTo": "How to: {{title}}",
+    "indexLead": "Short answers to the things people ask first. Every article describes what the app does today; they will grow as the app does.",
+    "back": "Back",
+    "offlineNote": "These articles are part of the app, so they work offline too.",
+    "sectionSteps": "Steps",
+    "sectionTips": "Good to know",
+    "sectionSeeAlso": "See also",
+    "startAt": "Start at",
+    "searchPlaceholder": "Search help…",
+    "searchNoResults": "Nothing matches “{{q}}”.",
+    "searchClear": "Clear",
+    "searchCount": "{{n}} of {{total}}",
+    "feedbackQuestion": "Was this helpful?",
+    "feedbackYes": "Yes",
+    "feedbackNo": "No",
+    "feedbackThanks": "Thanks — noted.",
+    "feedbackSorry": "Sorry about that. Telling us what is missing is the fastest way to get it fixed.",
+    "feedbackEmail": "Email us about this article",
+    "feedbackEmailSubject": "Help article feedback: {{title}}",
+    "feedbackEmailBody": "Article: {{title}} ({{id}})\nApp version: {{version}}\n\nWhat I was trying to do:\n\nWhat the article did not tell me:\n",
+    "from": {
+        "home": "Home",
+        "menu": "Menu",
+        "settings": "Settings"
+    },
+    "groups": {
+        "start": "Getting started",
+        "account": "Account"
+    },
+    "articles": {
+        "children": {
+            "title": "Add a child and invite another adult",
+            "summary": "Each adult is linked to each child separately: there is no family account. A guardian invites others; a helper sees less.",
+            "steps": [
+                "Open Menu › My children and tap Add a child. The questions come one at a time: the name, the date of birth, then whether you are the mother, the father or the legal guardian. Then tap Add the child.",
+                "Open the child › The child's adults and tap Add an adult. One at a time: the e-mail, the name (optional), who they are to the child, the level (guardian or helper) and for which children. Then tap Send the invitation.",
+                "A person without an account gets a link by e-mail and sets a password. A person with an account gets an alert and confirms in the app, in My children.",
+                "You revoke a waiting invitation on the child's page: The child's adults › the invitation under Invitations waiting › Revoke, then Revoke again at “Revoke the invitation?”."
+            ],
+            "tips": [
+                "A helper (a grandmother, a grandfather, another adult) sees the schedule, attendance and announcements and says whether the child is coming. A helper does not see fees, consents, medical certificates, chats or polls, and cannot invite.",
+                "The adults of one child see only each other's name and relation, never a contact or other children.",
+                "You can remove a helper or make them a guardian. You cannot remove another parent or guardian yourself.",
+                "A child can have an own account from 16; you send the invitation on the child's page: The child's own account › Invite the child to an own account.",
+                "A child can have 6 adults at most."
+            ]
+        },
+        "klubMode": {
+            "title": "\"Klub\" mode for coaches and the board",
+            "summary": "If you hold a role in a club, the app has two modes: \"Moje\" for you and your children, and \"Klub\" for the club's work.",
+            "steps": [
+                "On Home or in the Menu, tap Klub: and the club's name.",
+                "The footer changes to Today · Groups · Messages · Menu, and under the header you see which club you are in and with which role.",
+                "With a role in several clubs, tap Change club and pick another.",
+                "To go back, open the Menu and tap Back to Moje."
+            ],
+            "tips": [
+                "The chosen club is remembered on your account, so the same one opens on another device.",
+                "\"Moje\" mode is never tied to one club: it shows all your people in all clubs.",
+                "The board (president, treasurer, secretary) also has Open the console in the Menu, for lists, slips and books.",
+                "Only a person with a club role sees the \"Klub: …\" tile. Being a parent or a player is not a club role."
+            ]
+        },
+        "offline": {
+            "title": "Use the app offline",
+            "summary": "Offline mode lets you read what was last loaded on this phone without the internet. Nothing is sent while it is on.",
+            "steps": [
+                "Open Settings › Offline mode and switch it on. At “Turn on offline mode?” tap Go offline.",
+                "The bottom bar turns red and says OFFLINE.",
+                "Switch it off to sync again and make changes."
+            ],
+            "tips": [
+                "Changes are refused while offline, not saved for later — nothing is half-saved.",
+                "Only what was opened on this phone before is there: a list you never opened has no items offline.",
+                "You stay signed in while offline."
+            ]
+        },
+        "deleteAccount": {
+            "title": "Delete your account",
+            "summary": "Deleting your account starts with a request. Nothing is deleted at the tap, and you can change your mind.",
+            "steps": [
+                "Optional: get a copy first — Settings › Privacy › E-mail me my data.",
+                "Open Settings › Account › Delete account.",
+                "Read what happens (you can also ask for a copy of your data there) and tap Next.",
+                "Optionally say why you are leaving and tap Next.",
+                "Type DELETE and tap Request account deletion.",
+                "At “Delete your account?” tap Request deletion.",
+                "We delete the account within 30 days and e-mail you when it is done. Until then the same screen shows the date, and Withdraw the request takes it back after asking."
+            ],
+            "tips": [
+                "Your roles in clubs and your links to children end with the account. The club's records stay, without your name.",
+                "If you are a club's only president, give the president's role to another person first.",
+                "You stay signed in after asking."
+            ]
+        }
+    }
+}

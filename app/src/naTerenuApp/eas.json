@@ -1,0 +1,75 @@
+{
+  "cli": {
+    "version": ">= 3.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "coding": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "environment": "development",
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "coding"
+      },
+      "ios": {
+        "simulator": true
+      },
+      "pnpm": "11.28.5"
+    },
+    "development": {
+      "distribution": "store",
+      "environment": "production",
+      "channel": "development",
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "development"
+      },
+      "ios": {
+        "autoIncrement": "buildNumber",
+        "image": "macos-tahoe-26.6-xcode-27.2"
+      },
+      "android": {
+        "autoIncrement": "versionCode"
+      },
+      "pnpm": "11.28.5"
+    },
+    "production": {
+      "distribution": "store",
+      "environment": "production",
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "production"
+      },
+      "ios": {
+        "autoIncrement": "buildNumber",
+        "image": "macos-tahoe-26.6-xcode-27.2"
+      },
+      "android": {
+        "autoIncrement": "versionCode"
+      },
+      "pnpm": "11.28.5"
+    }
+  },
+  "submit": {
+    "development": {
+      "ios": {
+        "ascAppId": "6848823202",
+        "appleTeamId": "NXRVYNS26A"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./google-service-account.dev.json",
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    },
+    "production": {
+      "ios": {
+        "appleTeamId": "NXRVYNS26A"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./google-service-account.prod.json",
+        "track": "production",
+        "releaseStatus": "draft"
+      }
+    }
+  }
+}

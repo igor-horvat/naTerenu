@@ -1,0 +1,18 @@
+import { photoPathOf } from '../../../common/s3/privatePhoto';
+
+/**
+ * A person's photo (DB 36). The key is new ('people/<HouseholdID>/...') or came over
+ * from a birthday ('birthdays/...'); both stream through GET /people/:PersonID/photo.
+ * Birthdays shows the same path -- the photo is the person's.
+ */
+export const PERSON_PHOTO_BASE = '/api/v1/people';
+export const PERSON_PHOTO_PREFIX = 'people/';
+const LEGACY_PREFIX = 'birthdays/';
+
+export const personPhotoPath = (personID: unknown, stored: unknown): string | null =>
+    photoPathOf(PERSON_PHOTO_BASE, personID, stored, PERSON_PHOTO_PREFIX)
+    ?? photoPathOf(PERSON_PHOTO_BASE, personID, stored, LEGACY_PREFIX);
+
+/** Every row's PhotoUrl (key) replaced by its path, read off the row's PersonID. */
+export const withPersonPhotoPaths = <T extends Record<string, unknown>>(rows: T[]): T[] =>
+    rows.map((r) => ({ ...r, PhotoUrl: personPhotoPath(r['PersonID'], r['PhotoUrl']) }));

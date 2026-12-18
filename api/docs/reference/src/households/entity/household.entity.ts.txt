@@ -1,0 +1,15 @@
+export class HouseholdEntity {
+    HouseholdID!: number;
+    OwnerUserID!: number;
+    Name!: string;
+    /** Short join code, uppercase alphanumeric — the alternative to an e-mailed link. */
+    InviteCode!: string;
+    DateLC!: string;
+    /** The CALLER's role in this household: 0 owner, 1 adult, 2 child. */
+    MyRole!: number;
+    MemberCount!: number;
+    /** Only returned by the list endpoint. */
+    MyColour?: string;
+    MyDisplayName?: string | null;
+    IsActive?: number;
+}

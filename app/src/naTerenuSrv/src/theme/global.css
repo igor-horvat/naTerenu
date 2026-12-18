@@ -1,0 +1,1285 @@
+/*
+ * naTerenuSrv global stylesheet.
+ *
+ * Every colour here is a var(--c-*) custom property emitted by theme/ThemeProvider
+ * from theme/palette.ts — no colour literals below, so light/dark both come for
+ * free and the palette has exactly one home. Token names map from the shared
+ * ThemeColors contract: appBackground -> --c-app-background.
+ */
+
+/* ── reset ──────────────────────────────────────────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--c-text-primary);
+    background: var(--c-app-background);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, p, figure { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+button { font: inherit; color: inherit; }
+a { color: var(--c-primary-bright); }
+
+:focus-visible {
+    outline: 2px solid var(--c-primary-bright);
+    outline-offset: 2px;
+}
+
+/* ── layout tokens ──────────────────────────────────────────────────────── */
+
+:root {
+    --sidebar-w: 232px;
+    --sidebar-w-collapsed: 64px;
+    --header-h: 56px;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --radius-pill: 999px;
+}
+
+/* ── app shell ──────────────────────────────────────────────────────────── */
+
+.shell {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) 1fr;
+    grid-template-rows: var(--header-h) 1fr;
+    grid-template-areas:
+        'sidebar header'
+        'sidebar main';
+    height: 100%;
+    transition: grid-template-columns 140ms ease;
+}
+
+.shell--collapsed { grid-template-columns: var(--sidebar-w-collapsed) 1fr; }
+
+/* With the environment banner, the shell grows a full-width row above everything
+   — including the sidebar, so the banner cannot be scrolled or collapsed away. */
+.shell--env {
+    grid-template-rows: 26px var(--header-h) 1fr;
+    grid-template-areas:
+        'env env'
+        'sidebar header'
+        'sidebar main';
+}
+
+/* Maintenance mode adds a SECOND full-width row, under the environment banner and
+   above everything else. Two stacked bars is deliberate: which database you are
+   pointed at and whether the platform is currently refusing everyone are different
+   questions, and during a window both matter at once. */
+.shell--maint {
+    grid-template-rows: 26px auto var(--header-h) 1fr;
+    grid-template-areas:
+        'env env'
+        'maint maint'
+        'sidebar header'
+        'sidebar main';
+}
+
+/* ── sidebar ────────────────────────────────────────────────────────────── */
+
+.sidebar {
+    grid-area: sidebar;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--c-header-background);
+    border-right: 1px solid var(--c-header-border);
+}
+
+.sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--header-h);
+    padding: 0 12px;
+    border-bottom: 1px solid var(--c-header-border);
+    color: var(--c-header-text);
+    flex: none;
+}
+
+.sidebar__mark {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: var(--radius-sm);
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.sidebar__title {
+    font-weight: 650;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebar__nav {
+    flex: 1;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+}
+
+.navitem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    color: var(--c-header-text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.navitem:hover { background: var(--c-header-active); color: var(--c-header-text); }
+/* The sidebar footer's switches are buttons: no browser chrome (iZgrada's fix). */
+button.navitem { background: none; border: 0; font: inherit; width: 100%; text-align: left; cursor: pointer; }
+
+.navitem--active {
+    background: var(--c-primary-surface);
+    color: var(--c-primary-bright);
+    font-weight: 600;
+}
+
+.navitem__icon { flex: none; width: 20px; text-align: center; font-size: 15px; }
+.navitem__label { overflow: hidden; text-overflow: ellipsis; }
+
+.sidebar__footer {
+    flex: none;
+    padding: 10px 8px;
+    border-top: 1px solid var(--c-header-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar__user { min-width: 0; padding: 0 2px; }
+.sidebar__username {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--c-header-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sidebar__useremail {
+    font-size: 12px;
+    color: var(--c-header-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Collapsed rail: labels are hidden but icons and hit targets stay put. */
+.shell--collapsed .sidebar__title,
+.shell--collapsed .navitem__label,
+.shell--collapsed .sidebar__user { display: none; }
+.shell--collapsed .navitem { justify-content: center; }
+
+/* ── header (the toolbox) ───────────────────────────────────────────────── */
+
+.header {
+    grid-area: header;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    background: var(--c-header-background);
+    border-bottom: 1px solid var(--c-header-border);
+    min-width: 0;
+}
+
+.header__title {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--c-header-text);
+    white-space: nowrap;
+}
+
+.header__subtitle {
+    font-size: 12px;
+    color: var(--c-header-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.header__spacer { flex: 1; min-width: 8px; }
+
+.header__tools { display: flex; align-items: center; gap: 6px; flex: none; }
+
+.iconbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid var(--c-header-outline);
+    border-radius: var(--radius-sm);
+    background: var(--c-header-surface);
+    color: var(--c-header-text);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.iconbtn:hover:not(:disabled) { background: var(--c-header-active); }
+.iconbtn:disabled { opacity: 0.5; cursor: not-allowed; }
+.iconbtn--primary {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+    color: var(--c-on-primary);
+}
+.iconbtn--primary:hover:not(:disabled) { background: var(--c-primary-strong); }
+.iconbtn__icon { font-size: 14px; line-height: 1; }
+
+/* ── main ───────────────────────────────────────────────────────────────── */
+
+.main {
+    grid-area: main;
+    overflow: auto;
+    padding: 20px;
+    background: var(--c-app-background);
+    min-width: 0;
+}
+
+.page { display: flex; flex-direction: column; gap: 16px; max-width: 1400px; }
+
+/* ── cards ──────────────────────────────────────────────────────────────── */
+
+.card {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+}
+
+.card__title {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--c-text-heading);
+    margin-bottom: 12px;
+}
+
+.statgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+}
+
+.stat__label {
+    font-size: 12px;
+    color: var(--c-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.stat__value {
+    font-size: 26px;
+    font-weight: 680;
+    color: var(--c-text-heading);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+}
+.stat__hint { font-size: 12px; color: var(--c-text-muted); }
+
+.kv { display: grid; grid-template-columns: minmax(120px, auto) 1fr; gap: 6px 16px; }
+.kv__k { font-size: 13px; color: var(--c-text-secondary); }
+.kv__v { font-size: 13px; color: var(--c-text-body); word-break: break-word; }
+
+/* ── table ──────────────────────────────────────────────────────────────── */
+
+/* The wrapper scrolls, not the page: a wide table must never make the whole
+   document scroll sideways. */
+.tablewrap {
+    overflow-x: auto;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    background: var(--c-surface);
+}
+
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+.table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--c-text-secondary);
+    background: var(--c-surface-subtle);
+    border-bottom: 1px solid var(--c-border);
+    padding: 10px 12px;
+    white-space: nowrap;
+}
+
+.table th button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+.table th button:hover { color: var(--c-primary-bright); }
+.table__sort { color: var(--c-primary-bright); }
+
+.table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--c-divider);
+    color: var(--c-text-body);
+    white-space: nowrap;
+}
+
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover td { background: var(--c-surface-subtle); }
+.table__num { text-align: right; font-variant-numeric: tabular-nums; }
+.table__total td { border-top: 2px solid var(--c-border, #ccd); font-weight: 650; }
+.table__muted { color: var(--c-text-muted); }
+
+.tablebar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pager { display: flex; align-items: center; gap: 8px; }
+.pager__info { font-size: 12px; color: var(--c-text-secondary); font-variant-numeric: tabular-nums; }
+
+/* ── badges ─────────────────────────────────────────────────────────────── */
+
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.badge--success { background: var(--c-success-surface); color: var(--c-success); border-color: var(--c-success-border); }
+.badge--danger  { background: var(--c-danger-surface);  color: var(--c-danger);  border-color: var(--c-danger-border); }
+.badge--warning { background: var(--c-warning-surface); color: var(--c-warning); border-color: var(--c-warning-border); }
+.badge--primary { background: var(--c-primary-surface); color: var(--c-primary-bright); border-color: var(--c-primary-border); }
+.badge--indigo  { background: var(--c-accent-indigo-surface); color: var(--c-accent-indigo); }
+.badge--neutral { background: var(--c-surface-muted); color: var(--c-text-on-badge); border-color: var(--c-border); }
+
+/* ── forms ──────────────────────────────────────────────────────────────── */
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field__label { font-size: 13px; font-weight: 600; color: var(--c-text-body); }
+
+.input {
+    width: 100%;
+    padding: 9px 11px;
+    font: inherit;
+    color: var(--c-text-primary);
+    background: var(--c-surface);
+    border: 1px solid var(--c-border-strong);
+    border-radius: var(--radius-sm);
+}
+
+.input:focus { border-color: var(--c-primary-bright); outline: none; }
+.input::placeholder { color: var(--c-text-disabled); }
+.input:disabled { background: var(--c-surface-muted); color: var(--c-text-disabled); }
+
+.input--search { max-width: 320px; }
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 600;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+}
+
+.btn:hover:not(:disabled) { background: var(--c-primary-strong); }
+.btn:disabled { background: var(--c-disabled-fill); color: var(--c-on-primary); cursor: not-allowed; }
+.btn--block { width: 100%; }
+.btn--ghost {
+    background: transparent;
+    color: var(--c-primary-bright);
+    border-color: var(--c-border-strong);
+}
+.btn--ghost:hover:not(:disabled) { background: var(--c-primary-surface-soft); }
+
+/* ── notices ────────────────────────────────────────────────────────────── */
+
+.notice {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    border: 1px solid transparent;
+}
+
+.notice--error   { background: var(--c-danger-surface);  color: var(--c-danger);  border-color: var(--c-danger-border); }
+.notice--warning { background: var(--c-warning-surface); color: var(--c-warning); border-color: var(--c-warning-border); }
+.notice--success { background: var(--c-success-surface); color: var(--c-success); border-color: var(--c-success-border); }
+.notice--info    { background: var(--c-primary-surface); color: var(--c-primary-bright); border-color: var(--c-primary-border); }
+
+.empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--c-text-muted);
+    font-size: 13px;
+}
+
+/* ── centred single-card pages (auth, verify email) ─────────────────────── */
+
+.centered {
+    min-height: 100%;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--c-app-background);
+}
+
+.authcard {
+    width: 100%;
+    max-width: 400px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.authcard__head { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; }
+.authcard__title { font-size: 19px; font-weight: 680; color: var(--c-text-heading); }
+.authcard__sub { font-size: 13px; color: var(--c-text-secondary); }
+.authcard__form { display: flex; flex-direction: column; gap: 14px; }
+.authcard__links { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; flex-wrap: wrap; }
+.authcard__icon { font-size: 44px; line-height: 1; }
+.authcard__foot { font-size: 12px; color: var(--c-text-muted); text-align: center; }
+
+/* ── spinner ────────────────────────────────────────────────────────────── */
+
+.spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid var(--c-border);
+    border-top-color: var(--c-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner { animation-duration: 2.4s; }
+    .shell { transition: none; }
+}
+
+/* ── detail screens ─────────────────────────────────────────────────────────── */
+
+/* Two columns where there is room, one when there is not. The panels are all
+   definition lists, so they read fine at either width. */
+.detailgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+.panel {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.panel__head { display: flex; align-items: center; gap: 10px; }
+
+.panel__title {
+    font-size: 14px;
+    font-weight: 680;
+    color: var(--c-text-heading);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.panel__count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-text-secondary);
+    background: var(--c-surface-muted);
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.panel__actions { margin-left: auto; display: flex; gap: 6px; }
+.panel__hint { font-size: 12px; color: var(--c-text-muted); line-height: 1.5; }
+
+/* A wide kv grid for the settings dump: many short rows, two pairs per line. */
+.kv--wide { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.kv--wide .kv__k { grid-column: auto; }
+
+/* Compact counter tiles. Deliberately not .stat: those are page-level headline
+   numbers with their own card, these are a dozen small ones inside a panel. */
+.statgrid--dense { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+
+.minstat {
+    background: var(--c-surface-subtle);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+}
+
+.minstat__value {
+    font-size: 17px;
+    font-weight: 680;
+    color: var(--c-text-heading);
+    font-variant-numeric: tabular-nums;
+}
+
+.minstat__label { font-size: 11px; color: var(--c-text-muted); }
+
+/* ── audit trail ────────────────────────────────────────────────────────────── */
+
+.auditdetail {
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    background: var(--c-surface-subtle);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.auditdetail__head {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-text-secondary);
+}
+
+.jsonblock {
+    margin: 0;
+    padding: 10px 12px;
+    max-height: 320px;
+    overflow: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--c-text-body);
+    background: var(--c-surface-muted);
+    border-radius: var(--radius-sm);
+    white-space: pre;
+}
+
+.mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--c-text-secondary);
+    word-break: break-all;
+}
+
+/* A button that reads as a link — the "Details" toggle inside a table cell. */
+.linkbtn {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--c-primary-bright);
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+/* ── clickable table rows ───────────────────────────────────────────────────── */
+
+.table__row--click { cursor: pointer; }
+.table__row--click:focus-visible {
+    outline: 2px solid var(--c-primary-bright);
+    outline-offset: -2px;
+}
+
+/* ── environment banner ─────────────────────────────────────────────────────── */
+
+/* Which database am I about to change? On `prod` this is the only thing on the
+   screen that says so, and it is deliberately loud. */
+.envbar {
+    grid-area: env;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-on-primary);
+    background: var(--c-primary);
+}
+
+.envbar--prod { background: var(--c-danger); }
+
+/* The maintenance bar. Danger-coloured whatever the environment is: a window left
+   running on dev still means every client on that API is being refused. `auto` height
+   rather than fixed, because the operator's own message goes in it and it wraps. */
+.maintbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: var(--c-on-primary);
+    background: var(--c-danger);
+    border-top: 1px solid rgba(0, 0, 0, 0.18);
+}
+
+.maintbar__flag {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.maintbar__detail {
+    opacity: 0.92;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.maintbar__link {
+    color: var(--c-on-primary);
+    font-weight: 650;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+/* A PLANNED window with maintenance still off: announced, nothing refused yet.
+   Indigo rather than warning or danger -- the dev environment banner directly above
+   is already warning-coloured, and red is reserved for "the platform is closed".
+   Surface + accent text rather than a solid fill: the dark palette's indigo is a
+   light tint, and white on it would not be readable. */
+.maintbar--planned {
+    color: var(--c-accent-indigo);
+    background: var(--c-accent-indigo-surface);
+    border-top: 1px solid var(--c-accent-indigo);
+}
+.maintbar--planned .maintbar__link { color: var(--c-accent-indigo); }
+
+/* The Planned maintenance sub-panel on /config. */
+.plannedmaint { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--c-border); display: flex; flex-direction: column; gap: 10px; }
+.plannedmaint__title { font-size: 14px; font-weight: 700; color: var(--c-text-heading); }
+.plannedmaint__utc { font-size: 11px; color: var(--c-text-muted); }
+.plannedmaint__note { min-height: 64px; resize: vertical; }
+.plannedmaint__told { font-size: 12px; line-height: 1.5; color: var(--c-text-secondary); }
+.envbar--dev { background: var(--c-warning); color: #1a1204; }
+
+.envbar__detail {
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: 0.9;
+}
+
+/* A select styled like the search input, for the audit filter. */
+.input--select { max-width: 200px; padding: 8px 10px; }
+
+/* ── write actions ──────────────────────────────────────────────────────────── */
+
+/* A row of buttons at the foot of the panel whose data they change. */
+.actionrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+/* Inside a table cell: no wrapping and a tighter gap, so a row of actions cannot
+   push the row height around as the table scrolls. */
+.actionrow--tight {
+    flex-wrap: nowrap;
+    gap: 6px;
+    align-items: center;
+}
+
+/* Separates the role controls from the reversible ones above them. */
+.actionrow--sep {
+    border-top: 1px solid var(--c-border);
+    padding-top: 12px;
+    margin-top: 4px;
+}
+
+.action { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.action__done { font-size: 12px; font-weight: 600; color: var(--c-success); }
+
+/* The confirmation, inline under its own button so the record stays on screen. */
+.action__ask {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    max-width: 460px;
+    background: var(--c-surface-subtle);
+    border: 1px solid var(--c-border-strong);
+    border-radius: var(--radius-sm);
+}
+
+.action__asktitle { font-size: 13px; font-weight: 680; color: var(--c-text-heading); }
+.action__askbody { font-size: 12px; line-height: 1.55; color: var(--c-text-secondary); }
+.action__askrow { display: flex; gap: 8px; }
+.action__type { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--c-text-secondary); }
+
+.iconbtn--danger {
+    color: var(--c-danger);
+    border-color: var(--c-danger-border);
+    background: var(--c-danger-surface);
+}
+.iconbtn--danger:hover:not(:disabled) { background: var(--c-danger-surface); border-color: var(--c-danger); }
+
+.btn--danger { background: var(--c-danger); color: var(--c-on-primary); }
+.btn--danger:hover:not(:disabled) { filter: brightness(1.08); }
+
+.input--num { max-width: 90px; }
+
+/* ── attention queue ────────────────────────────────────────────────────────── */
+
+.queue { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+
+.queue__item {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+}
+
+.queue__item:nth-child(odd) { background: var(--c-surface-subtle); }
+
+.queue__body { min-width: 0; }
+.queue__title { font-size: 13px; font-weight: 600; color: var(--c-text-heading); }
+.queue__detail { font-size: 12px; color: var(--c-text-secondary); line-height: 1.5; }
+
+.queue__since {
+    font-size: 12px;
+    color: var(--c-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Narrow: the timestamp drops under the text rather than squeezing it. */
+@media (max-width: 640px) {
+    .queue__item { grid-template-columns: auto 1fr; }
+    .queue__since { grid-column: 2; }
+}
+
+/* ── config rows ────────────────────────────────────────────────────────────── */
+
+.configlist { display: flex; flex-direction: column; gap: 10px; }
+
+.configrow {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(140px, 1fr) auto;
+    gap: 10px;
+    align-items: start;
+}
+
+.configrow__key { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.configrow__when { font-size: 11px; color: var(--c-text-muted); }
+.configrow__input { max-width: 260px; }
+
+@media (max-width: 700px) {
+    .configrow { grid-template-columns: 1fr; }
+    .configrow__input { max-width: none; }
+}
+
+/* An inline edit form inside a detail panel. */
+.editform {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    align-items: end;
+}
+.editform .actionrow { grid-column: 1 / -1; }
+
+.broadcast__text {
+    max-width: 620px;
+    resize: vertical;
+    font-family: inherit;
+    line-height: 1.5;
+}
+
+/* A checkbox with its label on one line, for table filters. */
+.checkline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--c-text-secondary);
+    white-space: nowrap;
+}
+
+/* ── global search ──────────────────────────────────────────────────────────── */
+
+.gsearch { position: relative; flex: none; }
+
+.gsearch__input { width: 260px; max-width: 40vw; padding: 7px 10px; font-size: 13px; }
+
+.gsearch__drop {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(520px, 80vw);
+    max-height: 60vh;
+    overflow: auto;
+    z-index: 40;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border-strong);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+}
+
+.gsearch__empty { padding: 14px; font-size: 13px; color: var(--c-text-muted); }
+
+.gsearch__hit {
+    display: grid;
+    grid-template-columns: 68px 1fr auto;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    color: var(--c-text-body);
+}
+
+.gsearch__hit--active { background: var(--c-primary-surface); }
+
+.gsearch__kind {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--c-text-muted);
+}
+
+.gsearch__body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.gsearch__title { font-size: 13px; font-weight: 600; color: var(--c-text-heading); }
+.gsearch__sub { font-size: 12px; color: var(--c-text-secondary); }
+.gsearch__note { font-size: 11px; color: var(--c-text-muted); white-space: nowrap; }
+
+/* The narrow header has no room for it; / still focuses nothing, so hide it wholly. */
+@media (max-width: 760px) {
+    .gsearch { display: none; }
+}
+
+/* ── table export ───────────────────────────────────────────────────────────── */
+
+.tablestack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tablestack__bar { display: flex; justify-content: flex-end; }
+
+/* ── reference-data rows ────────────────────────────────────────────────────── */
+
+.refrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.refrow:last-child { border-bottom: 0; }
+.refrow .field { flex: 1 1 160px; min-width: 0; }
+.refrow__usage { flex: 1 1 auto; font-size: 12px; padding-bottom: 9px; white-space: nowrap; }
+.refrow--wide .field { flex: 1 1 120px; }
+
+/* ── code-registry issue lists ──────────────────────────────────────────────── */
+
+.issuelist { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+.issuelist__head { display: flex; align-items: center; gap: 8px; }
+.issuelist__title { font-size: 13px; font-weight: 600; color: var(--c-text-body); }
+
+.issuelist__body {
+    list-style: none;
+    max-height: 260px;
+    overflow: auto;
+    margin: 0;
+    padding: 8px 10px;
+    background: var(--c-surface-subtle);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--c-text-secondary);
+}
+
+/* ── narrow screens ─────────────────────────────────────────────────────── */
+
+/* Below ~760px the sidebar becomes an icon rail so the content area survives. */
+@media (max-width: 760px) {
+    .shell, .shell--collapsed { grid-template-columns: var(--sidebar-w-collapsed) 1fr; }
+
+/* With the environment banner, the shell grows a full-width row above everything
+   — including the sidebar, so the banner cannot be scrolled or collapsed away. */
+.shell--env {
+    grid-template-rows: 26px var(--header-h) 1fr;
+    grid-template-areas:
+        'env env'
+        'sidebar header'
+        'sidebar main';
+}
+    /* The rule above restates .shell--env AFTER .shell--maint, so on a narrow screen
+       it used to drop the maintenance / read-only row and the bars lost their grid
+       area. Two classes outrank it. (2026-10-08, with the planned-maintenance bar,
+       which can stay up for days rather than for the length of a window.) */
+    .shell--env.shell--maint {
+        grid-template-rows: 26px auto var(--header-h) 1fr;
+        grid-template-areas:
+            'env env'
+            'maint maint'
+            'sidebar header'
+            'sidebar main';
+    }
+    .shell .sidebar__title,
+    .shell .navitem__label,
+    .shell .sidebar__user { display: none; }
+    .shell .navitem { justify-content: center; }
+    .main { padding: 14px; }
+    .header { padding: 0 12px; }
+    .header__subtitle { display: none; }
+}
+
+/* ── charts ─────────────────────────────────────────────────────────────── */
+/*
+   Small multiples: one series per chart, one y-scale each. Never two scales on one
+   plot — where the two lines cross then depends on where you put the axes.
+
+   The line colour is CHOSEN per theme, not flipped. Light #2f7ff7 is the console's
+   own primaryBright; dark is #5a93f0, because the dark primaryBright (#7aabff) sits
+   at L 0.74 and the readable band on a dark chart surface tops out at 0.67. Both
+   were checked against their own surface rather than judged by eye.
+*/
+.chartgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+
+.chart {
+    --chart-ink: #2f7ff7;
+    --chart-fill: rgba(47, 127, 247, 0.12);
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px 8px;
+    min-width: 0;
+}
+
+[data-theme='dark'] .chart {
+    --chart-ink: #5a93f0;
+    --chart-fill: rgba(90, 147, 240, 0.16);
+}
+
+.chart__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.chart__title { font-size: 13px; font-weight: 650; margin: 0; color: var(--c-text); }
+.chart__meta { font-size: 11px; color: var(--c-text-secondary); display: flex; align-items: baseline; gap: 6px; }
+.chart__hint { font-size: 11px; color: var(--c-text-muted); margin: 2px 0 4px; }
+
+.chart__svg { width: 100%; height: auto; display: block; touch-action: none; }
+
+/* Recessive: the data is the only thing meant to be read first. */
+.chart__grid { stroke: var(--c-border); stroke-width: 1; }
+.chart__tick { fill: var(--c-text-muted); font-size: 9px; }
+
+.chart__area { fill: var(--chart-fill); stroke: none; }
+.chart__line { fill: none; stroke: var(--chart-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+.chart__crosshair { stroke: var(--c-border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+/* The surface-coloured ring is what keeps the marker legible where it sits on the line. */
+.chart__dot { fill: var(--chart-ink); stroke: var(--c-surface); stroke-width: 2; }
+
+.chart__readout { font-size: 12px; color: var(--c-text-secondary); min-height: 18px; padding-top: 2px; }
+.chart__table { max-height: 220px; overflow: auto; margin-top: 6px; }
+
+/* ── idle warning ───────────────────────────────────────────────────────── */
+/*
+   Fixed, not a grid row: it appears for sixty seconds and must not reflow the page
+   under somebody's cursor as it comes and goes. Bottom-right, away from the header
+   tools and the sidebar, where it is visible without covering a form.
+*/
+.idlebar {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--c-danger);
+    color: var(--c-on-primary);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    font-size: 13px;
+}
+
+.idlebar__text { font-weight: 600; }
+
+.idlebar__btn {
+    border: 1px solid var(--c-on-primary);
+    background: transparent;
+    color: var(--c-on-primary);
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.idlebar__btn:hover { background: rgba(255, 255, 255, 0.15); }
+
+/* ── tables on a narrow screen ──────────────────────────────────────────────── */
+/*
+   The tables already scroll horizontally (`.tablewrap` is overflow-x: auto), so a
+   phone never broke the page. What it lost was WHICH ROW: scroll right to read
+   "Locked" or "Last seen" and the e-mail that identifies the row has gone off the
+   left edge, in a console where the next thing you do is press a button on that row.
+   So the first column stays put.
+
+   Only under the breakpoint. On a wide screen every column is visible and a pinned
+   column is a seam across the table for no benefit.
+
+   The background has to be opaque, or the scrolled columns show through the pinned
+   one. It is set on the cell for all three states — normal, hover, and the header —
+   because a transparent sticky cell is worse than no sticky cell at all.
+*/
+@media (max-width: 760px) {
+    .table th:first-child,
+    .table td:first-child {
+        position: sticky;
+        left: 0;
+        /* Above the ordinary cells; the header corner needs more still (below). */
+        z-index: 2;
+        background: var(--c-surface);
+        /* The seam, so the pinned column reads as pinned rather than as a column
+           that happens to be there. */
+        box-shadow: 1px 0 0 var(--c-border);
+    }
+
+    .table th:first-child {
+        /* Sticky in BOTH directions: it is a header cell as well as the first
+           column, and it has to sit above the row headers it crosses. */
+        z-index: 3;
+        background: var(--c-surface-subtle);
+    }
+
+    .table tbody tr:hover td:first-child { background: var(--c-surface-subtle); }
+
+    /* A message or a long name has to be allowed to wrap somewhere, or one long
+       cell makes the whole table twice as wide as it needs to be. The identity
+       column and the numbers keep their single line. */
+    .table td { white-space: normal; word-break: break-word; }
+    .table td:first-child,
+    .table td.table__num,
+    .table th { white-space: nowrap; }
+
+    /* The filter bars above the tables stack instead of squeezing three controls
+       into a phone's width. */
+    .tablebar { flex-wrap: wrap; }
+    .tablebar .input--select,
+    .tablebar .input--search { flex: 1 1 100%; max-width: none; }
+}
+
+/* ── saved filters ──────────────────────────────────────────────────────────── */
+/* A bookmark bar scoped to one screen. Sits with the filters it saves, and stays
+   quiet: chips, not buttons, because none of them is the thing you came to press. */
+.savedfilters { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+.savedfilters__item {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--c-border-strong);
+    border-radius: 999px;
+    background: var(--c-surface);
+    overflow: hidden;
+}
+
+.savedfilters__item--active {
+    border-color: var(--c-primary-bright);
+    background: var(--c-primary-surface);
+}
+
+.savedfilters__apply {
+    border: 0;
+    background: none;
+    color: var(--c-text-body);
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.savedfilters__item--active .savedfilters__apply { color: var(--c-primary-bright); font-weight: 650; }
+
+.savedfilters__del {
+    border: 0;
+    background: none;
+    color: var(--c-text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 4px 8px 5px 2px;
+}
+
+.savedfilters__del:hover { color: var(--c-danger); }
+.savedfilters__add { font-size: 12px; }
+.savedfilters__name { font-size: 12px; padding: 3px 8px; max-width: 130px; }
+
+/* ── read-only mode ─────────────────────────────────────────────────────────── */
+/* Neutral, not alarming: nothing is wrong, the operator asked for this. It is the
+   env banner's quieter cousin and sits in the same stack. */
+/* The one row both chrome notices live in; each is a block, so they stack. */
+.topbars { grid-area: maint; display: flex; flex-direction: column; }
+
+.robar {
+    padding: 4px 12px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-on-primary);
+    background: var(--c-text-secondary);
+}
+
+.navitem--readonly { color: var(--c-warning); font-weight: 650; }
+
+/* ── Na Terenu (task 03; mojaRunda's): menu sections, the club switcher, the language switch ── */
+
+.sidebar__section { display: flex; flex-direction: column; gap: 2px; }
+.sidebar__section + .sidebar__section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-header-active); }
+.sidebar__sectiontitle {
+    padding: 2px 10px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--c-header-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* An item a later task builds: still clickable (its placeholder names the task), but quieter. */
+.navitem--later { opacity: .62; }
+.navitem--later.navitem--active { opacity: 1; }
+
+.header__club { max-width: 260px; flex: none; }
+.header__lang { display: flex; gap: 8px; flex: none; font-size: 13px; }
+.header__lang .linkbtn { text-decoration: none; opacity: .65; }
+.header__lang .linkbtn--active { opacity: 1; font-weight: 700; text-decoration: underline; }
+
+/* Forms on the club screens: two columns on a wide screen, one on a narrow one. */
+.formgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; }
+.formgrid .field { margin: 0; }
+.formrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.thumb { position: relative; width: 140px; height: 105px; border-radius: var(--radius-sm); overflow: hidden; background: var(--c-header-active); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb--logo { width: 120px; height: 120px; }
+.thumb--logo img { object-fit: contain; }
+.placeholder { max-width: 720px; }
+.placeholder__task { font-size: 15px; font-weight: 600; }
+.checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.checklist li::before { content: '○ '; opacity: .6; }
+
+/* Fieldsets group a form's fields only to disable them together: no frame. */
+.page fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+/* Inputs in a row of fields share the line instead of each taking it whole. */
+.formrow > .input, .formrow > .field { width: auto; flex: 1 1 200px; }
+.formrow > .input--num { flex: 0 1 120px; }
+.formrow > .btn, .formrow > button { flex: none; }
+/* An ActionButton in a row, a cell or a list keeps its own width; its confirmation opens under it. */
+td > .action, li > .action, .actionrow > .action { display: inline-flex; align-items: flex-start; vertical-align: middle; }
+td > .action > .btn, li > .action > .btn, .actionrow > .action > .btn { align-self: flex-start; }
+/* A quiet danger: an outlined red button for row actions (remove, revoke). */
+.btn--ghost.btn--danger { background: transparent; color: var(--c-danger); border-color: var(--c-danger-border); padding: 6px 12px; }
+.btn--ghost.btn--danger:hover:not(:disabled) { background: var(--c-danger-surface); filter: none; }
+
+/* ---- small pieces the club screens share ---- */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--c-border); margin-bottom: 4px; }
+.tab {
+    background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: inherit; font-weight: 600;
+    color: var(--c-text-secondary); cursor: pointer;
+}
+.tab:hover { color: var(--c-text-primary); }
+.tab--active { color: var(--c-primary-bright); border-bottom-color: var(--c-primary-bright); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+    border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text-body); border-radius: 999px;
+    padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.chip--on { background: var(--c-primary-surface); border-color: var(--c-primary-bright); color: var(--c-primary-bright); font-weight: 600; }
+.chip:disabled { cursor: default; opacity: 0.7; }
+
+/* A button in a tight row keeps its label on one line. */
+.actionrow--tight > .action > .btn, .actionrow--tight > .btn { white-space: nowrap; }
+
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: 14px; }
+.steps li { padding-left: 4px; }
+.masked { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 1px; }
+.plainlist { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.panel__subtitle { font-size: 14px; font-weight: 600; margin: 14px 0 4px; color: var(--c-text-heading); }
+
+/* The club's switches (Postavke kluba): a label, what it means, and the switch itself. */
+.switchlist { display: grid; gap: 2px; }
+.switchrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--c-border); }
+.switchrow:last-child { border-bottom: 0; }
+.switchrow__label { font-weight: 600; color: var(--c-text-primary); }
+.switchrow__hint { font-size: 13px; color: var(--c-text-secondary); margin-top: 2px; }
+.switchrow__default { font-size: 12px; color: var(--c-text-secondary); }
+.switchrow input[type="checkbox"] { width: 20px; height: 20px; }
+
+/* The "the console is for the board" page, and other one-card pages outside the shell. */
+.solo { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.solo__card { max-width: 560px; width: 100%; display: grid; gap: 14px; }
+.solo__title { font-size: 20px; font-weight: 700; color: var(--c-text-heading); margin: 0; }
+
+/* A form's blocks (fields, a row of checkboxes, hints, buttons) one under another with even gaps (task 08). */
+.formstack { display: grid; gap: 12px; margin-top: 12px; }
+.formstack > .panel__hint, .formstack > .panel__subtitle, .formstack > .field, .formstack > .notice { margin: 0; }
+.formstack > .actionrow { margin-top: 0; }
+
+.formstack > * { min-width: 0; }

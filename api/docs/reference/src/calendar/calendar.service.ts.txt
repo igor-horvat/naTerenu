@@ -1,0 +1,142 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+
+import { DatabaseService } from '../../../common/database/mysql2.db.service';
+import { ReturnData } from '../../../common/database/mysql.db.return';
+
+/**
+ * The shared calendar.
+ *
+ * ONE read proc feeds all four views — agenda, week, month, year heat grid. The client
+ * asks for a date range and decides how to draw it; there is no per-view query to keep
+ * in step with the others.
+ *
+ * Birthdays and bills are READ IN as virtual entries with `Source = 'birthday' | 'bill'`,
+ * never copied as Events rows. Each is gated by its own module, so somebody without the
+ * bills module does not get bills drawn on their calendar — from inside the app those
+ * bills do not exist to be drawn.
+ */
+@Injectable()
+export class CalendarService {
+
+    constructor(
+        @Inject(DatabaseService) private dbService: DatabaseService,
+    ) { }
+    private readonly logger = new Logger('CalendarService');
+
+    public async activeHouseholdID(requestID: string, userID: number): Promise<number> {
+        const ret = await this.dbService.procedureExecute(
+            requestID, 'CALL UserActiveHouseholdGet(?)', [userID],
+        );
+        return Number((ret['data'][0] as Array<{ ActiveHouseholdID: number }>)?.[0]?.ActiveHouseholdID ?? 0);
+    }
+
+    /** Recurrence is expanded at READ time; a weekly event running two years is one row. */
+    /**
+     * `calendarIDs` null = the combined view (every calendar the caller can see and
+     * has switched on). Other members' private calendars are filtered in the proc.
+     */
+    public eventsGetRange(
+        requestID: string, householdID: number, userID: number, from: string, to: string,
+        calendarIDs: string | null,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> EventsGetRange' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL EventsGetRange(?, ?, ?, ?, ?)', [householdID, userID, from, to, calendarIDs],
+        );
+    }
+
+    public eventCreate(
+        requestID: string, householdID: number, userID: number, title: string,
+        startsAt: string, endsAt: string, isAllDay: number, location: string, notes: string,
+        recurrence: string, recurrenceUntil: string | null, colour: string, attendeeIDs: string,
+        calendarID: number | null, attendeePersonIDs: string | null,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> EventCreate' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL EventCreate(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [householdID, userID, title, startsAt, endsAt, isAllDay, location, notes,
+                recurrence, recurrenceUntil, colour, attendeeIDs, calendarID, attendeePersonIDs],
+        );
+    }
+
+    public eventUpdate(
+        requestID: string, eventID: number, userID: number, title: string,
+        startsAt: string, endsAt: string, isAllDay: number, location: string, notes: string,
+        recurrence: string, recurrenceUntil: string | null, colour: string, attendeeIDs: string,
+        calendarID: number | null, attendeePersonIDs: string | null,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> EventUpdate' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL EventUpdate(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [eventID, userID, title, startsAt, endsAt, isAllDay, location, notes,
+                recurrence, recurrenceUntil, colour, attendeeIDs, calendarID, attendeePersonIDs],
+        );
+    }
+
+    public eventDelete(requestID: string, eventID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> EventDelete' });
+        return this.dbService.procedureExecute(requestID, 'CALL EventDelete(?, ?)', [eventID, userID]);
+    }
+
+    public eventReminderSet(
+        requestID: string, eventID: number, userID: number, minutesBefore: number,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> EventReminderSet' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL EventReminderSet(?, ?, ?)', [eventID, userID, minutesBefore],
+        );
+    }
+
+    // ---- calendars (Phase E2) ------------------------------------------------------
+
+    /** The household's calendars as THIS user sees them, with their own on/off switch. */
+    public calendarsGet(requestID: string, householdID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> CalendarsGet' });
+        return this.dbService.procedureExecute(requestID, 'CALL CalendarsGet(?, ?)', [householdID, userID]);
+    }
+
+    public calendarCreate(
+        requestID: string, householdID: number, userID: number, name: string, colour: string, visibility: string,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> CalendarCreate' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL CalendarCreate(?, ?, ?, ?, ?)', [householdID, userID, name, colour, visibility],
+        );
+    }
+
+    /** NULL keeps a field. Visibility is not editable. */
+    public calendarUpdate(
+        requestID: string, calendarID: number, userID: number,
+        name: string | null, colour: string | null, sortOrder: number | null,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> CalendarUpdate' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL CalendarUpdate(?, ?, ?, ?, ?)', [calendarID, userID, name, colour, sortOrder],
+        );
+    }
+
+    /** A household calendar's events move to Family; a private one's are deleted with it. */
+    public calendarDelete(requestID: string, calendarID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> CalendarDelete' });
+        return this.dbService.procedureExecute(requestID, 'CALL CalendarDelete(?, ?)', [calendarID, userID]);
+    }
+
+    public calendarVisibilitySet(
+        requestID: string, calendarID: number, userID: number, isVisible: number,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> CalendarVisibilitySet' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL CalendarVisibilitySet(?, ?, ?)', [calendarID, userID, isVisible],
+        );
+    }
+
+    /** Move an event, keeping its id, attendees and reminders. */
+    public eventSetCalendar(
+        requestID: string, eventID: number, userID: number, calendarID: number,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> EventSetCalendar' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL EventSetCalendar(?, ?, ?)', [eventID, userID, calendarID],
+        );
+    }
+}

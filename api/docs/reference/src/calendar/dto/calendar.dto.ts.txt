@@ -1,0 +1,159 @@
+import { Type } from 'class-transformer';
+import { IsDefined, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+
+const DATETIME = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/;
+
+export class SaveEventDto {
+    @IsDefined({ message: '41790' })
+    @IsString({ message: '41791' })
+    @MaxLength(200, { message: '41791' })
+    Title!: string;
+
+    @IsDefined({ message: '41792' })
+    @Matches(DATETIME, { message: '41792' })
+    StartsAt!: string;
+
+    @IsDefined({ message: '41792' })
+    @Matches(DATETIME, { message: '41792' })
+    EndsAt!: string;
+
+    @IsOptional()
+    @IsIn([0, 1], { message: '41792' })
+    @Type(() => Number)
+    IsAllDay?: number;
+
+    @IsOptional()
+    @IsString({ message: '41791' })
+    @MaxLength(200, { message: '41791' })
+    Location?: string;
+
+    @IsOptional()
+    @IsString({ message: '41791' })
+    @MaxLength(1000, { message: '41791' })
+    Notes?: string;
+
+    @IsOptional()
+    @IsIn(['none', 'daily', 'weekly', 'monthly', 'yearly'], { message: '41793' })
+    Recurrence?: string;
+
+    // A calendar day, not an instant: "repeats until the 31st" means the whole day.
+    @IsOptional()
+    @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '41794' })
+    RecurrenceUntil?: string;
+
+    @IsOptional()
+    @Matches(/^#[0-9a-fA-F]{6}$/, { message: '41791' })
+    Colour?: string;
+
+    // Comma-separated UserIDs, no spaces. Digits and commas only, so a value cannot
+    // smuggle anything past the proc's FIND_IN_SET.
+    @IsOptional()
+    @Matches(/^$|^\d+(,\d+)*$/, { message: '41796' })
+    AttendeeIDs?: string;
+
+    // DB 45. Comma-separated PersonIDs of People without an account (a child with no
+    // phone). Absent on update = left as they are; '' = nobody.
+    @IsOptional()
+    @Matches(/^$|^\d+(,\d+)*$/, { message: '41796' })
+    AttendeePersonIDs?: string;
+
+    // Since E2. Absent on create = the household's Family calendar; absent on update
+    // = stays where it is. Must be a calendar of this household the caller can see.
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '41855' })
+    @Min(1, { message: '41855' })
+    CalendarID?: number;
+}
+
+export class TargetEventDto {
+    @IsDefined({ message: '41795' })
+    @Type(() => Number)
+    @IsInt({ message: '41795' })
+    @Min(1, { message: '41795' })
+    EventID!: number;
+}
+
+export class RangeQueryDto {
+    @IsDefined({ message: '41794' })
+    @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '41794' })
+    from!: string;
+
+    @IsDefined({ message: '41794' })
+    @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '41794' })
+    to!: string;
+
+    // Since E2. Comma-separated CalendarIDs; absent = the combined view (every
+    // calendar the caller can see and has switched on).
+    @IsOptional()
+    @Matches(/^\d+(,\d+){0,19}$/, { message: '41857' })
+    calendars?: string;
+}
+
+export class ReminderDto {
+    // 10080 minutes is a week; beyond that it is not a reminder, it is a diary entry.
+    @IsDefined({ message: '41797' })
+    @Type(() => Number)
+    @IsInt({ message: '41797' })
+    @Min(0, { message: '41797' })
+    @Max(10080, { message: '41797' })
+    MinutesBefore!: number;
+}
+
+export class SaveCalendarDto {
+    @IsDefined({ message: '41850' })
+    @IsString({ message: '41851' })
+    @MaxLength(60, { message: '41851' })
+    Name!: string;
+
+    @IsOptional()
+    @Matches(/^#[0-9a-fA-F]{6}$/, { message: '41852' })
+    Colour?: string;
+
+    // Create only. Fixed for the calendar's life: changing it would expose or hide
+    // every event in it at once (78_Calendars.sql).
+    @IsOptional()
+    @IsIn(['household', 'private'], { message: '41853' })
+    Visibility?: string;
+}
+
+export class UpdateCalendarDto {
+    @IsOptional()
+    @IsString({ message: '41851' })
+    @MaxLength(60, { message: '41851' })
+    Name?: string;
+
+    @IsOptional()
+    @Matches(/^#[0-9a-fA-F]{6}$/, { message: '41852' })
+    Colour?: string;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '41854' })
+    @Min(0, { message: '41854' })
+    @Max(250, { message: '41854' })
+    SortOrder?: number;
+}
+
+export class TargetCalendarDto {
+    @IsDefined({ message: '41855' })
+    @Type(() => Number)
+    @IsInt({ message: '41855' })
+    @Min(1, { message: '41855' })
+    CalendarID!: number;
+}
+
+export class CalendarVisibilityDto {
+    @IsDefined({ message: '41856' })
+    @Type(() => Number)
+    @IsIn([0, 1], { message: '41856' })
+    IsVisible!: number;
+}
+
+export class MoveEventDto {
+    @IsDefined({ message: '41855' })
+    @Type(() => Number)
+    @IsInt({ message: '41855' })
+    @Min(1, { message: '41855' })
+    CalendarID!: number;
+}

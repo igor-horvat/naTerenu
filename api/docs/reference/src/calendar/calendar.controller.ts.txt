@@ -1,0 +1,263 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+import { Response } from 'express';
+import { Body, Controller, Delete, Get, HttpException, HttpStatus, Logger, Param, Post, Put, Query, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiNotAcceptableResponse, ApiOkResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+
+import { RequestID, RequiresModule, Roles } from '../../../common/decorators';
+import { CalendarService } from './calendar.service';
+import {
+    CalendarVisibilityDto, MoveEventDto, RangeQueryDto, ReminderDto, SaveCalendarDto, SaveEventDto,
+    TargetCalendarDto, TargetEventDto, UpdateCalendarDto,
+} from './dto';
+
+@ApiTags('calendar')
+@Controller('calendar')
+export class CalendarController {
+
+    constructor(
+        private readonly calendarService: CalendarService,
+    ) { }
+    private readonly logger = new Logger('CalendarController');
+
+    private async householdOf(requestID: string, res: Response): Promise<number> {
+        const fromGuard = Number(res.locals.activeHouseholdID);
+        if (Number.isFinite(fromGuard) && fromGuard > 0) { return fromGuard; }
+        return await this.calendarService.activeHouseholdID(requestID, Number(res.locals.decoded.userID));
+    }
+
+    /**
+     * Everything in a date range, in one call.
+     *
+     * Agenda, week, month and the year heat grid all read this — the client picks the
+     * range and decides how to draw it, so there is no per-view query to keep in step.
+     * Rows carry `Source`: 'event', or 'birthday' / 'bill' read in as virtual entries,
+     * and `CalendarID` (0 for those two). `?calendars=1,4` narrows to those calendars;
+     * without it this is the combined view. Other members' private calendars never
+     * come back, whatever is asked for — the proc filters them.
+     *
+     * NOT gated. Reads never are, and a calendar that hides itself when a plan lapses
+     * would lose the user their own schedule.
+     */
+    @Get('/')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Every occurrence in the range: events, plus birthdays and bills read in.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Range wider than 400 days (103901).' })
+    async eventsGetRange(
+        @RequestID() requestID: string, @Query() query: RangeQueryDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET calendar => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        const householdID = await this.householdOf(requestID, res);
+        const ret = await this.calendarService.eventsGetRange(
+            requestID, householdID, userID, query.from, query.to, query.calendars ?? null,
+        );
+        res.json(ret['data'][0] ?? []);
+    }
+
+    // ---- calendars (Phase E2) ------------------------------------------------------
+    // Declared before the /:EventID routes for readability; the paths do not overlap
+    // ('calendars' is never an EventID — those routes validate an integer).
+
+    /** The household's calendars as the caller sees them: theirs and the family's, never another member's private ones. Not gated. */
+    @Get('/calendars')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Calendars with IsMine, IsVisible (the caller\'s own switch) and EventCount.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not a member (103001).' })
+    async calendarsGet(@RequestID() requestID: string, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET calendar/calendars => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        const householdID = await this.householdOf(requestID, res);
+        const ret = await this.calendarService.calendarsGet(requestID, householdID, userID);
+        res.json(ret['data'][0] ?? []);
+    }
+
+    @Post('/calendars')
+    @Roles('user')
+    @RequiresModule('calendar')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Create a calendar: household (everybody\'s) or private (yours alone, for good).' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: '20 already (103905), a child (103907), not in your modules (103301).' })
+    async calendarCreate(
+        @RequestID() requestID: string, @Body() body: SaveCalendarDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST calendar/calendars => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        const householdID = await this.householdOf(requestID, res);
+        if (householdID < 1) { throw new HttpException('103001', HttpStatus.NOT_ACCEPTABLE); }
+        const ret = await this.calendarService.calendarCreate(
+            requestID, householdID, userID, body.Name, body.Colour ?? '', body.Visibility ?? 'household',
+        );
+        res.status(HttpStatus.CREATED).json((ret['data'][0])?.[0] ?? null);
+    }
+
+    @Put('/calendars/:CalendarID')
+    @Roles('user')
+    @RequiresModule('calendar')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Rename, recolour or reorder. Visibility cannot change.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (103906), a child (103907).' })
+    async calendarUpdate(
+        @RequestID() requestID: string, @Param() param: TargetCalendarDto,
+        @Body() body: UpdateCalendarDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT calendar/calendars/:id => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        const ret = await this.calendarService.calendarUpdate(
+            requestID, Number(param.CalendarID), userID,
+            body.Name ?? null, body.Colour ?? null,
+            body.SortOrder === undefined ? null : Number(body.SortOrder),
+        );
+        res.json((ret['data'][0])?.[0] ?? null);
+    }
+
+    /**
+     * Never gated: removing things must always work. A household calendar's events
+     * move to Family; a private calendar's events are deleted with it — moving them
+     * would show the family what was private.
+     */
+    @Delete('/calendars/:CalendarID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ CalendarID, MovedToCalendarID, EventsMoved, EventsDeleted }.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (103906), a child (103907), the default (103908).' })
+    async calendarDelete(
+        @RequestID() requestID: string, @Param() param: TargetCalendarDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE calendar/calendars/:id => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        const ret = await this.calendarService.calendarDelete(requestID, Number(param.CalendarID), userID);
+        res.json((ret['data'][0])?.[0] ?? null);
+    }
+
+    /** The caller's own on/off switch in the combined view. A preference: any role, never gated. */
+    @Put('/calendars/:CalendarID/visibility')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The calendar row with the new IsVisible.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (103906).' })
+    async calendarVisibilitySet(
+        @RequestID() requestID: string, @Param() param: TargetCalendarDto,
+        @Body() body: CalendarVisibilityDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT calendar/calendars/:id/visibility => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        const ret = await this.calendarService.calendarVisibilitySet(
+            requestID, Number(param.CalendarID), userID, Number(body.IsVisible),
+        );
+        res.json((ret['data'][0])?.[0] ?? null);
+    }
+
+    /** Move an event to another calendar, keeping the event (attendees, reminders, id). */
+    @Put('/:EventID/calendar')
+    @Roles('user')
+    @RequiresModule('calendar')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The event in its new calendar.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Event not found (103904), calendar not found (103906).' })
+    async eventSetCalendar(
+        @RequestID() requestID: string, @Param() param: TargetEventDto,
+        @Body() body: MoveEventDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT calendar/:id/calendar => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        const ret = await this.calendarService.eventSetCalendar(
+            requestID, Number(param.EventID), userID, Number(body.CalendarID),
+        );
+        res.json((ret['data'][0])?.[0] ?? null);
+    }
+
+    @Post('/')
+    @Roles('user')
+    @RequiresModule('calendar')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Create an event.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Allowance used up (103302), bad dates (103902), a repeat with no end (103903) or a calendar you cannot see (103906).' })
+    async eventCreate(
+        @RequestID() requestID: string, @Body() body: SaveEventDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST calendar => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        const householdID = await this.householdOf(requestID, res);
+        if (householdID < 1) { throw new HttpException('103001', HttpStatus.NOT_ACCEPTABLE); }
+        const ret = await this.calendarService.eventCreate(
+            requestID, householdID, userID, body.Title, body.StartsAt, body.EndsAt,
+            Number(body.IsAllDay ?? 0), body.Location ?? '', body.Notes ?? '',
+            body.Recurrence ?? 'none', body.RecurrenceUntil ?? null,
+            // '' = the calendar's colour (since E2). This used to default to '#4F86F7',
+            // which pinned every event the app saved to blue whatever its calendar.
+            body.Colour ?? '', body.AttendeeIDs ?? '',
+            body.CalendarID ? Number(body.CalendarID) : null, body.AttendeePersonIDs ?? '',
+        );
+        res.status(HttpStatus.CREATED).json((ret['data'][0])?.[0] ?? null);
+    }
+
+    @Put('/:EventID')
+    @Roles('user')
+    @RequiresModule('calendar')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Update an event.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (103904), bad dates (103902) or a calendar you cannot see (103906).' })
+    async eventUpdate(
+        @RequestID() requestID: string, @Param() param: TargetEventDto,
+        @Body() body: SaveEventDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT calendar/:id => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        await this.calendarService.eventUpdate(
+            requestID, Number(param.EventID), userID, body.Title, body.StartsAt, body.EndsAt,
+            Number(body.IsAllDay ?? 0), body.Location ?? '', body.Notes ?? '',
+            body.Recurrence ?? 'none', body.RecurrenceUntil ?? null,
+            // '' = the calendar's colour (since E2). This used to default to '#4F86F7',
+            // which pinned every event the app saved to blue whatever its calendar.
+            body.Colour ?? '', body.AttendeeIDs ?? '',
+            // Absent = kept: an app from before DB 45 does not know they exist.
+            body.CalendarID ? Number(body.CalendarID) : null, body.AttendeePersonIDs ?? null,
+        );
+        res.json({ success: true });
+    }
+
+    /** Never gated: a delete is the way back under an allowance. */
+    @Delete('/:EventID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Delete an event. Never gated.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    async eventDelete(
+        @RequestID() requestID: string, @Param() param: TargetEventDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE calendar/:id => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        await this.calendarService.eventDelete(requestID, Number(param.EventID), userID);
+        res.json({ success: true });
+    }
+
+    /** A reminder is a write against the event, so it follows the module. */
+    @Post('/:EventID/reminder')
+    @Roles('user')
+    @RequiresModule('calendar')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Set how long before the event to be reminded.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    async eventReminderSet(
+        @RequestID() requestID: string, @Param() param: TargetEventDto,
+        @Body() body: ReminderDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST calendar/:id/reminder => validationOK' });
+        const userID = Number(res.locals.decoded.userID);
+        await this.calendarService.eventReminderSet(
+            requestID, Number(param.EventID), userID, Number(body.MinutesBefore),
+        );
+        res.json({ success: true });
+    }
+}

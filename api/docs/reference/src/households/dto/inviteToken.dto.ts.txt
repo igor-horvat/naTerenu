@@ -1,0 +1,8 @@
+import { IsDefined, IsString, IsUUID } from 'class-validator';
+
+export class InviteTokenDto {
+    @IsDefined({ message: '41576' })
+    @IsString({ message: '41576' })
+    @IsUUID('4', { message: '41576' })
+    Token!: string;
+}

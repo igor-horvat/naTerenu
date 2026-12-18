@@ -1,0 +1,24 @@
+{
+    // vite.config.ts runs in Node, not the browser, so it needs Node's types.
+    // Kept in a separate project because Node's globals (Blob, FormData, URL,
+    // AbortSignal, …) conflict with lib.dom, which the app code relies on.
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": ["ES2023"],
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "types": ["node"],
+        "allowSyntheticDefaultImports": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "strict": true,
+        "noEmit": true
+    },
+    // src/site.ts and the production config are import-free and read by vite.config.ts.
+    "include": [
+        "vite.config.ts",
+        "src/site.ts",
+        "src/environment/configEnv.prod.ts",
+        "src/environment/configEnv.interface.ts"
+    ]
+}

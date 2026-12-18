@@ -1,0 +1,27 @@
+{
+  "name": "@naterenu/library",
+  "version": "0.0.1",
+  "description": "Shared providers, services, forms and types for the Na Terenu front ends (the Vite apps deep-import only)",
+  "main": "index.ts",
+  "types": "index.ts",
+  "peerDependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "57.0.33",
+    "expo-application": "57.0.3",
+    "expo-constants": "57.0.24",
+    "expo-device": "57.0.2",
+    "expo-secure-store": "57.0.4",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "i18next": "26.0.8",
+    "react-i18next": "17.0.6",
+    "react-native-svg": "15.15.4",
+    "socket.io-client": "4.8.3",
+    "typescript": "6.0.3"
+  },
+  "private": true,
+  "packageManager": "pnpm@11.28.5"
+}

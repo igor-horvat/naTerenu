@@ -1,0 +1,23 @@
+import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+
+/**
+ * Every field is optional and NULL means "leave it alone" — the proc uses IFNULL on
+ * each column, so one endpoint covers "recolour myself", "rename Dad to Tata" and
+ * "make Ana an owner" without three separate routes.
+ */
+export class UpdateMemberDto {
+    // 0 owner / 1 adult / 2 child. Owner-only; the proc rejects anyone else with 103002.
+    @IsOptional()
+    @IsIn([0, 1, 2], { message: '41569' })
+    Role?: number;
+
+    @IsOptional()
+    @IsString({ message: '41570' })
+    @Matches(/^#[0-9a-fA-F]{6}$/, { message: '41570' })
+    Colour?: string;
+
+    @IsOptional()
+    @IsString({ message: '41571' })
+    @MaxLength(60, { message: '41571' })
+    DisplayName?: string;
+}

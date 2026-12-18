@@ -1,0 +1,396 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+import { Response } from 'express';
+import {
+    Body, Controller, Delete, Get, HttpException, HttpStatus, Logger, Param, Post, Put, Query, Res,
+} from '@nestjs/common';
+import {
+    ApiBearerAuth, ApiNotAcceptableResponse, ApiOkResponse, ApiTags, ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+
+import { RequestID, RequiresModule, Roles } from '../../../common/decorators';
+import { pickRow, pickSet } from '../../../common/database/resultSets';
+import { ClassFields, ClassmateFields, ContactFields, SchoolService } from './school.service';
+import {
+    ArchiveClassDto, DeleteClassQueryDto, LinkPersonDto, NewYearDto, SaveClassDto, SaveClassmateDto, SaveContactDto, TargetClassDto,
+    TargetClassmateDto, TargetContactDto, TargetParentDto,
+} from './dto';
+
+/**
+ * School (DB 32; the app calls it Classmates / Razred since DB 39, the key stays
+ * `school`): a class or group -- teachers and emergency numbers, classmates and their
+ * parents, each just a name or linked to a person in People (DB 39: saving adds
+ * nobody to People; the link / unlink routes below do the linking). Authorisation is in the procedures: membership, and "an adult,
+ * whoever added the class, or the child it is for" for every change
+ * (SchoolClassAccess).
+ *
+ * DB 42: a class is one YEAR of a group (GroupID); "new school year" copies the
+ * latest year into the next and archives it, so every past year keeps its own list.
+ *
+ * Other families' names and numbers: nothing from a body is logged here.
+ */
+@ApiTags('school')
+@Controller('school')
+export class SchoolController {
+
+    constructor(
+        private readonly schoolService: SchoolService,
+    ) { }
+    private readonly logger = new Logger('SchoolController');
+
+    private async householdOf(requestID: string, res: Response): Promise<number> {
+        const fromGuard = Number(res.locals.activeHouseholdID);
+        if (Number.isFinite(fromGuard) && fromGuard > 0) { return fromGuard; }
+        return await this.schoolService.activeHouseholdID(requestID, Number(res.locals.decoded.userID));
+    }
+
+    private classFields(body: SaveClassDto): ClassFields {
+        const forUserID = body.ForUserID ? Number(body.ForUserID) : null;
+        return {
+            forPersonID: body.ForPersonID ? Number(body.ForPersonID) : null,
+            forUserID,
+            forName: forUserID ? '' : (body.ForName ?? '').trim(),
+            className: body.ClassName.trim(),
+            schoolName: (body.SchoolName ?? '').trim(),
+            schoolYear: (body.SchoolYear ?? '').trim(),
+            notes: (body.Notes ?? '').trim(),
+        };
+    }
+
+    private contactFields(body: SaveContactDto): ContactFields {
+        return {
+            personID: body.PersonID ? Number(body.PersonID) : null,
+            role: body.Role,
+            name: (body.Name ?? '').trim(),
+            label: (body.Label ?? '').trim(),
+            phone: (body.Phone ?? '').trim(),
+            email: (body.Email ?? '').trim(),
+            isEmergency: Number(body.IsEmergency ?? 0),
+        };
+    }
+
+    /**
+     * DB 36: the parents go to the proc as one list. `Parents` when sent; else the two
+     * slots of the screens from before DB 36 (an empty slot is no parent); else, on an
+     * update with neither, null -- the parents stay as they are.
+     */
+    private classmateFields(body: SaveClassmateDto, creating: boolean): ClassmateFields {
+        let parents: ClassmateFields['parents'] = null;
+        if (body.Parents) {
+            parents = body.Parents.map((p) => (p.PersonID
+                ? { PersonID: Number(p.PersonID), ...(p.Phone !== undefined ? { Phone: p.Phone.trim() } : {}) }
+                : { Name: (p.Name ?? '').trim(), Phone: (p.Phone ?? '').trim() }));
+        } else if (creating || [body.Parent1Name, body.Parent1Phone, body.Parent2Name, body.Parent2Phone].some((v) => v !== undefined)) {
+            parents = [[body.Parent1Name, body.Parent1Phone], [body.Parent2Name, body.Parent2Phone]]
+                .filter(([n]) => (n ?? '').trim() !== '')
+                .map(([n, ph]) => ({ Name: (n ?? '').trim(), Phone: (ph ?? '').trim() }));
+        }
+        return {
+            personID: body.PersonID === undefined || body.PersonID === null ? null : Number(body.PersonID),
+            childName: (body.ChildName ?? '').trim(),
+            notes: (body.Notes ?? '').trim(),
+            parents,
+        };
+    }
+
+    @Get('/')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ classes, groups, contacts, classmates, parents }: every class of the family (archived included, IsArchived = 1) with its contacts and classmates, and every parent of every classmate (ParentID, ClassmateID, SortOrder). DB 39: whose class, a classmate and a parent are linked to a person (PersonID) or just a name (PersonID null). DB 42: a class row is one YEAR of a group (GroupID, IsLatest, YearIndex, YearCount); groups = one row per group (LatestClassID, YearCount, IsArchived of the latest year).' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    async schoolGet(@RequestID() requestID: string, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET school => validationOK' });
+        const householdID = await this.householdOf(requestID, res);
+        const ret = await this.schoolService.schoolGet(requestID, householdID, Number(res.locals.decoded.userID));
+        res.json({
+            classes: pickSet(ret.data, 'classes'),
+            groups: pickSet(ret.data, 'groups'),
+            contacts: pickSet(ret.data, 'contacts'),
+            classmates: pickSet(ret.data, 'classmates'),
+            parents: pickSet(ret.data, 'parents'),
+        });
+    }
+
+    // ---- classes -----------------------------------------------------------------
+
+    @Post('/classes')
+    @Roles('user')
+    @RequiresModule('school')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Add a class, for a person (ForPersonID), a member (ForUserID) or, DB 39, just a name (ForName: nobody is added to People). None = whoever adds it.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not a member (103001), allowance (103302), person not in the family (105203).' })
+    async classCreate(
+        @RequestID() requestID: string, @Body() body: SaveClassDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST school/classes => validationOK' });
+        const householdID = await this.householdOf(requestID, res);
+        if (householdID < 1) { throw new HttpException('103001', HttpStatus.NOT_ACCEPTABLE); }
+        const ret = await this.schoolService.classSave(
+            requestID, 0, householdID, Number(res.locals.decoded.userID), this.classFields(body),
+        );
+        res.status(HttpStatus.CREATED).json(pickRow(ret.data, 'class'));
+    }
+
+    @Put('/classes/:ClassID')
+    @Roles('user')
+    @RequiresModule('school')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Change a class (the whole form).' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105201), not yours to change (105202), person not in the family (105203).' })
+    async classUpdate(
+        @RequestID() requestID: string, @Param() param: TargetClassDto,
+        @Body() body: SaveClassDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT school/classes/:ClassID => validationOK' });
+        const householdID = await this.householdOf(requestID, res);
+        await this.schoolService.classSave(
+            requestID, Number(param.ClassID), householdID, Number(res.locals.decoded.userID), this.classFields(body),
+        );
+        res.json({ success: true });
+    }
+
+    /**
+     * DB 42: the next school year of a class, from its LATEST year (105213 otherwise).
+     * Copies whose class, institution, notes, contacts, classmates and their parents
+     * (linked ones stay linked) and archives the year it came from, untouched. A
+     * class in use takes no new slot of an allowance; an ended one comes back (103302).
+     */
+    @Post('/classes/:ClassID/new-year')
+    @Roles('user')
+    @RequiresModule('school')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ ClassID, GroupID, ClassName } of the new year.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105201), not yours to change (105202), not the latest year (105213), module off (103301), allowance (103302).' })
+    async classNewYear(
+        @RequestID() requestID: string, @Param() param: TargetClassDto,
+        @Body() body: NewYearDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST school/classes/:ClassID/new-year => validationOK' });
+        const ret = await this.schoolService.classNewYear(
+            requestID, Number(param.ClassID), Number(res.locals.decoded.userID),
+            body.ClassName.trim(), (body.SchoolYear ?? '').trim(),
+        );
+        res.status(HttpStatus.CREATED).json(pickRow(ret.data, 'class'));
+    }
+
+    /**
+     * Never gated when archiving; bringing one back counts against an allowance again.
+     * DB 42: acts on the class's latest year, whichever year is sent.
+     */
+    @Post('/classes/:ClassID/archive')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Archive = 1: the class has ended (the lists are kept). Archive = 0: back in use. DB 42: always the latest year of the class.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105201), not yours to change (105202), allowance on restore (103302).' })
+    async classArchive(
+        @RequestID() requestID: string, @Param() param: TargetClassDto,
+        @Body() body: ArchiveClassDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST school/classes/:ClassID/archive => validationOK' });
+        await this.schoolService.classArchive(
+            requestID, Number(param.ClassID), Number(res.locals.decoded.userID), Number(body.Archive),
+        );
+        res.json({ success: true });
+    }
+
+    /**
+     * Gone for good, with its contacts and classmates. Never gated. DB 42: one year;
+     * `?WholeGroup=1` every year of the class. The latest year in use deleted brings
+     * the year before it back into use.
+     */
+    @Delete('/classes/:ClassID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Delete a class year with every contact and classmate in it; WholeGroup=1 deletes every year of the class.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105201), not yours to change (105202).' })
+    async classDelete(
+        @RequestID() requestID: string, @Param() param: TargetClassDto,
+        @Query() query: DeleteClassQueryDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE school/classes/:ClassID => validationOK' });
+        await this.schoolService.classDelete(
+            requestID, Number(param.ClassID), Number(res.locals.decoded.userID), Number(query.WholeGroup ?? 0),
+        );
+        res.json({ success: true });
+    }
+
+    // ---- contacts ----------------------------------------------------------------
+
+    @Post('/classes/:ClassID/contacts')
+    @Roles('user')
+    @RequiresModule('school')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Add a teacher, staff member or emergency number to a class.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Class not found (105201), not yours to change (105202), needs a name or a phone (105206), 40 already (105208).' })
+    async contactCreate(
+        @RequestID() requestID: string, @Param() param: TargetClassDto,
+        @Body() body: SaveContactDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST school/classes/:ClassID/contacts => validationOK' });
+        const ret = await this.schoolService.contactSave(
+            requestID, 0, Number(param.ClassID), Number(res.locals.decoded.userID), this.contactFields(body),
+        );
+        res.status(HttpStatus.CREATED).json(pickRow(ret.data, 'contact'));
+    }
+
+    @Put('/contacts/:ContactID')
+    @Roles('user')
+    @RequiresModule('school')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Change a contact (the whole form).' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105204), not yours to change (105202), needs a name or a phone (105206).' })
+    async contactUpdate(
+        @RequestID() requestID: string, @Param() param: TargetContactDto,
+        @Body() body: SaveContactDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT school/contacts/:ContactID => validationOK' });
+        await this.schoolService.contactSave(
+            requestID, Number(param.ContactID), 0, Number(res.locals.decoded.userID), this.contactFields(body),
+        );
+        res.json({ success: true });
+    }
+
+    @Delete('/contacts/:ContactID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Remove a contact from its class.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105204), not yours to change (105202).' })
+    async contactDelete(
+        @RequestID() requestID: string, @Param() param: TargetContactDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE school/contacts/:ContactID => validationOK' });
+        await this.schoolService.contactDelete(requestID, Number(param.ContactID), Number(res.locals.decoded.userID));
+        res.json({ success: true });
+    }
+
+    // ---- classmates --------------------------------------------------------------
+
+    @Post('/classes/:ClassID/classmates')
+    @Roles('user')
+    @RequiresModule('school')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Add a classmate and up to six parents to a class. DB 39: typed names stay just names; PersonID links a person.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Class not found (105201), not yours to change (105202), 80 already (105207), already in the class (105209), parents (105210), no such person (105501), needs a name (105503), own parent (105510).' })
+    async classmateCreate(
+        @RequestID() requestID: string, @Param() param: TargetClassDto,
+        @Body() body: SaveClassmateDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST school/classes/:ClassID/classmates => validationOK' });
+        const ret = await this.schoolService.classmateSave(
+            requestID, 0, Number(param.ClassID), Number(res.locals.decoded.userID), this.classmateFields(body, true),
+        );
+        res.status(HttpStatus.CREATED).json(pickRow(ret.data, 'classmate'));
+    }
+
+    @Put('/classmates/:ClassmateID')
+    @Roles('user')
+    @RequiresModule('school')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Change a classmate (the whole form). PersonID 0 = name only, absent = linked as it is.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105205), not yours to change (105202), already in the class (105209), parents (105210), no such person (105501), needs a name (105503), own parent (105510).' })
+    async classmateUpdate(
+        @RequestID() requestID: string, @Param() param: TargetClassmateDto,
+        @Body() body: SaveClassmateDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT school/classmates/:ClassmateID => validationOK' });
+        await this.schoolService.classmateSave(
+            requestID, Number(param.ClassmateID), 0, Number(res.locals.decoded.userID), this.classmateFields(body, false),
+        );
+        res.json({ success: true });
+    }
+
+    @Delete('/classmates/:ClassmateID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Remove a classmate (and their parents) from the class. Nobody is removed from People.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105205), not yours to change (105202).' })
+    async classmateDelete(
+        @RequestID() requestID: string, @Param() param: TargetClassmateDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE school/classmates/:ClassmateID => validationOK' });
+        await this.schoolService.classmateDelete(requestID, Number(param.ClassmateID), Number(res.locals.decoded.userID));
+        res.json({ success: true });
+    }
+
+    // ---- link / unlink (DB 39) ---------------------------------------------------
+
+    /** After the "+" made the person (POST /people), or to anybody already in People. */
+    @Post('/classmates/:ClassmateID/link')
+    @Roles('user')
+    @RequiresModule('school')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Link a classmate to a person in People: from then on the class shows that person (name, notes, photo).' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105205), not yours to change (105202), already in the class (105209), no such person (105501), one of their parents (105510).' })
+    async classmateLink(
+        @RequestID() requestID: string, @Param() param: TargetClassmateDto,
+        @Body() body: LinkPersonDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST school/classmates/:ClassmateID/link => validationOK' });
+        const ret = await this.schoolService.classmateLink(
+            requestID, Number(param.ClassmateID), Number(res.locals.decoded.userID), Number(body.PersonID),
+        );
+        res.json(pickRow(ret.data, 'classmate'));
+    }
+
+    /** Only the link in this class goes; the person in People stays as they are. Never gated. */
+    @Post('/classmates/:ClassmateID/unlink')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Unlink a classmate: the row keeps the person\'s current name and notes as just a name.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105205), not yours to change (105202).' })
+    async classmateUnlink(
+        @RequestID() requestID: string, @Param() param: TargetClassmateDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST school/classmates/:ClassmateID/unlink => validationOK' });
+        const ret = await this.schoolService.classmateLink(
+            requestID, Number(param.ClassmateID), Number(res.locals.decoded.userID), 0,
+        );
+        res.json(pickRow(ret.data, 'classmate'));
+    }
+
+    @Post('/parents/:ParentID/link')
+    @Roles('user')
+    @RequiresModule('school')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Link a classmate\'s parent to a person in People: from then on the class shows that person (name, phone, photo).' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105211), not yours to change (105202), already a parent of this classmate (105212), no such person (105501), the classmate themself (105510).' })
+    async parentLink(
+        @RequestID() requestID: string, @Param() param: TargetParentDto,
+        @Body() body: LinkPersonDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST school/parents/:ParentID/link => validationOK' });
+        const ret = await this.schoolService.parentLink(
+            requestID, Number(param.ParentID), Number(res.locals.decoded.userID), Number(body.PersonID),
+        );
+        res.json(pickRow(ret.data, 'parent'));
+    }
+
+    @Post('/parents/:ParentID/unlink')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Unlink a parent: the row keeps the person\'s current name and phone as just a name.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105211), not yours to change (105202).' })
+    async parentUnlink(
+        @RequestID() requestID: string, @Param() param: TargetParentDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST school/parents/:ParentID/unlink => validationOK' });
+        const ret = await this.schoolService.parentLink(
+            requestID, Number(param.ParentID), Number(res.locals.decoded.userID), 0,
+        );
+        res.json(pickRow(ret.data, 'parent'));
+    }
+}

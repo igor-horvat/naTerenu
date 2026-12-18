@@ -1,0 +1,35 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
+
+/**
+ * The messages controller's pure helpers (DB 50), apart so messageText.spec.ts can test
+ * them: the id lists the procs take, the UTC instants, the preview a push shows.
+ */
+
+/** "12,15" -> [12, 15]; anything that is not a positive id is dropped. */
+export const idList = (csv: unknown): number[] => String(csv ?? '')
+    .split(',')
+    .map((x) => Number(x))
+    .filter((x) => Number.isInteger(x) && x > 0);
+
+/** The proc's JSON array of ids from a DTO's comma-separated string; null = nobody / everybody. */
+export const jsonIDs = (csv: string | undefined): string | null => {
+    const ids = idList(csv);
+    return ids.length > 0 ? JSON.stringify(ids) : null;
+};
+
+/** An ISO instant from the phone -> 'YYYY-MM-DD HH:MM:SS' in UTC, the form the UTC columns hold. */
+export const utcDateTime = (iso: string | undefined): string | null => {
+    if (!iso) { return null; }
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) { throw new HttpException('42270', HttpStatus.NOT_ACCEPTABLE); }
+    return d.toISOString().slice(0, 19).replace('T', ' ');
+};
+
+/** What a push or a new-message ping says when the message is not plain text. */
+export const previewOf = (kind: string, body: string): string => {
+    const text = body.replace(/\s+/g, ' ').trim();
+    if (kind === 'photos') { return text ? `📷 ${text}` : '📷'; }
+    if (kind === 'poll') { return `📊 ${text}`; }
+    if (kind === 'reminder') { return `⏰ ${text}`; }
+    return text;
+};

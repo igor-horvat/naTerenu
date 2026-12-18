@@ -1,0 +1,62 @@
+# See http://help.github.com/ignore-files/ for more about ignoring files.
+
+# compiled output
+/dist
+/export
+
+# dependencies
+/node_modules
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS
+.DS_Store
+
+# Tests
+/coverage
+/.nyc_output
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/terminals.json
+
+# Sensitive information
+#
+# The config profiles are NOT here any more (2026-10-06): no profile carries a
+# credential -- DB settings, JWT/cookie secrets, SMTP and S3 keys all come from
+# .env -- and configEnv.ts imports all three, so a clone without the dev/code
+# profiles did not even build.
+.codegpt
+.env
+.env.bak-*
+# Hand-kept notes with real passwords (MySQL root). Keep them in a password
+# manager; never in the tree.
+TEMPPASS.md
+
+# Files stored on the local disk when no S3 bucket is configured (the code
+# profile, common/s3/diskStore.ts). User uploads: never commit them.
+/uploads
+
+# Local database dumps from bin/backupDatabase.sh. Never commit these: they are a
+# full copy of every row, including users.
+backups

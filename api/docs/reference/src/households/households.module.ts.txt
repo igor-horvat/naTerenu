@@ -1,0 +1,16 @@
+import { Module, Logger } from '@nestjs/common';
+
+import { HouseholdsController } from './households.controller';
+import { HouseholdsService } from './households.service';
+import { CoreNotificationsModule } from '../notifications/notifications.module';
+
+// MailService, PushService and RealtimeGateway all come from @Global() modules, so
+// only the notifications module has to be imported by name — the join announcement
+// writes a Notifications row through it.
+@Module({
+    imports: [CoreNotificationsModule],
+    controllers: [HouseholdsController],
+    providers: [HouseholdsService, Logger],
+    exports: [HouseholdsService],
+})
+export class CoreHouseholdsModule { }

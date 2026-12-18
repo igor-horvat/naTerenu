@@ -1,0 +1,205 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+import { Response } from 'express';
+import {
+    Body, Controller, Delete, Get, HttpException, HttpStatus, Logger, Param, Post, Put, Res,
+    UploadedFile, UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+    ApiBearerAuth, ApiNotAcceptableResponse, ApiOkResponse, ApiTags, ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+
+import { RequestID, Roles } from '../../../common/decorators';
+import { pickRow, pickSet } from '../../../common/database/resultSets';
+import { S3Service } from '../../../common/s3/s3.service';
+import { MAX_PHOTO_BYTES, streamPrivatePhoto, uploadPrivatePhoto } from '../../../common/s3/privatePhoto';
+import { PeopleService, PersonFields } from './people.service';
+import { PERSON_PHOTO_PREFIX, personPhotoPath, withPersonPhotoPaths } from './personPhoto';
+import { AddRelationDto, SavePersonDto, TargetPersonDto, TargetRelationDto } from './dto';
+
+/**
+ * People (DB 36): everybody the family knows, in one place. Core -- no module, no
+ * ModuleGuard, like households. Authorisation is in the procedures: membership, and
+ * "an adult, whoever added them, or the person themself" for every change (PersonAccess).
+ *
+ * Mostly other people's names and numbers: nothing from a body is logged here.
+ */
+@ApiTags('people')
+@Controller('people')
+export class PeopleController {
+
+    constructor(
+        private readonly peopleService: PeopleService,
+        private readonly s3: S3Service,
+    ) { }
+    private readonly logger = new Logger('PeopleController');
+
+    private async householdOf(requestID: string, res: Response): Promise<number> {
+        const fromGuard = Number(res.locals.activeHouseholdID);
+        if (Number.isFinite(fromGuard) && fromGuard > 0) { return fromGuard; }
+        return await this.peopleService.activeHouseholdID(requestID, Number(res.locals.decoded.userID));
+    }
+
+    /** Trimmed; absent stays absent (the proc keeps it). A null BirthDate clears, like ''. */
+    private personFields(body: SavePersonDto): PersonFields {
+        const t = (s: string | undefined): string | undefined => (s === undefined ? undefined : s.trim());
+        return {
+            name: t(body.Name),
+            circle: body.Circle,
+            relationLabel: t(body.RelationLabel),
+            birthDate: body.BirthDate === undefined ? undefined : (body.BirthDate ?? ''),
+            yearKnown: body.YearKnown === undefined ? undefined : Number(body.YearKnown),
+            phone: t(body.Phone),
+            email: t(body.Email),
+            notes: t(body.Notes),
+            remind: body.Remind === undefined ? undefined : Number(body.Remind),
+            reminderDaysBefore: body.ReminderDaysBefore === undefined ? undefined : Number(body.ReminderDaysBefore),
+        };
+    }
+
+    @Get('/')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ people, relations, uses }: everybody in the family\'s list, how they are tied together, and where each appears (classes, exchanges, medications).' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not a member (103001).' })
+    async peopleGet(@RequestID() requestID: string, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET people => validationOK' });
+        const householdID = await this.householdOf(requestID, res);
+        const ret = await this.peopleService.peopleGet(requestID, householdID, Number(res.locals.decoded.userID));
+        res.json({
+            people: withPersonPhotoPaths(pickSet(ret.data, 'people')),
+            relations: pickSet(ret.data, 'relations'),
+            uses: pickSet(ret.data, 'uses'),
+        });
+    }
+
+    @Post('/')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ PersonID, BirthdayID }: added. A BirthDate makes them a birthday too.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not a member (103001), needs a name (105503), not a birth date (105504), the list is full (105512).' })
+    async personCreate(
+        @RequestID() requestID: string, @Body() body: SavePersonDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST people => validationOK' });
+        const householdID = await this.householdOf(requestID, res);
+        if (householdID < 1) { throw new HttpException('103001', HttpStatus.NOT_ACCEPTABLE); }
+        const ret = await this.peopleService.personSave(
+            requestID, 0, householdID, Number(res.locals.decoded.userID), this.personFields(body),
+        );
+        res.status(HttpStatus.CREATED).json(pickRow(ret.data, 'person'));
+    }
+
+    @Put('/:PersonID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ PersonID, BirthdayID }: changed. Only the fields sent change.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105501), not yours to change (105502), not a birth date (105504).' })
+    async personUpdate(
+        @RequestID() requestID: string, @Param() param: TargetPersonDto,
+        @Body() body: SavePersonDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT people/:PersonID => validationOK' });
+        const householdID = await this.householdOf(requestID, res);
+        const ret = await this.peopleService.personSave(
+            requestID, Number(param.PersonID), householdID, Number(res.locals.decoded.userID), this.personFields(body),
+        );
+        res.json(pickRow(ret.data, 'person'));
+    }
+
+    @Delete('/:PersonID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Off the list, with their birthday, their places in classes and their relations.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105501), not yours (105502), a member (105505), in an open Secret Santa (105506), a class is for them (105507), a medication is for them (105508).' })
+    async personDelete(
+        @RequestID() requestID: string, @Param() param: TargetPersonDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE people/:PersonID => validationOK' });
+        await this.peopleService.personDelete(requestID, Number(param.PersonID), Number(res.locals.decoded.userID));
+        res.json({ success: true });
+    }
+
+    // ---- relations -------------------------------------------------------------
+
+    @Post('/:PersonID/relations')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ RelationID, PersonID, RelatedPersonID, Kind }: tied (or already were). Partner / sibling are stored lower PersonID first.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105501), not yours (105502), not with themself (105510), each other\'s parent (105511).' })
+    async relationAdd(
+        @RequestID() requestID: string, @Param() param: TargetPersonDto,
+        @Body() body: AddRelationDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST people/:PersonID/relations => validationOK' });
+        const ret = await this.peopleService.relationAdd(
+            requestID, Number(param.PersonID), Number(body.RelatedPersonID), body.Kind, Number(res.locals.decoded.userID),
+        );
+        res.status(HttpStatus.CREATED).json(pickRow(ret.data, 'relation'));
+    }
+
+    @Delete('/relations/:RelationID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Untied.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'No such relation (105509), not yours (105502).' })
+    async relationRemove(
+        @RequestID() requestID: string, @Param() param: TargetRelationDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE people/relations/:RelationID => validationOK' });
+        await this.peopleService.relationRemove(requestID, Number(param.RelationID), Number(res.locals.decoded.userID));
+        res.json({ success: true });
+    }
+
+    // ---- photo -------------------------------------------------------------------
+
+    /** The photo, streamed to a member of the family. */
+    @Get('/:PersonID/photo')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The photo, with its Content-Type.' })
+    @ApiNotAcceptableResponse({ description: 'No such person or no photo (105501), not a member (103001).' })
+    async photoGet(@RequestID() requestID: string, @Param() param: TargetPersonDto, @Res() res: Response): Promise<void> {
+        const ret = await this.peopleService.photoGet(requestID, Number(param.PersonID), Number(res.locals.decoded.userID));
+        await streamPrivatePhoto(this.s3, res, ((ret['data'][0] as unknown[] | undefined)?.[0] as Record<string, unknown> | undefined)?.['S3Key'] as string | undefined, requestID, '105501');
+    }
+
+    /** Set or replace the photo (multipart `file`, a photo only, 20 MB). */
+    @Post('/:PersonID/photo')
+    @Roles('user')
+    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PHOTO_BYTES + 1, files: 1 } }))
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ PersonID, PhotoUrl }: the path to show it.' })
+    @ApiNotAcceptableResponse({ description: 'Not a photo or too big (104105), not stored (104106), not found (105501), not yours (105502).' })
+    async photoSet(
+        @RequestID() requestID: string, @Param() param: TargetPersonDto,
+        @UploadedFile() file: { size: number; buffer: Buffer } | undefined, @Res() res: Response,
+    ): Promise<void> {
+        const id = Number(param.PersonID);
+        let stored = '';
+        await uploadPrivatePhoto(this.s3, requestID, file, `${PERSON_PHOTO_PREFIX}${await this.householdOf(requestID, res)}/`, async (key) => {
+            stored = key;
+            const ret = await this.peopleService.photoSet(requestID, id, Number(res.locals.decoded.userID), key);
+            return ((ret['data'][0] as unknown[] | undefined)?.[0] as Record<string, unknown> | undefined);
+        });
+        res.json({ PersonID: id, PhotoUrl: personPhotoPath(id, stored) });
+    }
+
+    /** Remove the photo; its file is deleted at once. */
+    @Delete('/:PersonID/photo')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ PersonID, PhotoUrl: null }' })
+    @ApiNotAcceptableResponse({ description: 'Not found (105501), not yours (105502).' })
+    async photoDelete(@RequestID() requestID: string, @Param() param: TargetPersonDto, @Res() res: Response): Promise<void> {
+        const ret = await this.peopleService.photoSet(requestID, Number(param.PersonID), Number(res.locals.decoded.userID), null);
+        await this.s3.deleteByKey(((ret['data'][0] as unknown[] | undefined)?.[0] as Record<string, unknown> | undefined)?.['OldS3Key'] as string | undefined, requestID);
+        res.json({ PersonID: Number(param.PersonID), PhotoUrl: null });
+    }
+}

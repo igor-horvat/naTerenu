@@ -1,0 +1,14 @@
+import { Logger, Module } from '@nestjs/common';
+
+import { RemindersController } from './reminders.controller';
+import { RemindersService } from './reminders.service';
+
+// PushService and RealtimeGateway come from @Global() modules, as does DatabaseService.
+// The controller is small on purpose: two admin triggers (the same split billing
+// uses, so a manual run works with WORKER_ENABLED off) and the caller's own digest.
+@Module({
+    controllers: [RemindersController],
+    providers: [RemindersService, Logger],
+    exports: [RemindersService],
+})
+export class CoreRemindersModule { }

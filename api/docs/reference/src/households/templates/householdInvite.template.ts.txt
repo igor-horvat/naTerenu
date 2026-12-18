@@ -1,0 +1,58 @@
+/**
+ * The household invitation mail. Same chrome as the two mails in
+ * `core/user/templates/`.
+ *
+ * English, because the recipient is the one person in the system whose language
+ * setting we cannot look up — they may not have an account yet.
+ */
+export function giveMeMailTemplateHouseholdInvite(
+    householdName: string,
+    invitedByName: string,
+    inviteLink: string,
+): string {
+    const safe = (value: string): string =>
+        value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const household = safe(householdName);
+    const invitedBy = safe(invitedByName);
+    const link = safe(inviteLink);
+
+    let out = '';
+    out += '<!doctype html><html><head><meta charset="utf-8"><title>WeAndMe</title><style>@charset "utf-8";';
+    out += '* { box-sizing: border-box; padding: 0; margin: 0; }';
+    out += '.color_default { color: #222222; } .color_gray { color: #666666; } .color_blue { color: #4F86F7; }';
+    out += 'body { margin: 0 auto; } html { position: relative; min-height: 100%; }';
+    out += '.divider { height: 20px; border-bottom: 1px solid rgba(0, 0, 0, 0.2); }';
+    out += '.mainText { font-family: Arial, sans-serif; font-size: 16px; font-weight: 400; line-height: 22px; }';
+    out += '.smallText { font-family: Arial, sans-serif; font-size: 12px; font-weight: 400; line-height: 18px; }';
+    out += '.textBold { font-weight: 600; }';
+    out += '.btnJoin { display: inline-block; font-family: Arial, sans-serif; font-size: 18px; font-weight: 600; padding: 12px 24px; border-radius: 6px; border: 2px solid #4F86F7; background-color: #4F86F7; color: #FFFFFF; text-decoration: none; }';
+    out += '.app { font-family: Arial, sans-serif; text-align: center; line-height: 50px; width: 50px; height: 50px; border-radius: 10px; background: #4F86F7; color: #FFFFFF; font-size: 30px; font-weight: 600; }';
+    out += '.appText { font-family: Arial, sans-serif; color: #4F86F7; font-size: 37px; padding: 2px 0 0 0; font-weight: 600; }';
+    out += '.linkBox { font-family: monospace; font-size: 13px; color: #222222; background: #f4f4f4; border: 1px solid #dddddd; border-radius: 6px; padding: 12px 16px; word-break: break-all; }';
+    out += '</style></head><body>';
+    out += '<table width="700" border="0" cellspacing="0" cellpadding="0" style="margin:0 auto"><tbody><tr><td><div style="height:40px"></div>';
+    out += '<table width="700" border="0" cellpadding="0" cellspacing="0"><tbody><tr>';
+    out += '<td width="50" height="50" align="center" valign="middle" class="app">my</td>';
+    out += '<td width="10" height="50">&nbsp;</td>';
+    out += '<td width="640" height="50" align="left" valign="middle" class="appText">Life</td>';
+    out += '</tr></tbody></table><div class="divider"></div><div style="height:30px"></div>';
+    out += '<p class="mainText color_default">Hello!</p><div style="height:15px"></div>';
+    out += '<p class="mainText color_default"><span class="textBold">' + invitedBy + '</span> has invited you to join the ';
+    out += '<span class="textBold">' + household + '</span> household on WeAndMe — a shared place for the family calendar, ';
+    out += 'birthdays, bills, shopping lists and to-dos.</p>';
+    out += '<div style="height:25px"></div>';
+    out += '<a class="btnJoin" href="' + link + '">JOIN ' + household.toUpperCase() + '</a>';
+    out += '<div style="height:25px"></div>';
+    out += '<p class="mainText color_default">If the button does not work, open this link:</p>';
+    out += '<div style="height:10px"></div><div class="linkBox">' + link + '</div>';
+    out += '<div style="height:20px"></div><p class="mainText color_default">The invitation is valid for 14 days.</p>';
+    out += '<div style="height:30px"></div><div style="height:20px; width:100px; border-top: 2px solid #4F86F7"></div>';
+    out += '<p class="smallText color_gray">This is an automatically generated message from WeAndMe.<br>';
+    out += 'If you were not expecting it, you can simply ignore it — nothing is shared with you until you accept.</p>';
+    out += '<div style="height:10px"></div>';
+    out += '<p class="smallText color_gray"><span class="textBold color_blue">WeAndMe</span> keeps a family organised in one place.<br>';
+    out += '<span class="textBold">Staronaut</span></p>';
+    out += '</td></tr></tbody></table></body></html>';
+    return out;
+}

@@ -1,0 +1,10 @@
+import { IsDefined, IsInt, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class TargetHouseholdDto {
+    @IsDefined({ message: '41561' })
+    @Type(() => Number)
+    @IsInt({ message: '41562' })
+    @Min(1, { message: '41563' })
+    HouseholdID!: number;
+}

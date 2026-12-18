@@ -1,0 +1,234 @@
+import { Type } from 'class-transformer';
+import {
+    ArrayMaxSize, ArrayMinSize, IsArray, IsDefined, IsIn, IsInt, IsISO8601, IsOptional, IsString, Matches,
+    Max, MaxLength, Min,
+} from 'class-validator';
+
+/** Comma-separated UserIDs ("12,15"), the calendar's AttendeeIDs form; '' = nobody. */
+const ID_LIST = /^$|^\d+(,\d+)*$/;
+
+export class SendMessageDto {
+    @IsDefined({ message: '41820' })
+    @IsString({ message: '41821' })
+    @MaxLength(4000, { message: '41821' })
+    Body!: string;
+
+    // DB 50: Reply -- the message this one quotes. 0 / absent = none.
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '42276' })
+    @Min(0, { message: '42276' })
+    ReplyToMessageID?: number;
+}
+
+export class TargetConversationDto {
+    @IsDefined({ message: '41822' })
+    @Type(() => Number)
+    @IsInt({ message: '41822' })
+    @Min(1, { message: '41822' })
+    ConversationID!: number;
+}
+
+export class StartConversationDto {
+    @IsDefined({ message: '41823' })
+    @Type(() => Number)
+    @IsInt({ message: '41823' })
+    @Min(1, { message: '41823' })
+    OtherUserID!: number;
+}
+
+export class MessagePageDto {
+    // Page BACKWARDS from a known id, never by offset: a thread grows while you read.
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '41822' })
+    @Min(0, { message: '41822' })
+    beforeID?: number;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '41824' })
+    @Min(1, { message: '41824' })
+    @Max(100, { message: '41824' })
+    limit?: number;
+}
+
+// ==== DB 50: groups =======================================================
+
+export class CreateGroupDto {
+    @IsDefined({ message: '42260' })
+    @IsString({ message: '42260' })
+    @Matches(/\S/, { message: '42260' })
+    @MaxLength(80, { message: '42261' })
+    Title!: string;
+
+    @IsOptional()
+    @IsString({ message: '42262' })
+    @MaxLength(16, { message: '42262' })
+    Emoji?: string;
+
+    /** The chosen members besides the caller, comma-separated. */
+    @IsDefined({ message: '42263' })
+    @IsString({ message: '42263' })
+    @Matches(ID_LIST, { message: '42263' })
+    @MaxLength(500, { message: '42263' })
+    MemberIDs!: string;
+}
+
+export class UpdateGroupDto {
+    @IsDefined({ message: '42260' })
+    @IsString({ message: '42260' })
+    @Matches(/\S/, { message: '42260' })
+    @MaxLength(80, { message: '42261' })
+    Title!: string;
+
+    @IsOptional()
+    @IsString({ message: '42262' })
+    @MaxLength(16, { message: '42262' })
+    Emoji?: string;
+}
+
+export class GroupMembersDto {
+    @IsOptional()
+    @IsString({ message: '42263' })
+    @Matches(ID_LIST, { message: '42263' })
+    @MaxLength(500, { message: '42263' })
+    Add?: string;
+
+    @IsOptional()
+    @IsString({ message: '42263' })
+    @Matches(ID_LIST, { message: '42263' })
+    @MaxLength(500, { message: '42263' })
+    Remove?: string;
+}
+
+export class MuteDto {
+    @IsDefined({ message: '42273' })
+    @Type(() => Number)
+    @IsIn([0, 1], { message: '42273' })
+    Muted!: number;
+}
+
+export class ReadMarkDto {
+    @IsDefined({ message: '42264' })
+    @Type(() => Number)
+    @IsInt({ message: '42264' })
+    @Min(1, { message: '42264' })
+    MessageID!: number;
+}
+
+// ==== DB 50: one message ==================================================
+
+export class TargetMessageDto {
+    @IsDefined({ message: '42264' })
+    @Type(() => Number)
+    @IsInt({ message: '42264' })
+    @Min(1, { message: '42264' })
+    MessageID!: number;
+}
+
+export class DeleteMessageQueryDto {
+    /** 1 = for everyone (own messages, 24 hours), 0 / absent = for me. */
+    @IsOptional()
+    @Type(() => Number)
+    @IsIn([0, 1], { message: '42274' })
+    forEveryone?: number;
+}
+
+export class TargetPhotoDto {
+    @IsDefined({ message: '42264' })
+    @Type(() => Number)
+    @IsInt({ message: '42264' })
+    @Min(1, { message: '42264' })
+    PhotoID!: number;
+}
+
+/** The text fields of the multipart photo send (the files are `files`). */
+export class SendPhotosDto {
+    @IsOptional()
+    @IsString({ message: '41821' })
+    @MaxLength(4000, { message: '41821' })
+    Caption?: string;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '42276' })
+    @Min(0, { message: '42276' })
+    ReplyToMessageID?: number;
+}
+
+// ==== DB 50: polls ========================================================
+
+export class CreatePollDto {
+    @IsDefined({ message: '42267' })
+    @IsString({ message: '42267' })
+    @Matches(/\S/, { message: '42267' })
+    @MaxLength(300, { message: '42267' })
+    Question!: string;
+
+    @IsDefined({ message: '42268' })
+    @IsArray({ message: '42268' })
+    @ArrayMinSize(2, { message: '42268' })
+    @ArrayMaxSize(10, { message: '42268' })
+    @IsString({ each: true, message: '42268' })
+    @MaxLength(100, { each: true, message: '42268' })
+    Options!: string[];
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsIn([0, 1], { message: '42269' })
+    IsMultiple?: number;
+
+    /** An instant (ISO 8601 with its offset, e.g. toISOString()); absent = no closing time. */
+    @IsOptional()
+    @IsISO8601({ strict: true }, { message: '42270' })
+    CloseAt?: string;
+}
+
+export class TargetPollDto {
+    @IsDefined({ message: '42265' })
+    @Type(() => Number)
+    @IsInt({ message: '42265' })
+    @Min(1, { message: '42265' })
+    PollID!: number;
+}
+
+export class PollVoteDto {
+    /** The caller's whole choice now; [] takes the vote back. */
+    @IsDefined({ message: '42272' })
+    @IsArray({ message: '42272' })
+    @ArrayMaxSize(10, { message: '42272' })
+    @IsInt({ each: true, message: '42272' })
+    @Min(1, { each: true, message: '42272' })
+    OptionIDs!: number[];
+}
+
+// ==== DB 50: reminders ====================================================
+
+export class CreateReminderDto {
+    @IsDefined({ message: '42271' })
+    @IsString({ message: '42271' })
+    @Matches(/\S/, { message: '42271' })
+    @MaxLength(300, { message: '42271' })
+    Text!: string;
+
+    /** An instant (ISO 8601 with its offset); the phone turns the picked local time into it. */
+    @IsDefined({ message: '42270' })
+    @IsISO8601({ strict: true }, { message: '42270' })
+    RemindAt!: string;
+
+    /** Who it alerts, comma-separated; '' / absent = everybody in the chat. */
+    @IsOptional()
+    @IsString({ message: '42263' })
+    @Matches(ID_LIST, { message: '42263' })
+    @MaxLength(500, { message: '42263' })
+    RecipientIDs?: string;
+}
+
+export class TargetReminderDto {
+    @IsDefined({ message: '42266' })
+    @Type(() => Number)
+    @IsInt({ message: '42266' })
+    @Min(1, { message: '42266' })
+    ReminderID!: number;
+}

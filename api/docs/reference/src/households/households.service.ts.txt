@@ -1,0 +1,129 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+
+import { DatabaseService } from '../../../common/database';
+import { ReturnData } from '../../../common/database/mysql.db.return';
+
+/**
+ * The household — weAndMe's unit of sharing. Everything the product adds after this
+ * (birthdays, bills, todos, the calendar) is keyed HouseholdID, not UserID, which is
+ * why this module lands before any of them.
+ *
+ * An owner, members with roles, and invitations. The head count is a plan limit
+ * (`Plans.MaxMembers`), enforced inside the invite procs against the OWNER's
+ * plan — one family, one bill.
+ *
+ * Authorisation lives in the procedures, not here. Every one of them takes the
+ * calling UserID and answers 103001 if that user is not a member, so no route can
+ * read a household by guessing its ID.
+ */
+@Injectable()
+export class HouseholdsService {
+    constructor(@Inject(DatabaseService) private dbService: DatabaseService) { }
+    private readonly logger = new Logger(HouseholdsService.name);
+
+    public householdCreate(requestID: string, userID: number, name: string | null): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdCreate' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdCreate(?,?)', [userID, name]);
+    }
+
+    public householdGetForUser(requestID: string, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdGetForUser' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdGetForUser(?)', [userID]);
+    }
+
+    public householdGet(requestID: string, householdID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdGet' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdGet(?,?)', [householdID, userID]);
+    }
+
+    public householdUpdate(requestID: string, householdID: number, userID: number, name: string): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdUpdate' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdUpdate(?,?,?)', [householdID, userID, name]);
+    }
+
+    public householdSetActive(requestID: string, householdID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdSetActive' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdSetActive(?,?)', [householdID, userID]);
+    }
+
+    public householdMembersGet(requestID: string, householdID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdMembersGet' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdMembersGet(?,?)', [householdID, userID]);
+    }
+
+    public householdMemberUpdate(
+        requestID: string, householdID: number, actorUserID: number, targetUserID: number,
+        role: number | null, colour: string | null, displayName: string | null,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdMemberUpdate' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL HouseholdMemberUpdate(?,?,?,?,?,?)',
+            [householdID, actorUserID, targetUserID, role, colour, displayName],
+        );
+    }
+
+    public householdMemberRemove(requestID: string, householdID: number, actorUserID: number, targetUserID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdMemberRemove' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL HouseholdMemberRemove(?,?,?)', [householdID, actorUserID, targetUserID],
+        );
+    }
+
+    public householdInviteCreate(
+        requestID: string, householdID: number, actorUserID: number,
+        email: string, role: number, token: string, expiresDays: number,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdInviteCreate' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL HouseholdInviteCreate(?,?,?,?,?,?)',
+            [householdID, actorUserID, email, role, token, expiresDays],
+        );
+    }
+
+    public householdInviteGetByToken(requestID: string, token: string): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdInviteGetByToken' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdInviteGetByToken(?)', [token]);
+    }
+
+    public householdInviteAccept(requestID: string, token: string, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdInviteAccept' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdInviteAccept(?,?)', [token, userID]);
+    }
+
+    public householdInviteRevoke(requestID: string, inviteID: number, actorUserID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdInviteRevoke' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdInviteRevoke(?,?)', [inviteID, actorUserID]);
+    }
+
+    public householdInvitesGet(requestID: string, householdID: number, actorUserID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdInvitesGet' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdInvitesGet(?,?)', [householdID, actorUserID]);
+    }
+
+    // ---- join with a code (DB 23) -----------------------------------------------------
+    public householdJoinByCode(requestID: string, userID: number, code: string): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdJoinByCode' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdJoinByCode(?,?)', [userID, code]);
+    }
+
+    public householdJoinRequestsGet(requestID: string, householdID: number, userID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdJoinRequestsGet' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdJoinRequestsGet(?,?)', [householdID, userID]);
+    }
+
+    public householdJoinRequestDecide(requestID: string, joinRequestID: number, userID: number, approve: number, role: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> HouseholdJoinRequestDecide' });
+        return this.dbService.procedureExecute(requestID, 'CALL HouseholdJoinRequestDecide(?,?,?,?)', [joinRequestID, userID, approve, role]);
+    }
+
+    // ---- console (staff) --------------------------------------------------------------
+    public adminHouseholdsList(requestID: string, actorUserID: number, query: string, limit: number, offset: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> AdminHouseholdsList' });
+        return this.dbService.procedureExecute(requestID, 'CALL AdminHouseholdsList(?,?,?,?)', [actorUserID, query, limit, offset]);
+    }
+
+    public adminHouseholdMembersGet(requestID: string, actorUserID: number, householdID: number): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> AdminHouseholdMembersGet' });
+        return this.dbService.procedureExecute(requestID, 'CALL AdminHouseholdMembersGet(?,?)', [actorUserID, householdID]);
+    }
+}

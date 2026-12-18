@@ -1,0 +1,10 @@
+import { IsDefined, IsInt, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class TargetInviteDto {
+    @IsDefined({ message: '41573' })
+    @Type(() => Number)
+    @IsInt({ message: '41574' })
+    @Min(1, { message: '41575' })
+    InviteID!: number;
+}

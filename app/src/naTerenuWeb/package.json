@@ -1,0 +1,38 @@
+{
+  "name": "naterenu-web",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Na Terenu site (naTerenuWeb): the landing for club boards, the legal drafts, the mailed links (/verifyemail, /newpassword, /invite) and, later, a club's public page (/k) and the slip by link (/u). Plain React + Vite, no Expo. Builds to a static dist/ for an httpd document root.",
+  "scripts": {
+    "install:all": "$HOME/_mycode/bin/installall",
+    "dev": "VITE_APP_ENV=coding vite",
+    "dev:code": "VITE_APP_ENV=coding vite",
+    "dev:lan": "VITE_APP_ENV=coding vite --host",
+    "dev:dev": "VITE_APP_ENV=development vite",
+    "dev:prod": "VITE_APP_ENV=production vite",
+    "preview:lan": "vite preview --host",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "build": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_APP_ENV=coding vite build",
+    "build:code": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_APP_ENV=coding vite build",
+    "build:dev": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_APP_ENV=development vite build",
+    "build:prod": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_APP_ENV=production vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "i18next": "26.0.8",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-i18next": "17.0.6",
+    "react-router-dom": "7.18.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.5",
+    "typescript": "5.9.2",
+    "vite": "8.2.0"
+  },
+  "packageManager": "pnpm@11.28.5"
+}

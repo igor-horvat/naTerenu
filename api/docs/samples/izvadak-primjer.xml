@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  HAND-MADE SAMPLE for Na Terenu (task 14): NOT FROM A BANK. bin/makeStatementSample.js writes it again.
+  The demo club "NK Primjer" and the references of its November 2026 charges. What each line is for:
+    45-001    35.00 CRDT  exact (structured)
+    45-002    20.00 CRDT  exact (typed into the description)
+    45-003    15.00 CRDT  exact (model and reference run together)
+    45-004    24.00 CRDT  wrong digit -> suggested (member 7)
+    45-005    30.00 CRDT  no reference, the member's name -> suggested
+    45-006    35.00 CRDT  no reference, a payer contact's name -> suggested (Noa Blažević)
+    45-007    40.00 CRDT  overpaid: 20,00 owed -> 20,00 credit
+    45-008    35.00 CRDT  twice paid -> Luka's oldest open charge
+    45-009   500.00 CRDT  not a fee (a grant)
+    45-010   300.00 CRDT  not a fee (a sponsor)
+    45-011    50.00 CRDT  not a fee (a donation)
+    45-012   120.00 DBIT  outgoing
+    45-013     5.30 DBIT  outgoing (a bank fee)
+    45-014    20.00 CRDT  PENDING: not imported
+-->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>NTPRIMJER-20261106-045</MsgId>
+      <CreDtTm>2026-11-06T18:00:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>HR2923600001102345678-2026-045</Id>
+      <ElctrncSeqNb>45</ElctrncSeqNb>
+      <CreDtTm>2026-11-06T18:00:00</CreDtTm>
+      <FrToDt><FrDtTm>2026-11-02T00:00:00</FrDtTm><ToDtTm>2026-11-06T23:59:59</ToDtTm></FrToDt>
+      <Acct>
+        <Id><IBAN>HR2923600001102345678</IBAN></Id>
+        <Ccy>EUR</Ccy>
+        <Ownr><Nm>NOGOMETNI KLUB PRIMJER</Nm></Ownr>
+        <Svcr><FinInstnId><BIC>DEMOHR22</BIC></FinInstnId></Svcr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">1250.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-11-02</Dt></Dt>
+      </Bal>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">2208.70</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2026-11-06</Dt></Dt>
+      </Bal>
+      <TxsSummry>
+        <TtlCdtNtries><NbOfNtries>11</NbOfNtries><Sum>1084.00</Sum></TtlCdtNtries>
+        <TtlDbtNtries><NbOfNtries>2</NbOfNtries><Sum>125.30</Sum></TtlDbtNtries>
+      </TxsSummry>
+      <Ntry>
+        <NtryRef>45-001</NtryRef>
+        <Amt Ccy="EUR">35.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-02</Dt></BookgDt>
+        <ValDt><Dt>2026-11-02</Dt></ValDt>
+        <AcctSvcrRef>20261110200004500</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110200004500</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">35.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>IVAN HORVAT</Nm><PstlAdr><AdrLine>ILICA 10</AdrLine><AdrLine>10000 ZAGREB</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR8324840081100000001</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Trenarina U11 11/2026 Luka H.</Ustrd>
+              <Strd><CdtrRefInf><Tp><CdOrPrtry><Cd>SCOR</Cd></CdOrPrtry></Tp><Ref>HR01 5-202611-27</Ref></CdtrRefInf></Strd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-002</NtryRef>
+        <Amt Ccy="EUR">20.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-02</Dt></BookgDt>
+        <ValDt><Dt>2026-11-02</Dt></ValDt>
+        <AcctSvcrRef>20261110200004501</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110200004501</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">20.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>SANJA BABIĆ</Nm><PstlAdr><AdrLine>VUKOVARSKA 5</AdrLine><AdrLine>42000 VARAŽDIN</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR8723400091100000003</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Godisnja clanarina Nika Babic HR01 8-202611-49</Ustrd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-003</NtryRef>
+        <Amt Ccy="EUR">15.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-03</Dt></BookgDt>
+        <ValDt><Dt>2026-11-03</Dt></ValDt>
+        <AcctSvcrRef>20261110300004502</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110300004502</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">15.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>MARIJA JURIĆ</Nm><PstlAdr><AdrLine>KOLODVORSKA 2</AdrLine><AdrLine>42000 VARAŽDIN</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR6524020061100000004</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Trenarina U9 studeni Petar</Ustrd>
+              <Strd><CdtrRefInf><Tp><CdOrPrtry><Cd>SCOR</Cd></CdOrPrtry></Tp><Ref>HR0112-202611-14</Ref></CdtrRefInf></Strd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-004</NtryRef>
+        <Amt Ccy="EUR">24.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-03</Dt></BookgDt>
+        <ValDt><Dt>2026-11-03</Dt></ValDt>
+        <AcctSvcrRef>20261110300004503</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110300004503</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">24.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>KOVAČ PETRA</Nm><PstlAdr><AdrLine>GAJEVA 7</AdrLine><AdrLine>42000 VARAŽDIN</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR5723600001100000005</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Trenarina U9 11/2026 Filip K.</Ustrd>
+              <Strd><CdtrRefInf><Tp><CdOrPrtry><Prtry>HR01</Prtry></CdOrPrtry></Tp><Ref>7-202611-13</Ref></CdtrRefInf></Strd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-005</NtryRef>
+        <Amt Ccy="EUR">30.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-04</Dt></BookgDt>
+        <ValDt><Dt>2026-11-04</Dt></ValDt>
+        <AcctSvcrRef>20261110400004504</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110400004504</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">30.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>IVANA MARIĆ</Nm><PstlAdr><AdrLine>TRAKOŠĆANSKA 3</AdrLine><AdrLine>42000 VARAŽDIN</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR4023900011100000006</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Trenarina studeni Dino Marić</Ustrd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-006</NtryRef>
+        <Amt Ccy="EUR">35.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-04</Dt></BookgDt>
+        <ValDt><Dt>2026-11-04</Dt></ValDt>
+        <AcctSvcrRef>20261110400004505</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110400004505</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">35.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>MAJA BLAŽEVIĆ</Nm><PstlAdr><AdrLine>ZAGREBAČKA 11</AdrLine><AdrLine>42000 VARAŽDIN</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR7724070001100000007</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Uplata za studeni</Ustrd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-007</NtryRef>
+        <Amt Ccy="EUR">40.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-04</Dt></BookgDt>
+        <ValDt><Dt>2026-11-04</Dt></ValDt>
+        <AcctSvcrRef>20261110400004506</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110400004506</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">40.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>ANA HORVAT</Nm><PstlAdr><AdrLine>ILICA 10</AdrLine><AdrLine>10000 ZAGREB</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR5624840081100000002</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Clanarina 2026/27 Ana Horvat</Ustrd>
+              <Strd><CdtrRefInf><Tp><CdOrPrtry><Cd>SCOR</Cd></CdOrPrtry></Tp><Ref>HR01 4-202611-41</Ref></CdtrRefInf></Strd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-008</NtryRef>
+        <Amt Ccy="EUR">35.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-05</Dt></BookgDt>
+        <ValDt><Dt>2026-11-05</Dt></ValDt>
+        <AcctSvcrRef>20261110500004507</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110500004507</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">35.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>IVAN HORVAT</Nm><PstlAdr><AdrLine>ILICA 10</AdrLine><AdrLine>10000 ZAGREB</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR8324840081100000001</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Trenarina U11 11/2026 Luka H.</Ustrd>
+              <Strd><CdtrRefInf><Tp><CdOrPrtry><Cd>SCOR</Cd></CdOrPrtry></Tp><Ref>HR01 5-202611-27</Ref></CdtrRefInf></Strd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-009</NtryRef>
+        <Amt Ccy="EUR">500.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-05</Dt></BookgDt>
+        <ValDt><Dt>2026-11-05</Dt></ValDt>
+        <AcctSvcrRef>20261110500004508</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110500004508</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">500.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>GRAD VARAŽDIN</Nm><PstlAdr><AdrLine>TRG KRALJA TOMISLAVA 1</AdrLine><AdrLine>42000 VARAŽDIN</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR0323900011800000008</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Potpora sportskim udrugama 2026 - ugovor 12/2026</Ustrd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-010</NtryRef>
+        <Amt Ccy="EUR">300.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-05</Dt></BookgDt>
+        <ValDt><Dt>2026-11-05</Dt></ValDt>
+        <AcctSvcrRef>20261110500004509</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110500004509</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">300.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>PRIMJER SPORT D.O.O.</Nm><PstlAdr><AdrLine>INDUSTRIJSKA 4</AdrLine><AdrLine>42000 VARAŽDIN</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR6124840081100000009</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Sponzorstvo - dresovi sezona 2026/27</Ustrd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-011</NtryRef>
+        <Amt Ccy="EUR">50.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-06</Dt></BookgDt>
+        <ValDt><Dt>2026-11-06</Dt></ValDt>
+        <AcctSvcrRef>20261110600004510</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110600004510</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">50.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>UDRUGA RODITELJA PRIMJER</Nm><PstlAdr><AdrLine>ŠKOLSKA 1</AdrLine><AdrLine>42000 VARAŽDIN</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR9223400091100000010</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Donacija za loptu i opremu</Ustrd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-012</NtryRef>
+        <Amt Ccy="EUR">120.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-06</Dt></BookgDt>
+        <ValDt><Dt>2026-11-06</Dt></ValDt>
+        <AcctSvcrRef>20261110600004511</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110600004511</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">120.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Cdtr><Nm>ŠPORTSKI CENTAR PRIMJER</Nm></Cdtr>
+                <CdtrAcct><Id><IBAN>HR2324840081100000014</IBAN></Id></CdtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Najam dvorane studeni 2026</Ustrd>
+              <Strd><CdtrRefInf><Tp><CdOrPrtry><Cd>SCOR</Cd></CdOrPrtry></Tp><Ref>HR00 2026-11</Ref></CdtrRefInf></Strd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-013</NtryRef>
+        <Amt Ccy="EUR">5.30</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-11-06</Dt></BookgDt>
+        <ValDt><Dt>2026-11-06</Dt></ValDt>
+        <AcctSvcrRef>20261110600004512</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>NAKN</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110600004512</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">5.30</Amt></TxAmt></AmtDtls>
+            
+            <RmtInf>
+              <Ustrd>Naknada za vodenje racuna 10/2026</Ustrd>
+            </RmtInf>
+            <Purp><Cd>BKFE</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <NtryRef>45-014</NtryRef>
+        <Amt Ccy="EUR">20.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>PDNG</Sts>
+        <BookgDt><Dt>2026-11-06</Dt></BookgDt>
+        <ValDt><Dt>2026-11-06</Dt></ValDt>
+        <AcctSvcrRef>20261110600004513</AcctSvcrRef>
+        <BkTxCd><Prtry><Cd>SEPA</Cd></Prtry></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><AcctSvcrRef>20261110600004513</AcctSvcrRef><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">20.00</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+                <Dbtr><Nm>PETRA BOŽIĆ</Nm><PstlAdr><AdrLine>OPTUJSKA 20</AdrLine><AdrLine>42000 VARAŽDIN</AdrLine></PstlAdr></Dbtr>
+                <DbtrAcct><Id><IBAN>HR7024020061100000011</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Clanarina Leon</Ustrd>
+              <Strd><CdtrRefInf><Tp><CdOrPrtry><Cd>SCOR</Cd></CdOrPrtry></Tp><Ref>HR01 20-202611-46</Ref></CdtrRefInf></Strd>
+            </RmtInf>
+            <Purp><Cd>OTHR</Cd></Purp>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>

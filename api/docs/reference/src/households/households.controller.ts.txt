@@ -1,0 +1,475 @@
+import { Response } from 'express';
+import { v4 as uuid } from 'uuid';
+import { Logger, Controller, Res, Get, Post, Put, Delete, Param, Body, Inject, ParseIntPipe, HttpException, HttpStatus, Query } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ApiBearerAuth, ApiUnauthorizedResponse, ApiOkResponse, ApiNotAcceptableResponse, ApiTags } from '@nestjs/swagger';
+import { plainToInstance } from 'class-transformer';
+
+import { Roles, RequestID, Public } from '../../../common/decorators';
+import { MailService } from '../../../common/mails/mail.service';
+import { PushService } from '../../../common/push/push.service';
+import { RealtimeGateway } from '../../../common/realtime/realtime.gateway';
+import { htmlMailToTextMail } from '../../../common/misc/stuff';
+import { IEnvConfigFixLinks } from '../../../configs/configEnv.interface';
+import { NotificationsService } from '../notifications/notifications.service';
+
+import { HouseholdsService } from './households.service';
+import { giveMeMailTemplateHouseholdInvite } from './templates/householdInvite.template';
+import {
+    TargetHouseholdDto, CreateHouseholdDto, UpdateHouseholdDto, TargetMemberDto,
+    UpdateMemberDto, CreateInviteDto, TargetInviteDto, InviteTokenDto,
+} from './dto';
+import { HouseholdEntity, HouseholdMemberEntity, HouseholdInviteEntity } from './entity';
+import { pickSet } from '../../../common/database/resultSets';
+import { avatarPath } from '../user/avatar';
+
+/** An invitation is good for two weeks. Mirrored in the mail template's copy. */
+const INVITE_EXPIRES_DAYS = 14;
+
+@ApiTags('households')
+@Controller('households')
+export class HouseholdsController {
+
+    constructor(
+        private householdsService: HouseholdsService,
+        @Inject(NotificationsService) private notificationsService: NotificationsService,
+        @Inject(RealtimeGateway) private realtime: RealtimeGateway,
+        @Inject(PushService) private pushService: PushService,
+        @Inject(MailService) private mailService: MailService,
+        @Inject(ConfigService) private configService: ConfigService,
+    ) { }
+    private readonly logger = new Logger(HouseholdsController.name);
+
+    // Every proc in this module answers 103001 for a non-member and 103002 for a
+    // non-owner, and procedureExecute turns any exit_code above 9 into a 406. So the
+    // handlers below carry no authorisation code of their own — there is exactly one
+    // place that decides, and it is next to the data.
+
+    // ---------------------------------------------------------------- households
+
+    @Get('/')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Every household the logged user belongs to.', type: HouseholdEntity })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    async households(@RequestID() requestID: string, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET households => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        const retData = await this.householdsService.householdGetForUser(requestID, userID);
+        // An empty list is the normal answer for an account that has never opened the
+        // feature, not an error: the app shows the "create one" empty state.
+        const result = retData['data'][0]
+            ? plainToInstance(HouseholdEntity, retData['data'][0])
+            : [];
+        this.logger.log({ requestID, message: '|households returned: ' + String(result.length) });
+        res.json(result);
+    }
+
+    @Post('/')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Create a household; the creator becomes its owner.', type: HouseholdEntity })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    async householdCreate(@RequestID() requestID: string, @Body() body: CreateHouseholdDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST households => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        const retData = await this.householdsService.householdCreate(requestID, userID, body.Name ?? null);
+        const row = (retData['data'][0])?.[0];
+        res.json(row ? plainToInstance(HouseholdEntity, row) : null);
+    }
+
+    // ==== console (staff) — declared above '/:HouseholdID', or 'admin' would be read as one
+
+    /** Every family, newest first, with owner, plan, head count. ?q= searches name, code, owner. */
+    @Get('/admin/list')
+    @Roles('admin')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ rows, total, limit, offset }' })
+    async adminHouseholds(
+        @RequestID() requestID: string, @Res() res: Response,
+        @Query('q') q?: string, @Query('limit') limit?: string, @Query('offset') offset?: string,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET households/admin/list => validationOK' });
+        const useLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);
+        const useOffset = Math.max(Number(offset) || 0, 0);
+        const ret = await this.householdsService.adminHouseholdsList(
+            requestID, Number((res.locals as { decoded?: { userID?: unknown } }).decoded?.userID ?? 0), (q ?? '').slice(0, 100), useLimit, useOffset,
+        );
+        res.json({
+            rows: pickSet(ret['data'], 'rows'),
+            total: Number(pickSet(ret['data'], 'total')[0]?.['TotalCount'] ?? 0),
+            limit: useLimit, offset: useOffset,
+        });
+    }
+
+    /** One family: `{ members, invites, joins }`. */
+    @Get('/admin/:HouseholdID/members')
+    @Roles('admin')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ members, invites, joins }' })
+    async adminHouseholdMembers(@RequestID() requestID: string, @Param('HouseholdID', ParseIntPipe) householdID: number, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET households/admin/:id/members => validationOK' });
+        const ret = await this.householdsService.adminHouseholdMembersGet(
+            requestID, Number((res.locals as { decoded?: { userID?: unknown } }).decoded?.userID ?? 0), householdID,
+        );
+        res.json({ members: pickSet(ret['data'], 'members'), invites: pickSet(ret['data'], 'invites'), joins: pickSet(ret['data'], 'joins') });
+    }
+
+    @Get('/:HouseholdID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'One household, with the calling user\'s role in it.', type: HouseholdEntity })
+    @ApiNotAcceptableResponse({ description: 'Not a member of that household.' })
+    async householdGet(@RequestID() requestID: string, @Param() param: TargetHouseholdDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET households/:id => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        const retData = await this.householdsService.householdGet(requestID, param.HouseholdID, userID);
+        const row = (retData['data'][0])?.[0];
+        res.json(row ? plainToInstance(HouseholdEntity, row) : null);
+    }
+
+    @Put('/:HouseholdID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Rename a household. Owner only.' })
+    @ApiNotAcceptableResponse({ description: 'Not a member, or not the owner.' })
+    async householdUpdate(
+        @RequestID() requestID: string, @Param() param: TargetHouseholdDto,
+        @Body() body: UpdateHouseholdDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT households/:id => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        await this.householdsService.householdUpdate(requestID, param.HouseholdID, userID, body.Name);
+
+        const memberIDs = await this.memberIDs(requestID, param.HouseholdID, userID);
+        this.realtime.emitHouseholdEventToUsers(memberIDs, 'household:updated', {
+            HouseholdID: param.HouseholdID, Name: body.Name,
+        });
+        res.json({ updated: true });
+    }
+
+    @Post('/:HouseholdID/active')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Make this the household the app shows.' })
+    @ApiNotAcceptableResponse({ description: 'Not a member of that household.' })
+    async householdSetActive(@RequestID() requestID: string, @Param() param: TargetHouseholdDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST households/:id/active => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        await this.householdsService.householdSetActive(requestID, param.HouseholdID, userID);
+        res.json({ active: param.HouseholdID });
+    }
+
+    // ------------------------------------------------------------------ members
+
+    @Get('/:HouseholdID/members')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Members of a household.', type: HouseholdMemberEntity })
+    @ApiNotAcceptableResponse({ description: 'Not a member of that household.' })
+    async householdMembers(@RequestID() requestID: string, @Param() param: TargetHouseholdDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET households/:id/members => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        const retData = await this.householdsService.householdMembersGet(requestID, param.HouseholdID, userID);
+        const rows = (retData['data'][0] ?? []) as HouseholdMemberEntity[];
+        // An avatar is a private key: members get the path that streams it.
+        res.json(plainToInstance(HouseholdMemberEntity, rows.map((m) => ({ ...m, ProfilePicture: avatarPath(m.UserID, m.ProfilePicture) }))));
+    }
+
+    @Put('/:HouseholdID/members/:UserID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Change a member\'s role, colour or display name.' })
+    @ApiNotAcceptableResponse({ description: 'Not a member, not the owner, or the owner demoting themselves.' })
+    async householdMemberUpdate(
+        @RequestID() requestID: string, @Param() param: TargetMemberDto,
+        @Body() body: UpdateMemberDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT households/:id/members/:userID => validationOK' });
+
+        const actorUserID = Number(res.locals.decoded.userID);
+        await this.householdsService.householdMemberUpdate(
+            requestID, param.HouseholdID, actorUserID, param.UserID,
+            body.Role ?? null, body.Colour ?? null, body.DisplayName ?? null,
+        );
+
+        const memberIDs = await this.memberIDs(requestID, param.HouseholdID, actorUserID);
+        this.realtime.emitHouseholdEventToUsers(memberIDs, 'household:updated', {
+            HouseholdID: param.HouseholdID, UserID: param.UserID,
+        });
+        res.json({ updated: true });
+    }
+
+    @Delete('/:HouseholdID/members/:UserID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Remove a member, or leave the household yourself.' })
+    @ApiNotAcceptableResponse({ description: 'Not a member, not the owner, or the owner trying to leave.' })
+    async householdMemberRemove(@RequestID() requestID: string, @Param() param: TargetMemberDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE households/:id/members/:userID => validationOK' });
+
+        const actorUserID = Number(res.locals.decoded.userID);
+        // Read the roster BEFORE the delete: the person leaving should still be told
+        // it happened, and after the DELETE they are no longer in the list.
+        const memberIDs = await this.memberIDs(requestID, param.HouseholdID, actorUserID);
+        await this.householdsService.householdMemberRemove(requestID, param.HouseholdID, actorUserID, param.UserID);
+
+        this.realtime.emitHouseholdEventToUsers(memberIDs, 'household:member_left', {
+            HouseholdID: param.HouseholdID, UserID: param.UserID,
+        });
+        res.json({ removed: true });
+    }
+
+    // ------------------------------------------------------------------ invites
+
+    @Get('/:HouseholdID/invites')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Pending invitations. Owner only.', type: HouseholdInviteEntity })
+    @ApiNotAcceptableResponse({ description: 'Not a member, or not the owner.' })
+    async householdInvites(@RequestID() requestID: string, @Param() param: TargetHouseholdDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET households/:id/invites => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        const retData = await this.householdsService.householdInvitesGet(requestID, param.HouseholdID, userID);
+        const result = retData['data'][0]
+            ? plainToInstance(HouseholdInviteEntity, retData['data'][0])
+            : [];
+        res.json(result);
+    }
+
+    @Post('/:HouseholdID/invites')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Invite somebody by e-mail. Owner only.', type: HouseholdInviteEntity })
+    @ApiNotAcceptableResponse({ description: 'Not the owner, already a member, or the plan\'s member limit is reached.' })
+    async householdInviteCreate(
+        @RequestID() requestID: string, @Param() param: TargetHouseholdDto,
+        @Body() body: CreateInviteDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST households/:id/invites => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        const token = uuid().toString();
+        // Throws 103003 here if the plan's MaxMembers is already used up by members
+        // plus still-pending invitations — before any mail is sent.
+        const retData = await this.householdsService.householdInviteCreate(
+            requestID, param.HouseholdID, userID, body.Email, body.Role ?? 1, token, INVITE_EXPIRES_DAYS,
+        );
+        const row = (retData['data'][0] as Array<Record<string, unknown>>)?.[0];
+
+        const fixLinks: IEnvConfigFixLinks = this.configService.get('fixLinks')!;
+        const inviteLink = fixLinks.inviteLink + token;
+        // The JWT payload is { userID, role, passUuid, perm } — no name in it — so the
+        // inviter's name is read back from the member list rather than the token.
+        const inviterName = await this.inviterName(requestID, param.HouseholdID, userID);
+        const htmlMail = giveMeMailTemplateHouseholdInvite(
+            String(row?.HouseholdName ?? 'WeAndMe'), inviterName, inviteLink,
+        );
+        const textMail = htmlMailToTextMail(htmlMail);
+        const sent = await this.mailService.sendThatMail(
+            requestID, body.Email, 'You have been invited to a WeAndMe household', textMail, htmlMail, undefined, 'household_invite',
+        );
+        this.logger.log({ requestID, message: '|invite mail sent = ' + sent.toString() });
+
+        res.json(row ? plainToInstance(HouseholdInviteEntity, row) : null);
+    }
+
+    @Delete('/invites/:InviteID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Revoke a pending invitation. Owner only.' })
+    @ApiNotAcceptableResponse({ description: 'Invitation not pending, or caller is not the owner.' })
+    async householdInviteRevoke(@RequestID() requestID: string, @Param() param: TargetInviteDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE households/invites/:id => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        await this.householdsService.householdInviteRevoke(requestID, param.InviteID, userID);
+        res.json({ revoked: true });
+    }
+
+    @Get('/invites/:Token')
+    @Public()
+    @ApiOkResponse({ description: 'Read an invitation by its token. Public — weAndMeWeb renders this before login.', type: HouseholdInviteEntity })
+    @ApiNotAcceptableResponse({ description: 'Token unknown, already used, revoked or expired.' })
+    async householdInviteGetByToken(@RequestID() requestID: string, @Param() param: InviteTokenDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET households/invites/:token => validationOK' });
+
+        // Unauthenticated by design, exactly as /verifyemail/:uuid is: the recipient
+        // may not have an account yet. The proc returns only the household name and
+        // who invited them — enough to decide, nothing about what is inside.
+        const retData = await this.householdsService.householdInviteGetByToken(requestID, param.Token);
+        const row = (retData['data'][0])?.[0];
+        res.json(row ? plainToInstance(HouseholdInviteEntity, row) : null);
+    }
+
+    // ==== join with a code (DB 23) ====================================================
+
+    /**
+     * Ask to join the family whose InviteCode this is. It only ASKS: an adult of that
+     * family approves (the code is shown to every member and said out loud). Wrong codes
+     * are capped per account -- 10 an hour -- so codes cannot be guessed (103015).
+     */
+    @Post('/join')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ JoinRequestID, HouseholdID, HouseholdName, Status: pending }' })
+    @ApiNotAcceptableResponse({ description: 'No such code (103011), already a member (103005), family full (103003), too many wrong codes (103015).' })
+    async householdJoin(@RequestID() requestID: string, @Body() body: { Code?: unknown }, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST households/join => validationOK' });
+        const userID = Number((res.locals as { decoded?: { userID?: unknown } }).decoded?.userID ?? 0);
+        const code = typeof body?.Code === 'string' ? body.Code.trim().toUpperCase() : '';
+        const now = Date.now();
+        const recent = (this.wrongCodes.get(userID) ?? []).filter((t) => now - t < 3_600_000);
+        if (recent.length >= 10) throw new HttpException('103015', HttpStatus.NOT_ACCEPTABLE);
+        if (!/^[0-9A-F]{8}$/.test(code)) {
+            this.wrongCodes.set(userID, [...recent, now]);
+            throw new HttpException('103011', HttpStatus.NOT_ACCEPTABLE);
+        }
+        try {
+            // The proc writes the adults' alerts (household_join_request); they reach them
+            // with the inbox's polling.
+            const ret = await this.householdsService.householdJoinByCode(requestID, userID, code);
+            res.json((ret['data'][0] as Array<Record<string, unknown>> | undefined)?.[0] ?? null);
+        } catch (err) {
+            if (err instanceof HttpException && err.message === '103011') this.wrongCodes.set(userID, [...recent, now]);
+            throw err;
+        }
+    }
+    /** Per account: when each recent wrong code was tried (in memory; a restart clears it). */
+    private readonly wrongCodes = new Map<number, number[]>();
+
+    @Get('/:HouseholdID/join-requests')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Pending requests to join, for the adults: [{ JoinRequestID, UserID, Name, Email, CreatedAt }]' })
+    @ApiNotAcceptableResponse({ description: 'Not a member (103001), a child (103012).' })
+    async householdJoinRequests(@RequestID() requestID: string, @Param() param: TargetHouseholdDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET households/:id/join-requests => validationOK' });
+        const ret = await this.householdsService.householdJoinRequestsGet(requestID, param.HouseholdID, Number((res.locals as { decoded?: { userID?: unknown } }).decoded?.userID ?? 0));
+        res.json((ret['data'][0] as unknown[] | undefined) ?? []);
+    }
+
+    /** Approve (as adult 1 or child 2) or decline. Approval re-checks the family's size limit. */
+    @Post('/join-requests/:JoinRequestID/decide')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ JoinRequestID, Status, HouseholdID?, UserID? }' })
+    @ApiNotAcceptableResponse({ description: 'No such pending request (103013), a child (103012), family full (103003), bad role (103014).' })
+    async householdJoinDecide(
+        @RequestID() requestID: string, @Param('JoinRequestID', ParseIntPipe) joinRequestID: number,
+        @Body() body: { Approve?: unknown; Role?: unknown }, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST households/join-requests/:id/decide => validationOK' });
+        const userID = Number((res.locals as { decoded?: { userID?: unknown } }).decoded?.userID ?? 0);
+        const approve = body?.Approve === true || Number(body?.Approve) === 1 ? 1 : 0;
+        const ret = await this.householdsService.householdJoinRequestDecide(requestID, joinRequestID, userID, approve, Number(body?.Role ?? 1));
+        const row = (ret['data'][0] as Array<Record<string, unknown>> | undefined)?.[0] ?? null;
+        if (approve === 1 && Number(row?.HouseholdID ?? 0) > 0) {
+            // The family hears someone joined, exactly as after an accepted invitation.
+            await this.announceJoin(requestID, Number(row?.HouseholdID), Number(row?.UserID), typeof row?.HouseholdName === 'string' ? row.HouseholdName : '');
+        }
+        res.json(row);
+    }
+
+    @Post('/invites/:Token/accept')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Accept an invitation and join the household.', type: HouseholdEntity })
+    @ApiNotAcceptableResponse({ description: 'Token invalid, already a member, or the household is full.' })
+    async householdInviteAccept(@RequestID() requestID: string, @Param() param: InviteTokenDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST households/invites/:token/accept => validationOK' });
+
+        const userID = Number(res.locals.decoded.userID);
+        const retData = await this.householdsService.householdInviteAccept(requestID, param.Token, userID);
+        const row = (retData['data'][0] as Array<Record<string, unknown>>)?.[0];
+        const householdID = Number(row?.HouseholdID ?? 0);
+
+        if (householdID > 0) {
+            await this.announceJoin(requestID, householdID, userID, String(row?.Name ?? ''));
+        }
+        res.json(row ? plainToInstance(HouseholdEntity, row) : null);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    /**
+     * Everyone currently in a household. Used to address the socket fan-out; the
+     * caller is always a member, so the proc's own authorisation check covers it.
+     */
+    private async memberIDs(requestID: string, householdID: number, callerUserID: number): Promise<number[]> {
+        try {
+            const ret = await this.householdsService.householdMembersGet(requestID, householdID, callerUserID);
+            const rows = (ret['data'][0] ?? []) as Array<{ UserID: number }>;
+            return rows.map((r) => Number(r.UserID));
+        } catch {
+            // Fan-out is a courtesy, never the point of the request: a failure here
+            // must not turn a completed write into an error for the caller.
+            return [];
+        }
+    }
+
+    private async inviterName(requestID: string, householdID: number, userID: number): Promise<string> {
+        try {
+            const ret = await this.householdsService.householdMembersGet(requestID, householdID, userID);
+            const rows = (ret['data'][0] ?? []) as Array<{ UserID: number; DisplayName: string }>;
+            return rows.find((r) => Number(r.UserID) === userID)?.DisplayName ?? 'A WeAndMe user';
+        } catch {
+            return 'A WeAndMe user';
+        }
+    }
+
+    /**
+     * Tell the household that somebody joined: a Notifications row each (so it is in
+     * the Alerts inbox), the same over the socket for anyone with the app open, and
+     * an OS push for anyone who has not. The joiner is not notified about their own
+     * arrival.
+     */
+    private async announceJoin(requestID: string, householdID: number, joinerUserID: number, householdName: string): Promise<void> {
+        const ret = await this.householdsService.householdMembersGet(requestID, householdID, joinerUserID);
+        const rows = (ret['data'][0] ?? []) as Array<{ UserID: number; DisplayName: string }>;
+        const joinerName = rows.find((r) => Number(r.UserID) === joinerUserID)?.DisplayName ?? 'Somebody';
+        const others = rows.map((r) => Number(r.UserID)).filter((id) => id !== joinerUserID);
+        if (others.length === 0) return;
+
+        const message = `${joinerName} joined ${householdName}`;
+
+        this.realtime.emitHouseholdEventToUsers(others, 'household:member_joined', {
+            HouseholdID: householdID, UserID: joinerUserID, Name: joinerName,
+        });
+
+        for (const otherID of others) {
+            try {
+                const created = await this.notificationsService.notificationCreate(
+                    requestID, otherID, joinerUserID, 'household_joined', householdID, message,
+                );
+                const notificationID = Number(
+                    ((created['data'][0] ?? []) as Array<{ NotificationID: number }>)[0]?.NotificationID ?? 0,
+                );
+                if (notificationID > 0) {
+                    this.realtime.emitNotificationToUser(otherID, {
+                        NotificationID: notificationID,
+                        Type: 'household_joined',
+                        Message: message,
+                        RefID: householdID,
+                    });
+                }
+            } catch {
+                // A missed alert row must not fail the join that already happened.
+            }
+        }
+
+        void this.pushService.notify(requestID, {
+            userIDs: others,
+            title: householdName || 'WeAndMe',
+            body: message,
+            data: { type: 'household_joined', householdID },
+        });
+    }
+}

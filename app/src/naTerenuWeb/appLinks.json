@@ -1,0 +1,23 @@
+{
+    "_comment": [
+        "Universal links (iOS) and App Links (Android): the owner's ids for THE SITE (PLAN §1.5, §10 step 14; task 04).",
+        "The site: vite.config.ts writes dist/.well-known/apple-app-site-association and assetlinks.json from this",
+        "file for /invite/*, with the bundle id of the build's profile (com.staronaut.naterenu, .dev, .code: api/src/configs/hosts.ts).",
+        "The app host serves its own pair for /k/* and /p/* (tasks 05-06): the same Team ID and fingerprints go there.",
+        "The Apple Team ID is NXRVYNS26A, the paid team (filled in 2026-12-09; ~/_mycode/_docs/MIGRATION-PLAN.md D1).",
+        "FILL IN: the Android signing certificate's SHA-256 per profile (Play Console > App integrity, or `eas credentials`).",
+        "A placeholder left here ships as-is: the app then simply does not open, and the page shows in the browser."
+    ],
+    "appleTeamId": "NXRVYNS26A",
+    "androidSha256": {
+        "production": [
+            "SHA256_FINGERPRINT_PLACEHOLDER_PROD"
+        ],
+        "development": [
+            "SHA256_FINGERPRINT_PLACEHOLDER_DEV"
+        ],
+        "coding": [
+            "SHA256_FINGERPRINT_PLACEHOLDER_CODE"
+        ]
+    }
+}

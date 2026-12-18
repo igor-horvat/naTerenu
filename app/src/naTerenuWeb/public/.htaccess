@@ -1,0 +1,57 @@
+# naTerenuWeb -- the site (PLAN §1.5, §2.6). One build per host:
+#   prod  naterenu.app (+ www.naterenu.app, a redirect in the vhost)   build:prod
+#   dev   dev.naterenu.app                                             build:dev
+#
+# The links that land here and must work on a cold load:
+#   /verifyemail/<uuid>, /newpassword/<uuid>   mailed by the API (fixLinks)
+#   /invite/<token>                            an invitation to a club role or to a child, mailed by the API
+#   /k/<slug>                                  a club's public page (task 11: only what the club switched on)
+#   /u/<token>                                 the slip by link (task 13: no account; dead once paid / cancelled)
+#   /privacy, /terms, /cookies, /dpa           the legal texts
+# Without the SPA rewrite at the bottom every one of them 404s, which breaks sign-up and
+# invitations for the app, not just this site.
+
+RewriteEngine On
+
+# ---- noindex (PLAN §2.6) -----------------------------------------------------------------
+# The whole dev host, and every token page on any host. The pages set a robots meta
+# themselves, but a crawler that does not run JavaScript only sees this header. No [L]: the
+# rules below still rewrite; the variable comes back as REDIRECT_NT_NOINDEX after the rewrite.
+RewriteCond %{HTTP_HOST} ^dev\. [NC]
+RewriteRule ^ - [E=NT_NOINDEX:1]
+RewriteRule ^(invite|verifyemail|newpassword|u)(/|$) - [E=NT_NOINDEX:1]
+
+# ---- universal links (iOS) and App Links (Android) for /invite/* ------------------------
+# Written by the build (vite.config.ts, from appLinks.json). Served as they are (no
+# redirect, as Apple requires) and as JSON below.
+
+# Real files and directories (bundles, favicon, robots.txt, the files above) as they are.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# A missing bundle (a tab still open from the previous deploy asking for an old hashed
+# chunk) is a 404, not index.html served as JavaScript with a 200. The same for a missing
+# file under .well-known/.
+RewriteRule ^(assets|\.well-known)/ - [R=404,L]
+
+# Everything else is a client-side route.
+RewriteRule ^ /index.html [L]
+
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow" env=NT_NOINDEX
+    Header always set X-Robots-Tag "noindex, nofollow" env=REDIRECT_NT_NOINDEX
+
+    # Hashed bundles are immutable; index.html must never be cached or a deploy keeps
+    # serving the previous build's asset references.
+    <FilesMatch "\.(js|css|woff2?|png|jpg|jpeg|webp|svg|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    <FilesMatch "^index\.html$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+    </FilesMatch>
+    <FilesMatch "^(apple-app-site-association|assetlinks\.json)$">
+        Header set Content-Type "application/json"
+        Header set Cache-Control "public, max-age=3600"
+    </FilesMatch>
+</IfModule>

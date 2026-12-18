@@ -1,0 +1,36 @@
+[
+    {
+        "version": "0.0.1",
+        "date": "2026-12-18",
+        "changes": {
+            "hr": [
+                "Prva verzija aplikacije Na Terenu, za roditelje, igrače, trenere i upravu kluba, na hrvatskom i engleskom: na mobitelu i u pregledniku (app.naterenu.app).",
+                "Dva načina rada: „Moje” (Početna, Raspored, Poruke, Izbornik) za roditelje i igrače te „Klub” (Danas, Grupe, Poruke, Izbornik) za trenere i upravu.",
+                "Moja djeca i Moji klubovi: dodajte dijete, pozovite drugog roditelja ili pratnju (baku, djeda), povežite se s članom kluba pozivnicom ili kodom iz pisma kluba, a dijete ili sebe upišite u klub obrascem kluba.",
+                "Raspored: treninzi i utakmice sve vaše djece u svim klubovima, s Dolazim · Ne dolazim do roka; otkazan ili promijenjen termin stiže odmah kao obavijest.",
+                "Članarine i uplate: što je otvoreno za svako dijete, uplatnica s barkodom koji se skenira bankovnom aplikacijom ili na šalteru, uplate i potvrde o uplati u gotovini; plaćeno se vidi čim klub uveze izvadak.",
+                "Poruke: razgovori grupa, roditelja i uprave po pravilima zaštite djece (odrasla osoba i maloljetnik nikad se ne dopisuju sami), obavijesti kluba i ankete; prijava poruke i Prijavi zabrinutost.",
+                "Privole po svrsi (fotografije, mrežna stranica, društvene mreže …) s tekstom i poviješću, članstvo s ispravkom podataka i liječnička svjedodžba s datumima i „Tko je gledao”.",
+                "Za trenere: Danas s evidencijom dolazaka u dva dodira (radi i bez mreže, šalje se kad se veza vrati), termini grupa, popis grupe s oznakama dolaska, članarine i svjedodžbe, Moj profil trenera.",
+                "Za upravu: upisi, dužnici, naplata u gotovini, blagajna s brzim unosom troška, liječničke svjedodžbe, obveze kluba i zaštita djece; članovi, obračun, izvodi i knjige su u konzoli na računalu.",
+                "Uređeno za jednu ruku: velike pločice i tipke pri dnu, jedno pitanje po stranici, Postavke › Prikaz › Veličina (Manja · Srednja · Veća), VoiceOver i Smanji pokret.",
+                "Ostajete prijavljeni dok aplikaciju otvorite barem jednom u 30 dana, a prijava se čuva u sigurnoj pohrani mobitela. Manji ispravci stižu bez nove verzije u trgovini i uključuju se pri sljedećem pokretanju.",
+                "Vaši podaci: kopija svih podataka e-poštom, brisanje računa korak po korak i izvanmrežni način. Pravni tekstovi su nacrti dok ih ne potvrdi odvjetnik."
+            ],
+            "en": [
+                "The first version of Na Terenu, for parents, players, coaches and a club's board, in Croatian and English: on the phone and in the browser (app.naterenu.app).",
+                "Two modes: \"Moje\" (Home, Schedule, Messages, Menu) for parents and players, \"Klub\" (Today, Groups, Messages, Menu) for coaches and the board.",
+                "My children and My clubs: add a child, invite the other parent or a helper (a grandmother, a grandfather), link to a club's member with an invitation or the code in the club's letter, and sign a child or yourself up with the club's form.",
+                "Schedule: trainings and matches of all your children in every club, with Coming · Not coming until the deadline; a cancelled or changed one arrives at once as an alert.",
+                "Fees and payments: what is open for each child, the payment slip with a barcode to scan in a banking app or at the counter, payments and cash receipts; paid shows as soon as the club imports its statement.",
+                "Messages: group, parents' and board conversations under the safeguarding rules (an adult and a minor never write alone), the club's announcements and polls; report a message and Report a concern.",
+                "Consents per purpose (photos, the website, social media …) with their texts and history, the membership with corrections, and the medical certificate with its dates and \"Who looked\".",
+                "For coaches: Today with attendance in two taps (it works offline and sends when the connection is back), the groups' events, the group's list with attendance marks, fees and certificates, My coach profile.",
+                "For the board: sign-ups, debtors, cash payments, the treasury with a quick expense, medical certificates, the club's obligations and safeguarding; members, the charge run, statements and the books are in the console on a computer.",
+                "Built for one hand: large tiles and buttons at the bottom, one question per page, Settings › Display › Size (Small · Medium · Large), VoiceOver and Reduce Motion.",
+                "You stay signed in while you open the app at least once in 30 days, and the sign-in is kept in the phone's secure storage. Small fixes arrive without a new store version and take effect at the next start.",
+                "Your data: a copy of all of it by e-mail, deleting the account step by step, and offline mode. The legal texts are drafts until a lawyer confirms them."
+            ]
+        }
+    }
+]

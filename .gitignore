@@ -1,0 +1,42 @@
+# Repo-wide ignores (ready for the repository the project gets later; no `git init` yet).
+# Checked 2026-12-09 against a dry listing of what a first `git add -A` would take.
+# Each project (api/, app/src/*) keeps its own .gitignore
+# for its build output; this file catches what can appear anywhere.
+
+# OS
+.DS_Store
+
+# Dependencies
+node_modules/
+
+# Environment / secrets -- real values never go in the tree
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.key
+credentials.json
+# Store and signing files (the app's own .gitignore has them too; these catch a copy anywhere else)
+google-service-account*.json
+*.jks
+*.keystore
+*.mobileprovision
+
+# Logs and archives
+*.log
+*.tar.bz2
+
+# Claude Code machine-local state
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
+
+# The task runner's machine-local state. Its session logs record whatever a run
+# printed (a local path, a test account, a database name), so they stay out too.
+tasks/.runner.lock/
+tasks/.current
+tasks/.stop
+tasks/.limit_until
+tasks/PAUSED
+tasks/logs/

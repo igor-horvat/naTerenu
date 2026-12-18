@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="hr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <!--
+      The app's web page (task 06; naRedu's): Expo uses this file as the template for
+      `expo export --platform web` and for `npm run web`.
+
+      The app draws itself with JavaScript, so a crawler that runs none sees only what is
+      written here: the title and description are Croatian, as is the page (lang="hr").
+      The app host is for signed-in people and the clubs' sign-up forms, not for search: the
+      pages that are meant to be found are the site's (naterenu.app, /k/<slug>, PLAN §2.6).
+
+      The robots line below keeps every build out of search results. The production build's
+      export takes it out (scripts/postWebExport.js), and its robots.txt still keeps the
+      claim, sign-in and account addresses out; coding and development (app.dev.…) never
+      are indexed. Keep the line exactly as it is: the script looks for it.
+    -->
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Na Terenu — sportski klub u jednoj aplikaciji</title>
+    <meta name="description" content="Upis u klub, raspored treninga i utakmica, poruke i članarine na jednom mjestu. Radi u pregledniku, bez instaliranja." />
+    <meta name="theme-color" content="#1F8A4C" />
+    <meta name="apple-mobile-web-app-title" content="Na Terenu" />
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>
+      Za aplikaciju Na Terenu uključite JavaScript u pregledniku.
+    </noscript>
+    <div id="root"></div>
+  </body>
+</html>

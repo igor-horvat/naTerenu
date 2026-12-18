@@ -1,0 +1,23 @@
+{
+    "$schema": "https://json.schemastore.org/nest-cli",
+    "collection": "@nestjs/schematics",
+    "sourceRoot": "src",
+    "compilerOptions": {
+        "plugins": [
+            {
+                "name": "@nestjs/swagger",
+                "options": {
+                    "classValidatorShim": true,
+                    "introspectComments": true
+                }
+            }
+        ],
+        "deleteOutDir": true,
+        "assets": [
+            {
+                "include": "common/pdf/fonts/*",
+                "outDir": "dist"
+            }
+        ]
+    }
+}

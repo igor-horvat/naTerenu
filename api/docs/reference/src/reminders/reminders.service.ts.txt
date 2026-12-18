@@ -1,0 +1,322 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+import { randomUUID } from 'crypto';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+
+import configEnv from '../../../configs/configEnv';
+import { DatabaseService } from '../../../common/database/mysql2.db.service';
+import { ReturnData } from '../../../common/database/mysql.db.return';
+import { PushService } from '../../../common/push/push.service';
+import { RealtimeGateway } from '../../../common/realtime/realtime.gateway';
+import { pickRow } from '../../../common/database/resultSets';
+
+interface ClaimedRow {
+    QueueID: number;
+    Kind: string;
+    RefID: number;
+    HouseholdID: number;
+    UserID: number;
+    FireAt: string;
+    Channel: string;
+    Attempts: number;
+    /** What it is about — the birthday's name, the bill's or event's title. '' if gone. */
+    Title: string;
+    /**
+     * DB 50: what the alert points at — RefID, except a chat reminder's, which carries
+     * its ConversationID so the alert opens the chat.
+     */
+    AlertRefID?: number;
+}
+
+/**
+ * The Notifications.Type each reminder is stored as, so it shows in Alerts. A kind with
+ * no type (list, digest) is not stored — those have no row to point at.
+ */
+const ALERT_TYPE: Record<string, string> = {
+    birthday: 'birthday',
+    // DB 38: the birthday reminder on the day itself ("Today is X's birthday").
+    birthday_today: 'birthday_today',
+    habit: 'habit_reminder',
+    bill: 'bill_due',
+    event: 'event_reminder',
+    warranty: 'warranty_ending',
+    service: 'service_due',
+    medication: 'medication_due',
+    // DB 50: a reminder set in a chat ("Dentist tomorrow 9:00"); the message is its text.
+    message: 'message_reminder',
+    // DB 51: "Remind me" on a note; the message is the note's title, the alert opens it.
+    note: 'note_reminder',
+    // DB 54: "your period may start in N days"; the message is the expected day
+    // ('YYYY-MM-DD'), which the app words. Only ever to the person herself.
+    cycle: 'cycle_reminder',
+    // DB 55: a car's service coming due; the message is "<service> - <car>", the alert
+    // opens the car (AlertRefID = the CarID).
+    car_service: 'car_service_due',
+};
+
+/**
+ * The reminder worker.
+ *
+ * Two jobs on two schedules:
+ *   - FEED, once a day: turn birthdays, habits and bills into queue rows.
+ *   - DRAIN, every five minutes: claim what is due and send it.
+ *
+ * WHY THE QUEUE EXISTS AT ALL. Phases B and K each grew their own "…RemindersDue"
+ * proc that the nightly pass called. Two of them was already two implementations of
+ * "who is owed a notification"; five would have been five. Those two procs are now
+ * drop-only files and this is the only path.
+ *
+ * ONE INSTANCE ONLY. `worker.remindersEnabled` (WORKER_ENABLED) gates both crons. The
+ * claim token in ReminderQueueClaim means a second instance cannot double-SEND, but it
+ * does not make running two a good idea -- they would race for the same batch on every
+ * tick. The flag is the real control; the token is the seatbelt.
+ */
+@Injectable()
+export class RemindersService {
+
+    constructor(
+        @Inject(DatabaseService) private dbService: DatabaseService,
+        private readonly push: PushService,
+        private readonly realtime: RealtimeGateway,
+    ) { }
+    private readonly logger = new Logger('RemindersService');
+
+    /** Guards against a slow tick overlapping the next one. */
+    private draining = false;
+
+    // 00:20 server time — after the billing cron at 00:02, so a plan change is
+    // settled before the day's reminders are built from it. Six-field form:
+    // `second minute hour …`, so this is 00:20 and not 20:00.
+    @Cron('0 20 0 * * *')
+    async feedCron(): Promise<void> {
+        if (!configEnv().worker.remindersEnabled) { return; }
+        await this.feed();
+    }
+
+    // Every five minutes. A reminder is a notification, not a deadline: five minutes
+    // of slack costs nothing and keeps the tick cheap.
+    @Cron('0 */5 * * * *')
+    async drainCron(): Promise<void> {
+        if (!configEnv().worker.remindersEnabled) { return; }
+        await this.drain();
+    }
+
+    /**
+     * Build the day's queue rows.
+     *
+     * Every feeder is INSERT IGNORE against a unique key, so running this twice in a
+     * day -- a restart, a manual run -- adds nothing the first run already added.
+     */
+    public async feed(reqID?: string): Promise<void> {
+        const requestID = reqID ?? `feed-${Date.now()}`;
+        this.logger.log({ requestID, message: '|Cron=> reminder feed start' });
+        // Events: NULL = every event. The procs that change an event's reminders also
+        // feed that one event at once, so this nightly run is the catch-all.
+        for (const call of ['ReminderQueueFeedBirthdays()', 'ReminderQueueFeedBills()', 'ReminderQueueFeedEvents(NULL)', 'ReminderQueueFeedInventory(NULL)']) {
+            try {
+                await this.dbService.procedureExecute(requestID, `CALL ${call}`, []);
+            } catch (err) {
+                this.logger.error({ requestID, message: `|Cron=> ${call} failed`, err });
+            }
+        }
+        try {
+            // Habits are fed for a specific day because "today" is the user's, not the
+            // server's; the proc converts each user's reminder time out of their own
+            // timezone. Passing NULL lets it default to the server's date, which is
+            // the closest thing to right that one call can be.
+            await this.dbService.procedureExecute(requestID, 'CALL ReminderQueueFeedHabits(?)', [null]);
+        } catch (err) {
+            this.logger.error({ requestID, message: '|Cron=> ReminderQueueFeedHabits failed', err });
+        }
+        try {
+            // Cycle (DB 54): N days before each person's forecast next period, from the
+            // same forecast the screen shows (CycleForecastFill).
+            await this.dbService.procedureExecute(requestID, 'CALL ReminderQueueFeedCycle()', []);
+        } catch (err) {
+            this.logger.error({ requestID, message: '|Cron=> ReminderQueueFeedCycle failed', err });
+        }
+        try {
+            // Cars (DB 55): every schedule item whose due moved past what was sent --
+            // by date, odometer or estimate. A fueling feeds its own car at once too.
+            await this.dbService.procedureExecute(requestID, 'CALL ReminderQueueFeedCars(?)', [null]);
+        } catch (err) {
+            this.logger.error({ requestID, message: '|Cron=> ReminderQueueFeedCars failed', err });
+        }
+        try {
+            // Medications: today and tomorrow (the proc queues both), each time read in
+            // the recipient's own timezone -- the habits rule. NULL = every medication.
+            await this.dbService.procedureExecute(requestID, 'CALL ReminderQueueFeedMedications(?, ?)', [null, null]);
+        } catch (err) {
+            this.logger.error({ requestID, message: '|Cron=> ReminderQueueFeedMedications failed', err });
+        }
+        this.logger.log({ requestID, message: '|Cron=> reminder feed done' });
+    }
+
+    /**
+     * Claim what is due and deliver it.
+     *
+     * The claim is atomic: the proc UPDATEs first and reads back by token, so two
+     * workers cannot both take the same row. Each row is settled individually, so one
+     * bad push does not lose the rest of the batch.
+     */
+    public async drain(reqID?: string): Promise<number> {
+        if (this.draining) {
+            this.logger.warn({ requestID: reqID ?? 'drain', message: '|Cron=> previous drain still running, skipping' });
+            return 0;
+        }
+        this.draining = true;
+        const requestID = reqID ?? `drain-${Date.now()}`;
+        let sent = 0;
+        try {
+            const token = randomUUID();
+            const ret: ReturnData = await this.dbService.procedureExecute(
+                requestID, 'CALL ReminderQueueClaim(?)', [token],
+            );
+            const rows = (ret['data'][0] ?? []) as ClaimedRow[];
+            if (rows.length === 0) { return 0; }
+            this.logger.log({ requestID, message: `|Cron=> claimed ${rows.length} reminder(s)` });
+
+            for (const row of rows) {
+                try {
+                    const text = this.textFor(row);
+                    // STORED FIRST, as an alert. With push in the attic (no device holds a
+                    // token) the socket ping alone was shown by nothing, so a reminder that
+                    // fired reached nobody. The message is the item's own name — the same
+                    // in every language — and the app translates the alert's title from
+                    // its Type. Stored before the push, so a failed push cannot lose it.
+                    const alertType = ALERT_TYPE[row.Kind];
+                    const alertRefID = Number(row.AlertRefID ?? row.RefID);
+                    let notificationID = 0;
+                    if (alertType) {
+                        const created = await this.dbService.procedureExecute(
+                            requestID, 'CALL NotificationCreate(?,?,?,?,?)',
+                            [row.UserID, null, alertType, alertRefID, (row.Title || text).slice(0, 255)],
+                        );
+                        notificationID = Number(
+                            (created['data'][0] as Array<{ NotificationID: number }> | undefined)?.[0]?.NotificationID ?? 0,
+                        );
+                    }
+                    await this.push.notify(requestID, {
+                        userIDs: [row.UserID],
+                        title: 'WeAndMe',
+                        body: this.bodyFor(row, text),
+                        // The app deep-links off these two, the same way the household
+                        // alerts do.
+                        data: { kind: row.Kind, refID: alertRefID, queueID: row.QueueID },
+                    });
+                    // In-app, over the socket the client already holds: the inbox handler
+                    // shows it and bumps the badge, now with the stored row's id.
+                    this.realtime.emitNotificationToUser(row.UserID, {
+                        NotificationID: notificationID,
+                        Type: alertType ?? `reminder_${row.Kind}`,
+                        Message: row.Title || text,
+                        RefID: alertRefID,
+                    });
+                    await this.settle(requestID, row.QueueID, 1, '');
+                    if (row.Kind === 'message') { await this.messageReminderFired(requestID, row.RefID); }
+                    if (row.Kind === 'note') { await this.noteReminderFired(requestID, row.QueueID); }
+                    sent += 1;
+                } catch (err) {
+                    // Settle the FAILURE rather than letting it throw: an unsettled row
+                    // stays claimed for ever and is never retried by anyone.
+                    const message = err instanceof Error ? err.message : String(err);
+                    this.logger.error({ requestID, message: `|Cron=> reminder ${row.QueueID} failed: ${message}` });
+                    await this.settle(requestID, row.QueueID, 0, message.slice(0, 255));
+                }
+            }
+        } catch (err) {
+            this.logger.error({ requestID, message: '|Cron=> drain failed', err });
+        } finally {
+            this.draining = false;
+        }
+        return sent;
+    }
+
+    /**
+     * DB 50: a chat reminder went off — its card in the chat says so from the first
+     * recipient on, and the chat is told once (Changed) so open threads re-read.
+     */
+    private async messageReminderFired(requestID: string, reminderID: number): Promise<void> {
+        try {
+            const ret = await this.dbService.procedureExecute(requestID, 'CALL MessageReminderFired(?)', [reminderID]);
+            const row = pickRow(ret['data'], 'reminder');
+            if (row && Number(row['Changed']) === 1) {
+                const members = String(row['MemberIDs'] ?? '').split(',').map(Number).filter((x) => x > 0);
+                this.realtime.emitMessageEventToUsers(members, 'message:changed', {
+                    ConversationID: Number(row['ConversationID']), MessageID: Number(row['MessageID']), What: 'reminder',
+                });
+            }
+        } catch (err) {
+            this.logger.error({ requestID, message: `|Cron=> MessageReminderFired ${reminderID} failed`, err });
+        }
+    }
+
+    /**
+     * DB 51: a note's reminder went off — the note stops showing it as coming. By the
+     * queue row, so a reminder set again for a new time meanwhile stays pending.
+     */
+    private async noteReminderFired(requestID: string, queueID: number): Promise<void> {
+        try {
+            await this.dbService.procedureExecute(requestID, 'CALL NoteReminderFired(?)', [queueID]);
+        } catch (err) {
+            this.logger.error({ requestID, message: `|Cron=> NoteReminderFired ${queueID} failed`, err });
+        }
+    }
+
+    private async settle(requestID: string, queueID: number, ok: number, error: string): Promise<void> {
+        try {
+            await this.dbService.procedureExecute(
+                requestID, 'CALL ReminderQueueSettle(?, ?, ?)', [queueID, ok, error],
+            );
+        } catch (err) {
+            this.logger.error({ requestID, message: `|Cron=> settle ${queueID} failed`, err });
+        }
+    }
+
+    /**
+     * The notification text.
+     *
+     * Deliberately generic and English: the queue row does not carry the recipient's
+     * language. Used for the push body and as the alert's message only when the item
+     * has no title; the alert in the app is titled in the reader's language from its
+     * Type.
+     */
+    private textFor(row: ClaimedRow): string {
+        switch (row.Kind) {
+            case 'birthday': return 'A birthday is coming up.';
+            case 'birthday_today': return 'A birthday is today.';
+            case 'habit': return 'Time for your habit.';
+            case 'bill': return 'A bill is due soon.';
+            case 'event': return 'You have an event coming up.';
+            case 'warranty': return 'A warranty is ending.';
+            case 'service': return 'A service is due.';
+            case 'car_service': return 'A car service is coming due.';
+            case 'medication': return 'Time for a dose.';
+            case 'message': return 'A reminder from your family chat.';
+            case 'note': return 'A reminder about a note.';
+            // DB 54: says nothing about what it is -- a push shows on a locked screen.
+            case 'cycle': return 'You have a private reminder.';
+            case 'list': return 'A list needs your attention.';
+            case 'digest': return 'Your day at a glance.';
+            default: return 'You have a reminder.';
+        }
+    }
+
+    /** The push body: the item's name, then what it is. The day of a birthday reads as a sentence. */
+    private bodyFor(row: ClaimedRow, text: string): string {
+        if (row.Kind === 'birthday_today' && row.Title) { return `Today is ${row.Title}'s birthday.`; }
+        // DB 54: the Title is the expected day; on a locked screen it would say too much.
+        if (row.Kind === 'cycle') { return text; }
+        return row.Title ? `${row.Title} — ${text}` : text;
+    }
+
+    /** The 07:00 agenda, containing only the modules the reader owns. */
+    public dailyDigestGet(
+        requestID: string, userID: number, householdID: number, today: string,
+    ): Promise<ReturnData> {
+        this.logger.log({ requestID, message: '|Db=> DailyDigestGet' });
+        return this.dbService.procedureExecute(
+            requestID, 'CALL DailyDigestGet(?, ?, ?)', [userID, householdID, today],
+        );
+    }
+}

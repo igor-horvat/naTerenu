@@ -1,0 +1,125 @@
+import { Type } from 'class-transformer';
+import {
+    IsDefined, IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf,
+} from 'class-validator';
+
+export const PERSON_CIRCLES = ['family', 'friends', 'school', 'work', 'other'] as const;
+export const RELATION_KINDS = ['parent', 'partner', 'sibling'] as const;
+
+// Digits and what people write between them: "+385 91 234 5678", "(01) 234-567".
+export const PHONE = /^[0-9+()/. -]{0,30}$/;
+
+/**
+ * A person, created or changed (PersonSave). Every field is optional: absent keeps it
+ * (a create takes the defaults), so a screen may send only what it shows. The proc
+ * demands a Name on create (105503) and ignores it for a member -- My family names them.
+ */
+export class SavePersonDto {
+    @IsOptional()
+    @IsString({ message: '42200' })
+    @Matches(/\S/, { message: '42200' })
+    @MaxLength(100, { message: '42200' })
+    Name?: string;
+
+    @IsOptional()
+    @IsIn(PERSON_CIRCLES, { message: '42201' })
+    Circle?: string;
+
+    /** "sister", "Ana from work" -- shown as written. */
+    @IsOptional()
+    @IsString({ message: '42202' })
+    @MaxLength(40, { message: '42202' })
+    RelationLabel?: string;
+
+    /** 'YYYY-MM-DD' sets the birthday, '' or null clears it, absent keeps it. A DATE: no timezone near it. */
+    @IsOptional()
+    @ValidateIf((_o, v) => v !== null && v !== '')
+    @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '42203' })
+    BirthDate?: string | null;
+
+    /** 0 = the day is known, not the year (stored as 1900). */
+    @IsOptional()
+    @Type(() => Number)
+    @IsIn([0, 1], { message: '42204' })
+    YearKnown?: number;
+
+    @IsOptional()
+    @IsString({ message: '42205' })
+    @Matches(PHONE, { message: '42205' })
+    Phone?: string;
+
+    @IsOptional()
+    @ValidateIf((_o, v) => v !== '')
+    @IsEmail({}, { message: '42206' })
+    @MaxLength(120, { message: '42206' })
+    Email?: string;
+
+    @IsOptional()
+    @IsString({ message: '42207' })
+    @MaxLength(500, { message: '42207' })
+    Notes?: string;
+
+    /** The birthday's reminder, when there is a birthday. */
+    @IsOptional()
+    @Type(() => Number)
+    @IsIn([0, 1], { message: '42208' })
+    Remind?: number;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '42209' })
+    @Min(0, { message: '42209' })
+    @Max(60, { message: '42209' })
+    ReminderDaysBefore?: number;
+}
+
+export class AddRelationDto {
+    @IsDefined({ message: '42210' })
+    @Type(() => Number)
+    @IsInt({ message: '42210' })
+    @Min(1, { message: '42210' })
+    RelatedPersonID!: number;
+
+    /** 'parent': the person in the path is a parent of RelatedPersonID. */
+    @IsDefined({ message: '42211' })
+    @IsIn(RELATION_KINDS, { message: '42211' })
+    Kind!: string;
+}
+
+export class TargetPersonDto {
+    @IsDefined({ message: '42212' })
+    @Type(() => Number)
+    @IsInt({ message: '42212' })
+    @Min(1, { message: '42212' })
+    PersonID!: number;
+}
+
+export class TargetRelationDto {
+    @IsDefined({ message: '42213' })
+    @Type(() => Number)
+    @IsInt({ message: '42213' })
+    @Min(1, { message: '42213' })
+    RelationID!: number;
+}
+
+/**
+ * "Pick somebody from People, or type a new name" -- how Birthdays, Secret Santa,
+ * School and Medications name a person (PersonResolve). PersonID wins when both come.
+ */
+export class PersonRefDto {
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '42214' })
+    @Min(1, { message: '42214' })
+    PersonID?: number;
+
+    @IsOptional()
+    @IsString({ message: '42215' })
+    @MaxLength(100, { message: '42215' })
+    Name?: string;
+
+    @IsOptional()
+    @IsString({ message: '42205' })
+    @Matches(PHONE, { message: '42205' })
+    Phone?: string;
+}

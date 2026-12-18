@@ -1,0 +1,239 @@
+import { Type } from 'class-transformer';
+import {
+    ArrayMaxSize, IsArray, IsDefined, IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, MaxLength, Min,
+    ValidateIf, ValidateNested,
+} from 'class-validator';
+
+import { PersonRefDto } from '../../people/dto';
+
+export const SCHOOL_CONTACT_ROLES = [
+    'class_teacher', 'teacher', 'educator', 'after_school', 'pedagogue', 'psychologist',
+    'principal', 'office', 'nurse', 'other',
+] as const;
+
+// Digits and what people write between them: "+385 91 234 5678", "(01) 234-567".
+const PHONE = /^[0-9+()/. -]{0,30}$/;
+
+/** The whole form, every time: a save is not a patch (SchoolClassSave). */
+export class SaveClassDto {
+    /** "3.b", or a kindergarten group's name. */
+    @IsDefined({ message: '42160' })
+    @IsString({ message: '42160' })
+    @Matches(/\S/, { message: '42160' })
+    @MaxLength(40, { message: '42160' })
+    ClassName!: string;
+
+    @IsOptional()
+    @IsString({ message: '42161' })
+    @MaxLength(120, { message: '42161' })
+    SchoolName?: string;
+
+    /** "2026/27" -- free text. */
+    @IsOptional()
+    @IsString({ message: '42162' })
+    @MaxLength(20, { message: '42162' })
+    SchoolYear?: string;
+
+    @IsOptional()
+    @IsString({ message: '42163' })
+    @MaxLength(500, { message: '42163' })
+    Notes?: string;
+
+    /** The member whose class it is. Absent / null = a child without an account (ForName). */
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '42164' })
+    @Min(1, { message: '42164' })
+    ForUserID?: number | null;
+
+    /** A child without an account. Ignored when ForUserID is set. */
+    @IsOptional()
+    @IsString({ message: '42165' })
+    @MaxLength(60, { message: '42165' })
+    ForName?: string;
+
+    /** DB 36: whose class, picked from People. Wins over ForUserID and ForName. */
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '42178' })
+    @Min(1, { message: '42178' })
+    ForPersonID?: number;
+}
+
+export class ArchiveClassDto {
+    /** 1 = the school year is over, 0 = back in use. */
+    @IsDefined({ message: '42171' })
+    @Type(() => Number)
+    @IsIn([0, 1], { message: '42171' })
+    Archive!: number;
+}
+
+/**
+ * DB 42: "new school year" -- the next year of the class (SchoolClassNewYear). The
+ * rest (whose class, institution, notes, contacts, classmates, parents) is copied.
+ */
+export class NewYearDto {
+    /** The new year's name, "2.b" -> "3.b". */
+    @IsDefined({ message: '42160' })
+    @IsString({ message: '42160' })
+    @Matches(/\S/, { message: '42160' })
+    @MaxLength(40, { message: '42160' })
+    ClassName!: string;
+
+    /** "2027/28" -- free text; the app suggests the year after the last one. */
+    @IsOptional()
+    @IsString({ message: '42162' })
+    @MaxLength(20, { message: '42162' })
+    SchoolYear?: string;
+}
+
+/** DB 42: DELETE /school/classes/:ClassID?WholeGroup=1 deletes every year of the class. */
+export class DeleteClassQueryDto {
+    @IsOptional()
+    @Type(() => Number)
+    @IsIn([0, 1], { message: '42231' })
+    WholeGroup?: number;
+}
+
+/** A teacher, staff member or emergency number. A name or a phone is required (105206). */
+export class SaveContactDto {
+    @IsDefined({ message: '42166' })
+    @IsIn(SCHOOL_CONTACT_ROLES, { message: '42166' })
+    Role!: typeof SCHOOL_CONTACT_ROLES[number];
+
+    @IsOptional()
+    @IsString({ message: '42167' })
+    @MaxLength(80, { message: '42167' })
+    Name?: string;
+
+    /** A teacher's subject, or what an 'other' is. */
+    @IsOptional()
+    @IsString({ message: '42168' })
+    @MaxLength(80, { message: '42168' })
+    Label?: string;
+
+    @IsOptional()
+    @IsString({ message: '42169' })
+    @Matches(PHONE, { message: '42169' })
+    Phone?: string;
+
+    @ValidateIf((o: SaveContactDto) => (o.Email ?? '').trim() !== '')
+    @IsEmail({}, { message: '42170' })
+    @MaxLength(120, { message: '42170' })
+    Email?: string;
+
+    /** 1 = pinned to the top of the class, one tap to call. */
+    @IsOptional()
+    @Type(() => Number)
+    @IsIn([0, 1], { message: '42171' })
+    IsEmergency?: number;
+
+    /** DB 36: the grown-up, picked from People. Absent = Name / Phone / Email describe them. */
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '42178' })
+    @Min(1, { message: '42178' })
+    PersonID?: number;
+}
+
+/** A child of the class and up to six parents. */
+export class SaveClassmateDto {
+    /** Optional when PersonID picks the child from People. */
+    @ValidateIf((o: SaveClassmateDto) => !o.PersonID)
+    @IsDefined({ message: '42172' })
+    @IsString({ message: '42172' })
+    @Matches(/\S/, { message: '42172' })
+    @MaxLength(80, { message: '42172' })
+    ChildName?: string;
+
+    /**
+     * The child, picked from People (linked). DB 39: 0 = just ChildName, no person
+     * (an update turns a linked row name-only); absent = on create a name, on an
+     * update as the row is now.
+     */
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: '42178' })
+    @Min(0, { message: '42178' })
+    PersonID?: number;
+
+    /**
+     * The parents as they are now -- up to 6, each picked (PersonID, linked) or
+     * typed (Name + Phone: DB 39, just that name, nobody added to People). Wins over
+     * Parent1* / Parent2*, which screens from before DB 36 still send. Absent (and
+     * no Parent* field either) leaves the parents alone.
+     */
+    @IsOptional()
+    @IsArray({ message: '42179' })
+    @ArrayMaxSize(6, { message: '42179' })
+    @ValidateNested({ each: true })
+    @Type(() => PersonRefDto)
+    Parents?: PersonRefDto[];
+
+    @IsOptional()
+    @IsString({ message: '42173' })
+    @MaxLength(80, { message: '42173' })
+    Parent1Name?: string;
+
+    @IsOptional()
+    @IsString({ message: '42169' })
+    @Matches(PHONE, { message: '42169' })
+    Parent1Phone?: string;
+
+    @IsOptional()
+    @IsString({ message: '42173' })
+    @MaxLength(80, { message: '42173' })
+    Parent2Name?: string;
+
+    @IsOptional()
+    @IsString({ message: '42169' })
+    @Matches(PHONE, { message: '42169' })
+    Parent2Phone?: string;
+
+    @IsOptional()
+    @IsString({ message: '42174' })
+    @MaxLength(300, { message: '42174' })
+    Notes?: string;
+}
+
+export class TargetClassDto {
+    @IsDefined({ message: '42175' })
+    @Type(() => Number)
+    @IsInt({ message: '42175' })
+    @Min(1, { message: '42175' })
+    ClassID!: number;
+}
+
+export class TargetContactDto {
+    @IsDefined({ message: '42176' })
+    @Type(() => Number)
+    @IsInt({ message: '42176' })
+    @Min(1, { message: '42176' })
+    ContactID!: number;
+}
+
+export class TargetClassmateDto {
+    @IsDefined({ message: '42177' })
+    @Type(() => Number)
+    @IsInt({ message: '42177' })
+    @Min(1, { message: '42177' })
+    ClassmateID!: number;
+}
+
+/** DB 39: a parent row of a classmate (SchoolClassmateParents). */
+export class TargetParentDto {
+    @IsDefined({ message: '42230' })
+    @Type(() => Number)
+    @IsInt({ message: '42230' })
+    @Min(1, { message: '42230' })
+    ParentID!: number;
+}
+
+/** DB 39: link a name-only classmate or parent to a person in People. */
+export class LinkPersonDto {
+    @IsDefined({ message: '42178' })
+    @Type(() => Number)
+    @IsInt({ message: '42178' })
+    @Min(1, { message: '42178' })
+    PersonID!: number;
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" />
+
+    <!--
+      A client-rendered SPA: a crawler or a link preview (WhatsApp, Viber) that does not
+      run JavaScript sees only this file. So the title and description are written here
+      by hand, in Croatian (Croatian first), and name only the product: a token page
+      (/invite, /verifyemail, /newpassword, /u) shows nothing of a club, a child or a person
+      in a link preview. React sets the per-route title on top (src/components/SiteMeta.tsx).
+      %BRAND% is the name from src/site.ts and %SITE_URL% the production address from
+      src/environment/configEnv.prod.ts (vite.config.ts fills both in). A non-production
+      build also gets <meta name="robots" content="noindex"> (vite.config.ts).
+    -->
+    <title>%BRAND% — cijeli klub na jednom mjestu</title>
+    <meta name="description" content="Aplikacija za sportske klubove: članovi i roditelji, članarine s uplatnicama i uparivanjem izvadaka, tjedan ekipe i papirologija koju svaki klub mora voditi." />
+    <link rel="canonical" href="%SITE_URL%/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="%BRAND%" />
+    <meta property="og:locale" content="hr_HR" />
+    <meta property="og:title" content="%BRAND% — cijeli klub na jednom mjestu" />
+    <meta property="og:description" content="Članovi i roditelji, članarine i uplatnice, tjedan ekipe i papirologija kluba." />
+    <meta property="og:url" content="%SITE_URL%/" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="%BRAND% — cijeli klub na jednom mjestu" />
+    <meta name="twitter:description" content="Članovi i roditelji, članarine i uplatnice, tjedan ekipe i papirologija kluba." />
+
+    <!--
+      The language is chosen in the browser (?lang= -> the saved choice -> the browser's
+      language), not by the path, so both languages share one URL; hreflang points at
+      the ?lang= form.
+    -->
+    <link rel="alternate" hreflang="hr" href="%SITE_URL%/?lang=hr" />
+    <link rel="alternate" hreflang="en" href="%SITE_URL%/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="%SITE_URL%/" />
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "%BRAND%",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Android, iOS, Web",
+        "url": "%SITE_URL%/",
+        "description": "Aplikacija za sportske klubove: članovi i roditelji, članarine s uplatnicama i uparivanjem bankovnih izvadaka, tjedan ekipe i papirologija kluba.",
+        "inLanguage": ["hr", "en"]
+    }
+    </script>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

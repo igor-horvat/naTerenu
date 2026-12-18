@@ -1,0 +1,655 @@
+{
+    "web": {
+        "nav": {
+            "features": "What you get",
+            "how": "How it starts",
+            "faq": "Questions",
+            "contact": "Register your club",
+            "menu": "Menu",
+            "skip": "Skip to content",
+            "language": "Language",
+            "theme": "Theme",
+            "themeSystem": "System",
+            "themeLight": "Light",
+            "themeDark": "Dark"
+        },
+        "meta": {
+            "homeTitle": "{{brand}} — the whole club in one place",
+            "homeDescription": "An app for sports clubs: members and parents, fees with payment slips and bank statement matching, the team's week, and the paperwork every club has to keep."
+        },
+        "hero": {
+            "eyebrow": "For the boards of sports clubs",
+            "title": "The whole club in one place",
+            "sub": "Members and their parents, fees with payment slips and bank statement matching, the team's week, and the paperwork every club has to keep. The board works in the console, coaches and parents in the app.",
+            "ctaRequest": "Register your club",
+            "ctaFeatures": "What you get",
+            "note": "We bring clubs in one at a time, after talking to the board."
+        },
+        "placeholder": {
+            "heroShot": "The team's week",
+            "hint": "Screenshot to follow"
+        },
+        "features": {
+            "eyebrow": "What you get",
+            "title": "One app instead of Excel, Viber and a binder",
+            "sub": "What the board, the coaches and the parents do in five places today, in one.",
+            "members": {
+                "name": "Members and the members list",
+                "body": "Import members from Excel or CSV, sort them into seasons, sections and groups, and the statutory members list is always ready to print."
+            },
+            "parents": {
+                "name": "Parents and guardians",
+                "body": "Each child has its own adults: mum, dad, a legal guardian and, if needed, a grandparent as a helper. Everyone sees only their own child, and a child can have an own account from 16."
+            },
+            "fees": {
+                "name": "Fees and payment slips",
+                "body": "Set the fees per group and the app makes the charges and the HUB-3A slips with a barcode and a payment reference. A parent gets the slip in the app, by e-mail or by link."
+            },
+            "bank": {
+                "name": "Statements and debtors",
+                "body": "Upload the statement from your internet banking and the payments are matched to the charges. The treasurer sees at once who owes, and reminders go out on your schedule."
+            },
+            "week": {
+                "name": "The team's week",
+                "body": "Training sessions and matches in a calendar, coming or not coming with one tap, attendance, announcements and the group's chat, with rules that protect children."
+            },
+            "paperwork": {
+                "name": "The club's paperwork",
+                "body": "Medical check deadlines, the coach register, criminal-record certificates for work with children, the cash box and the books, polls and the board's decisions. The app reminds you before a deadline passes."
+            }
+        },
+        "how": {
+            "eyebrow": "How it starts",
+            "title": "From the request to the first training session in the app",
+            "sub": "Parents hear nothing until the board says everything is ready.",
+            "request": {
+                "name": "The club's request",
+                "body": "A board member registers the club with its OIB. We fill in the club's data from the public register and check that the request comes from a person of the club."
+            },
+            "agreement": {
+                "name": "The data processing agreement",
+                "body": "The club is the controller of its members' data and we process it for the club. The agreement we sign before the club starts sets that out."
+            },
+            "setup": {
+                "name": "Setting up",
+                "body": "The president enters the club's data and invites the board. The secretary opens the season and the groups and imports the members, and the treasurer sets the fees. You can check everything before anything goes to parents."
+            },
+            "live": {
+                "name": "The club is active",
+                "body": "Parents and members get their invitations, and from then on slips, reminders and announcements go out. Coaches run the team's week in the app."
+            }
+        },
+        "faq": {
+            "eyebrow": "Questions",
+            "title": "What boards ask most often",
+            "who": {
+                "q": "Who is {{brand}} for?",
+                "a": "For sports clubs in Croatia, above all associations with children and young people: for the president, the secretary and the treasurer, coaches and team managers, and for parents and members."
+            },
+            "parents": {
+                "q": "Do parents have to install an app?",
+                "a": "No. The same app works in a browser, and a parent can open a payment slip by link, without an account. The app on a phone brings notifications to the screen."
+            },
+            "excel": {
+                "q": "Our members are in Excel. Do we have to retype everything?",
+                "a": "No. You import the list from Excel or CSV, check it, and only then send the invitations to parents."
+            },
+            "data": {
+                "q": "Whose data is the members' data?",
+                "a": "The club's. The club is the controller and we are the processor under the data processing agreement. A club that leaves gets an export of all its data."
+            },
+            "invoices": {
+                "q": "Does {{brand}} issue invoices?",
+                "a": "No. {{brand}} issues no fiscalized receipts or e-invoices and takes no payments: parents pay the fees by payment slip to the club's account, and the club keeps its charges, payments and cash box in the app."
+            },
+            "devices": {
+                "q": "What equipment do we need?",
+                "a": "Nothing new. The board works in a browser on a computer, coaches and parents on a phone or in a browser."
+            }
+        },
+        "contact": {
+            "title": "Register your club",
+            "sub": "A board member fills in the request, with the club's OIB. We will get back to you as soon as we have looked at it.",
+            "subMail": "Tell us which club is yours, how many members it has and what your role on the board is. We will get back to you and agree the next steps.",
+            "questions": "A question before you register? Write to us:",
+            "cta": "Register your club",
+            "ctaMail": "Write to us: {{email}}"
+        },
+        "footer": {
+            "blurb": "Members and parents, fees and payment slips, the team's week and the club's paperwork.",
+            "clubs": "For clubs",
+            "legal": "Legal",
+            "terms": "Terms of use",
+            "privacy": "Privacy",
+            "cookies": "Cookies",
+            "dpa": "Data processing for clubs"
+        },
+        "auth": {
+            "backToSite": "Back to the home page",
+            "code": "Code"
+        },
+        "apps": {
+            "open": "Open the app",
+            "browser": "Open in the browser",
+            "appStore": "App Store",
+            "googlePlay": "Google Play",
+            "comingSoon": "The app is coming to the App Store and Google Play soon. Until then everything works in the browser."
+        },
+        "verifyEmail": {
+            "metaTitle": "E-mail confirmation — {{brand}}",
+            "metaDescription": "Confirm your e-mail address for the {{brand}} app.",
+            "checking": "Confirming your e-mail…",
+            "checkingSub": "One moment.",
+            "invalidTitle": "Invalid link",
+            "invalidBody": "This confirmation link is missing or damaged. Check that your mail program did not break it across two lines.",
+            "okTitle": "Your e-mail is confirmed",
+            "okBody": "That was all. Open the {{brand}} app and sign in.",
+            "failedTitle": "The confirmation failed",
+            "failedFallback": "Ask for a new confirmation message and try again."
+        },
+        "newPassword": {
+            "metaTitle": "New password — {{brand}}",
+            "metaDescription": "Choose a new password for your account in the {{brand}} app.",
+            "title": "Set a new password",
+            "sub": "Choose a password you have not used before.",
+            "password": "New password",
+            "confirm": "Confirm the new password",
+            "rule": "At least 8 characters, with a lower-case letter, an upper-case letter and a digit.",
+            "submit": "Set the password",
+            "saving": "Saving…",
+            "weak": "The password must have at least 8 characters, a lower-case letter, an upper-case letter and a digit.",
+            "mismatch": "The passwords do not match.",
+            "invalidTitle": "Invalid link",
+            "invalidBody": "This password link is missing or damaged. Ask for a new one on the sign-in screen.",
+            "doneTitle": "The password is changed",
+            "doneBody": "You can now sign in with the new password.",
+            "failedFallback": "We could not set the new password. The link may have expired or been used already."
+        },
+        "invite": {
+            "metaTitle": "Invitation — {{brand}}",
+            "metaDescription": "An invitation to the {{brand}} app.",
+            "checking": "Checking the invitation…",
+            "invalidTitle": "Invalid link",
+            "invalidBody": "The invitation link is missing or damaged. Check that your mail program did not break it across two lines.",
+            "goneTitle": "The invitation is no longer valid",
+            "goneBody": "The invitation has expired, been revoked or been used already. Ask the person who invited you to send a new one.",
+            "closedTitle": "The invitation can't be accepted now",
+            "closedBody": "The club is not working in the {{brand}} app at the moment (it is closed or paused). Contact the club's board.",
+            "failedTitle": "We could not open the invitation",
+            "failedFallback": "Try again in a few minutes.",
+            "clubRole": {
+                "title": "An invitation to a club",
+                "sub": "You are invited to the club, with the role shown below."
+            },
+            "guardian": {
+                "title": "An invitation for a child",
+                "subFull": "You are invited to be a child's guardian in the {{brand}} app: you see everything about the child in the club, get the payment slips and give consents.",
+                "subHelper": "You are invited to be a child's helper in the {{brand}} app: you follow the schedule and attendance, without fees and consents."
+            },
+            "ownAccount": {
+                "title": "Your own account",
+                "sub": "You are invited to open your own account in the {{brand}} app. An own account is possible from the age of 16."
+            },
+            "role": {
+                "president": "president",
+                "treasurer": "treasurer",
+                "secretary": "secretary",
+                "coach": "coach",
+                "team_manager": "team manager",
+                "other": "a club role"
+            },
+            "relation": {
+                "mother": "mum",
+                "father": "dad",
+                "legal_guardian": "legal guardian",
+                "grandmother": "grandmother",
+                "grandfather": "grandfather",
+                "other": "another adult"
+            },
+            "level": {
+                "full": "guardian",
+                "helper": "helper"
+            },
+            "facts": {
+                "club": "Club",
+                "role": "Role",
+                "groups": "Groups",
+                "children": "For the child or children",
+                "forWhom": "For",
+                "relation": "You are",
+                "level": "As",
+                "from": "Invited by",
+                "email": "E-mail",
+                "expires": "Valid until",
+                "member": "Member",
+                "record": "Member record"
+            },
+            "hasAccountTitle": "Sign in with your account",
+            "hasAccountBody": "The address {{email}} already has an account in the {{brand}} app. Sign in with it in the app or in the browser and accept the invitation there.",
+            "signUp": {
+                "title": "Open your account",
+                "sub": "The account will be opened for {{email}}, the address the invitation came to.",
+                "name": "First name",
+                "surname": "Surname (optional)",
+                "password": "Password",
+                "confirm": "Confirm the password",
+                "rule": "At least 8 characters, with a lower-case letter, an upper-case letter and a digit.",
+                "accept": "I accept the",
+                "privacyLink": "privacy policy",
+                "termsLink": "terms of use",
+                "submit": "Open the account and accept",
+                "saving": "Opening the account…",
+                "weak": "The password must have at least 8 characters, a lower-case letter, an upper-case letter and a digit.",
+                "mismatch": "The passwords do not match.",
+                "consentMissing": "To open the account, accept the privacy policy and the terms of use.",
+                "iAm": "I am:",
+                "relationMissing": "Choose whether you are the mother, the father or the guardian."
+            },
+            "doneTitle": "Your account is ready",
+            "doneLogin": "Sign in with {{email}} and your new password.",
+            "doneBody": {
+                "club_role": "Your role in the club is already added: get the app or work in the browser.",
+                "guardian": "You are already linked to the child: get the app or open it in the browser.",
+                "own_account": "The account is already linked to your membership: get the app or open it in the browser.",
+                "member": "The child is waiting for you in the app, already linked to you: get the app or open it in the browser.",
+                "memberSelf": "Your membership is waiting for you in the app, already linked to your account: get the app or open it in the browser."
+            },
+            "member": {
+                "title": "{{club}} has linked you to the member {{member}}",
+                "titleSelf": "{{club}} has linked you to your member record {{member}}",
+                "sub": "The club entered the member and gave your e-mail as the parent's or guardian's. Once you confirm, you follow that member's schedule, fees and club announcements in the {{brand}} app.",
+                "subSelf": "The club entered you as a member. Once you confirm, the member record is linked to your account in the {{brand}} app."
+            }
+        },
+        "clubPage": {
+            "metaTitle": "Club page — {{brand}}",
+            "metaDescription": "A club's public page on {{brand}}: sports, groups that take new members, contact and sign-up.",
+            "titleOf": "{{club}} — {{brand}}",
+            "loading": "Loading the club's page",
+            "failed": "The club's page cannot be loaded right now. Try again.",
+            "notFoundTitle": "The club's page was not found",
+            "notFoundBody": "The club at this address has no public page. Check the link or contact the club directly.",
+            "logoAlt": "Logo of {{club}}",
+            "signup": "Sign up",
+            "signupHint": "The sign-up form opens in the {{brand}} app. You can read it right away; sending it needs an account.",
+            "formClosed": "The club is not taking sign-ups through the form at the moment. Contact the club directly.",
+            "sports": "Sports",
+            "groups": "Groups that take new members",
+            "born": "born {{years}}",
+            "contact": "Contact",
+            "foot": "On this page the club publishes only what it chose itself. Members' names are never published here."
+        },
+        "slip": {
+            "metaTitle": "Payment slip — {{brand}}",
+            "metaDescription": "A payment slip opened by its link.",
+            "loading": "Loading the slip…",
+            "failed": "The slip cannot be loaded right now. Please try again.",
+            "notFoundTitle": "Payment slip not found",
+            "notFoundBody": "The link is not valid. Check that it was copied whole, or open the slip from the club's latest e-mail.",
+            "heading": "Payment slip",
+            "opening": "Opening balance (owed from an earlier period)",
+            "toPay": "To pay",
+            "paidSoFar": "Paid so far: {{paid}}",
+            "due": "Due by",
+            "barcodeLabel": "The slip's barcode (HUB-3A)",
+            "scanHint": "Open your bank's app, choose to pay by scanning, and point another device's camera at the barcode. Or copy the details below.",
+            "copyTitle": "Payment details",
+            "recipient": "Recipient",
+            "iban": "IBAN",
+            "reference": "Model and reference",
+            "amount": "Amount",
+            "description": "Description",
+            "purpose": "Purpose code: {{code}}",
+            "copy": "Copy",
+            "copied": "Copied",
+            "pdf": "Download the PDF",
+            "png": "Download the barcode picture",
+            "share": "Share the barcode picture",
+            "footer": "The money goes straight to {{club}}'s account. Type the reference exactly as written: it links the payment to the fee. The same slip is in the {{brand}} app (Menu › Fees).",
+            "state": {
+                "paid": {
+                    "title": "Paid",
+                    "body": "This slip has been paid. Thank you! ({{club}})"
+                },
+                "cancelled": {
+                    "title": "The slip was cancelled",
+                    "body": "{{club}} cancelled this charge: there is nothing to pay on this slip."
+                },
+                "replaced": {
+                    "title": "Replaced",
+                    "body": "This slip is no longer valid: {{club}} issued a new one. Open it from the newer e-mail or in the app."
+                },
+                "written_off": {
+                    "title": "Written off",
+                    "body": "{{club}} wrote this charge off: there is nothing to pay."
+                },
+                "unavailable": {
+                    "title": "Payment is not possible right now",
+                    "body": "{{club}} does not take payments through the app at the moment. Please contact the club."
+                },
+                "noAccount": {
+                    "title": "The club has no account for payments",
+                    "body": "{{club}} has not entered a bank account for payments yet. Please contact the club's treasurer."
+                },
+                "none": {
+                    "title": "No slip",
+                    "body": "There is nothing to pay for this."
+                }
+            }
+        },
+        "legal": {
+            "updated": "Last updated",
+            "contents": "On this page",
+            "draft": "Draft",
+            "draftBody": "A lawyer has not reviewed this text yet, and the final version will replace it. The parts in square brackets are still to be filled in."
+        },
+        "terms": {
+            "metaTitle": "Terms of use — {{brand}}",
+            "metaDescription": "The terms under which you use the {{brand}} app.",
+            "title": "Terms of use",
+            "intro": "These terms apply to everybody with an account in the {{brand}} app, on a phone or in a browser: board members, coaches and team managers, parents and guardians, and members with their own account. A club's relationship with us is also set out in a separate contract with the club.",
+            "who": {
+                "h": "Who we are",
+                "body": "The {{brand}} app is provided by [COMPANY OR SOLE TRADER NAME], OIB [OIB], [ADDRESS], e-mail [E-MAIL] (below: we)."
+            },
+            "what": {
+                "h": "What {{brand}} is",
+                "body": "{{brand}} is a tool a sports club uses to keep its members, fees, the team's schedule and its legal duties, and that parents and members use to follow what concerns them. The club, not we, decides about membership, fees, groups and training."
+            },
+            "account": {
+                "h": "Your account",
+                "points": [
+                    "You open an account through an invitation from a club or from another adult of a child, or by yourself. The data must be true, and you keep your password to yourself.",
+                    "A person of at least 16 can have an account. A younger child's data is kept by its guardians.",
+                    "Roles in a club (president, secretary, treasurer, coach, team manager) are given and taken away by the club.",
+                    "We may block an account, for a time or for good, only for misuse of the app, harassment of other users, attempts to reach other people's data, or breaking the law. We will tell you the reason, and you can send a complaint to [E-MAIL].",
+                    "You can delete your account in the app at any time. Records the club must keep by law stay with the club."
+                ]
+            },
+            "children": {
+                "h": "Children, guardians and helpers",
+                "points": [
+                    "A child is tied to its adults one by one: each adult has their own link to each child.",
+                    "A guardian (mum, dad or a legal guardian) sees everything about the child in the club, gets the payment slips, gives consents and can invite another adult.",
+                    "A helper (a grandmother or grandfather, for example) sees the child's schedule and attendance. A guardian can remove a helper at any time.",
+                    "By accepting an invitation you confirm that you really are that child's parent, guardian or helper. Pretending to be one is a reason to block the account.",
+                    "Two adults of one child share only that child: neither sees the other's contact details or other children."
+                ]
+            },
+            "club": {
+                "h": "The club and its data",
+                "body": "The club enters, and answers for, the data about members, groups, fees, attendance and duties. If something about you or your child is wrong, contact the club. When a club stops using the app you keep your account, but no longer see that club."
+            },
+            "money": {
+                "h": "Fees and paying",
+                "points": [
+                    "The club sets the fee amounts, due dates and discounts.",
+                    "You pay a fee by payment slip, straight to the club's account, or in cash at the club. {{brand}} does not take your money and makes no payments.",
+                    "{{brand}} issues no fiscalized receipts or e-invoices. A confirmation or an invoice, where one is due to you, comes from the club.",
+                    "A payment shows in the app once the club matches it to its bank statement or the treasurer records it, which can take a few days.",
+                    "The app is free for parents and members."
+                ]
+            },
+            "chat": {
+                "h": "Chats and child protection",
+                "points": [
+                    "An adult and a minor cannot chat in private, except a child with its own guardians.",
+                    "Guardians see the chats of the group their child is in.",
+                    "You can report a message that worries you to the person the club has named for child protection. Report urgent cases to the police (192).",
+                    "[The rules on keeping deleted messages in chats with minors: the lawyer fills this in.]"
+                ]
+            },
+            "conduct": {
+                "h": "Rules of conduct",
+                "body": "Do not publish other people's personal data or photos of children without a guardian's permission, do not insult or harass others, do not send adverts, and do not try to reach data that is not yours. Use the members' data you see because of your role only for the club's work."
+            },
+            "liability": {
+                "h": "Liability",
+                "body": "We work to keep {{brand}} running without interruption but cannot promise it will always be available. Reminders of deadlines (medical checks, certificates, fees) are a help: the club answers for meeting its legal duties. Whoever entered a piece of data, the club or another user, answers for its accuracy. These terms do not limit your statutory rights as a consumer."
+            },
+            "changes": {
+                "h": "Changes to the terms",
+                "body": "We change the terms only because of a change in the law, new or changed features of the app, or security. We will tell you about important changes in the app at least [30] days ahead and ask you to accept them. If you do not agree, you can delete your account."
+            },
+            "law": {
+                "h": "Governing law and disputes",
+                "body": "Croatian law applies. We will try to settle a dispute by agreement. As a consumer you can also turn to the body for out-of-court settlement of consumer disputes [name the body] or to the competent court."
+            },
+            "contact": {
+                "h": "Contact",
+                "body": "[COMPANY OR SOLE TRADER NAME], [ADDRESS], [E-MAIL]."
+            }
+        },
+        "privacy": {
+            "metaTitle": "Privacy policy — {{brand}}",
+            "metaDescription": "What data {{brand}} processes, why, for how long, and what your rights are.",
+            "title": "Privacy policy",
+            "intro": "This policy explains what data we process when you or your child use the {{brand}} app, or are a member of a club that uses it, why, for how long, and what your rights are.",
+            "controller": {
+                "h": "Who processes your data",
+                "body": "The controller for accounts and the {{brand}} platform is [COMPANY OR SOLE TRADER NAME], OIB [OIB], [ADDRESS] (below: we). Privacy questions: [E-MAIL]. Data protection officer: [name one, or state that none is required]."
+            },
+            "roles": {
+                "h": "Two roles: we and the club",
+                "body": "{{brand}} works for many clubs. For your account and the running of the platform, we are the controller. For membership data the club is the controller and we process it for the club, under a data processing agreement (its summary is on the page Data processing for clubs).",
+                "points": [
+                    "We are the controller for: the account, sign-in and security, the record of your acceptance of the terms and this policy, the app's notifications, and the links between a child and its adults.",
+                    "The club is the controller and we the processor for: the members list, groups, fees, charges and payments, attendance, the club's announcements and chats, the dates of medical checks, the coach register, the record of criminal-record certificates, the cash box, polls and decisions.",
+                    "You can send a request about that data to the club or to us; we will pass it on to the club."
+                ]
+            },
+            "collect": {
+                "h": "What data we process",
+                "points": [
+                    "The account: first name, surname (optional), e-mail address, phone number (optional), password (we keep only its hash, never the password), language and settings.",
+                    "Devices and sign-ins: the kind of device, the app version, the sign-in time and the device's token for push notifications.",
+                    "A club member (entered by the club or a guardian): name and surname, date of birth, OIB (we keep it encrypted), address, group, the dates membership started and ended.",
+                    "Guardians and helpers: which child you are linked to, as what (mum, dad, legal guardian, grandmother, grandfather, another adult) and at which level (guardian or helper).",
+                    "Fees: charges, payments, the payment reference, and the data from the club's bank statement that concerns a payment (the payer's name, the amount, the date, the payment description).",
+                    "The team's week: coming or not coming answers, attendance, chat messages (we keep the text encrypted) and announcements.",
+                    "Roles in a club: who is the president, secretary, treasurer, a coach or a team manager, and for coaches the data of the coach register.",
+                    "System logs: the IP address and the time of a request, for security and fixing errors."
+                ]
+            },
+            "children": {
+                "h": "Children",
+                "points": [
+                    "Most members of clubs are children. A child's data is entered by the club and its guardians, and is seen only by the guardians, a helper within their scope, and the people in the club whose role allows it.",
+                    "A child can have its own account from the age of 16. Until then a guardian gives the consents.",
+                    "Consents for a child (to publish photos, for example) are asked separately, one per purpose, and can be withdrawn. [Who signs consents at 16 to 17: the lawyer fills this in.]",
+                    "The members list is never published on this site. A club's public page holds no member names."
+                ]
+            },
+            "special": {
+                "h": "Health data and criminal-record data",
+                "points": [
+                    "Medical checks: by law a club must hold a valid medical certificate for every athlete. Only the date of the check, how long it is valid and whether the guardian's consent form was handed in are recorded. We keep no diagnoses, restrictions or scans.",
+                    "Criminal-record certificates for work with children: only dates are recorded (consent, request, issue, next check) and a mark that the certificate is clear. We keep neither the document nor its content.",
+                    "Only the people in the club who need this data see it, and every look and every change is logged.",
+                    "[The legal basis for processing this data (GDPR art. 9 and art. 10): the lawyer fills this in.]"
+                ]
+            },
+            "purposes": {
+                "h": "Why, and on what basis",
+                "points": [
+                    "To provide the service you asked for (the account, invitations, showing a child's data): performance of a contract (GDPR art. 6(1)(b)).",
+                    "So that the club meets its legal duties, such as the members list, medical checks, checks of people who work with children and the books: the club's legal obligation (art. 6(1)(c)).",
+                    "To keep membership and fees: the membership contract between you and the club.",
+                    "Security, preventing misuse and fixing errors: legitimate interest (art. 6(1)(f)).",
+                    "Push notifications: your permission on the device, which you can withdraw in the phone's settings.",
+                    "We send no marketing messages. If we ever do, only with your separate consent, which you can withdraw."
+                ]
+            },
+            "sharing": {
+                "h": "Who we give data to",
+                "points": [
+                    "The club you or your child are a member of: the people with a role in the club, each within their role.",
+                    "The other adults of the same child: only your name and what you are to the child (mum, for example), never your contact details or your other children.",
+                    "Members of the same group: what the group shares (the schedule, the group's chat). Members' contact details are hidden from each other unless you show yours.",
+                    "Our processors: the server and data storage (Amazon Web Services, in the EU), sending e-mail (Amazon SES), push notifications (Apple, Google, Expo) and delivering the app's updates (Expo). When the app checks for an update, Expo receives your IP address, a random identifier for this installation of the app and the app's version details, and, if an update fails to start, its error message.",
+                    "Public authorities only where the law requires it.",
+                    "We do not sell data and do not give it for advertising."
+                ]
+            },
+            "transfers": {
+                "h": "Transfers outside the European Union",
+                "body": "We keep data in the European Union. Push notifications go through Apple, Google and Expo, and the app's updates through Expo, which may process that data outside the EU. For that transfer we rely on [the transfer basis, e.g. the EU–US Data Privacy Framework or standard contractual clauses]."
+            },
+            "retention": {
+                "h": "How long we keep data",
+                "points": [
+                    "The account: until you delete it. You start the deletion in the app.",
+                    "Membership data: while you are a member of the club and for [period] after, as long as the club must keep the members list and other records.",
+                    "The club's financial data (charges, payments, the cash box): [period], at least as long as the accounting rules for non-profit organisations require.",
+                    "The dates of medical checks and the record of criminal-record certificates: [period].",
+                    "Chat messages: [period].",
+                    "System logs and logs of sent e-mail: [period], then deleted.",
+                    "When you delete your account, the account and its links to children are deleted. Records the club must keep stay with the club."
+                ]
+            },
+            "rights": {
+                "h": "Your rights",
+                "points": [
+                    "Access to your data and a copy of it: an export from the app, or on request.",
+                    "Correction, deletion, restriction of processing and objection to processing.",
+                    "Portability: an export in a machine-readable form.",
+                    "Withdrawing consent, where processing rests on it, without effect on earlier processing.",
+                    "For data we process for a club, you can send the request to the club or to us; we will pass it on to the club.",
+                    "A complaint to the Croatian Personal Data Protection Agency (AZOP), Ulica Metela Ožegovića 16, 10000 Zagreb, azop@azop.hr."
+                ]
+            },
+            "security": {
+                "h": "Security",
+                "body": "We keep passwords only as hashes, connections are encrypted and files are private. Members' OIBs and the text of messages are kept encrypted. A club's data is seen only by people with a role in that club, each according to their role, and sensitive changes ask for the password again. Our administrators do not read chats."
+            },
+            "changes": {
+                "h": "Changes",
+                "body": "When we change this policy we will publish the new version with its date. We will tell you about important changes in the app before they take effect."
+            },
+            "contact": {
+                "h": "Contact",
+                "body": "For any privacy question write to us at [E-MAIL]."
+            }
+        },
+        "cookies": {
+            "metaTitle": "Cookies — {{brand}}",
+            "metaDescription": "What {{brand}} stores in your browser, and why.",
+            "title": "Cookies and browser storage",
+            "intro": "This page says what {{brand}} stores in your browser or device, and why. We use no cookies for advertising or analytics, so we do not ask for your consent.",
+            "what": {
+                "h": "What cookies are",
+                "body": "Cookies and local storage are small records a site keeps in your browser. Some are needed for the site to work, others are for tracking. We use only the necessary ones."
+            },
+            "site": {
+                "h": "On this site",
+                "points": [
+                    "naterenuweb_lang (local storage): the language you chose. It stays until you delete it.",
+                    "naterenuweb_theme (local storage): the light or dark theme. It stays until you delete it.",
+                    "This site sets no cookies."
+                ]
+            },
+            "app": {
+                "h": "In the app, its browser version and the console for boards",
+                "points": [
+                    "Everything is kept in the browser's local storage (on a phone: the app's storage and the device's secure storage), not in cookies. Signing out of the app clears it all except the device id, when the \"Get the app\" bar was hidden and the app's updates (below); signing out of the console clears the sign-in.",
+                    "Sign-in: the session token (auth_tokens, naterenusrv_auth_tokens), the signed-in user (naTerenuApp_current_user, naterenusrv_auth_user) and a device id (naterenu_device_id, naterenusrv_device_id), so you stay signed in until you sign out and can sign this device out from another one.",
+                    "Settings: the language, the theme, the mode (Moje / Klub) and the chosen club (user-settings, app-mode, naterenusrv_lang, naterenusrv_theme_id, naterenusrv_club, naterenusrv_sidebar_collapsed, naterenusrv_saved_filters).",
+                    "Working without a connection: the list of your clubs, memberships and children (cache-clubs, cache-memberships, cache-persons), and attendance a coach marked with no connection, until it is sent (attendance-outbox).",
+                    "What you started: a club's sign-up form you began filling in (draft-signup), the history of steps in the browser (naTerenuApp_webHistory).",
+                    "Small records: until when the \"Get the app\" bar stays hidden (naTerenuApp_getAppBarHiddenUntil), the version check, offline mode, permissions, the help articles read and the announcements read (version-check, offline-mode, permission-check, help-progress, announcements).",
+                    "App updates (the phone app only, where updates are on): the updates downloaded and a random identifier for this installation of the app (expo.eas-client-id, on Android eas-client-id), which Expo receives when the app checks for an update. They stay until you remove the app."
+                ]
+            },
+            "none": {
+                "h": "What we do not use",
+                "body": "We have no cookies for advertising, analytics, social networks or tracking from one site to another."
+            },
+            "control": {
+                "h": "How to delete them",
+                "body": "You can delete the stored data in your browser's settings. The site will still work; you will only choose the language and the theme again, and sign in again in the app."
+            },
+            "changes": {
+                "h": "Changes",
+                "body": "If we ever bring in cookies that are not necessary, we will first ask for your consent and update this page."
+            }
+        },
+        "dpa": {
+            "metaTitle": "Data processing for clubs — {{brand}}",
+            "metaDescription": "The public summary of the data processing agreement between a club and the {{brand}} app.",
+            "title": "Data processing for clubs",
+            "intro": "This is the public summary of the data processing agreement (GDPR art. 28) we sign with every club before it starts using the {{brand}} app. The summary does not replace the agreement: the signed agreement with the club is what applies.",
+            "parties": {
+                "h": "The parties and their roles",
+                "body": "The club is the controller of the personal data of its members, their guardians and the people with a role in the club. [COMPANY OR SOLE TRADER NAME], OIB [OIB], [ADDRESS], which provides the {{brand}} app, is the processor: it processes the data on the club's behalf and on its instructions."
+            },
+            "subject": {
+                "h": "What we process, and for how long",
+                "body": "We process the data the club and its users enter into the app, to keep the club's membership, fees, the teams' work and the club's legal duties. Processing lasts while the club uses the app and for [period] after."
+            },
+            "data": {
+                "h": "Kinds of data and of people",
+                "points": [
+                    "Members, children among them: name and surname, date of birth, OIB, address, group, membership, attendance.",
+                    "Guardians and helpers: name, contact, the link to the child.",
+                    "Fees: charges, payments and the data from the club's bank statements.",
+                    "People with a role in the club: the role, and for coaches the data of the coach register.",
+                    "Special kinds of data, kept to a minimum: the dates of medical checks (no diagnoses or scans) and the dates of criminal-record certificates for work with children (no document or content).",
+                    "The club's chats and announcements."
+                ]
+            },
+            "instructions": {
+                "h": "Only on the club's instructions",
+                "body": "We process the club's data only to provide the service to the club, as the club sets it up in the app and as the agreement says. We do not use it for our own purposes, do not sell it and do not use it for advertising."
+            },
+            "duties": {
+                "h": "What stays the club's duty",
+                "points": [
+                    "The club has a legal basis for every piece of data it enters and tells its members about the processing.",
+                    "The club collects consents where they are needed, for publishing photos of children for example, and respects their withdrawal.",
+                    "The club decides who holds which role in the club, and so who sees what.",
+                    "The club answers its members' requests. We help it do so."
+                ]
+            },
+            "security": {
+                "h": "Security and confidentiality",
+                "points": [
+                    "Connections are encrypted, and OIBs and the text of messages are kept encrypted.",
+                    "Only people with a role in the club reach its data, each within their role.",
+                    "Every look at health data and at criminal-record certificate data is logged.",
+                    "Changing the club's bank account, changing the president and similar sensitive changes ask for the password again.",
+                    "Our staff reach a club's data only when support or maintenance needs it, are bound to confidentiality, and every administrator action is logged. The support view of a club is read-only and shows no health data, no certificate data, no OIBs and no message text; every opening is logged.",
+                    "The database is backed up every hour on the server and once a day off it, in the European Union; OIBs and message texts stay encrypted there too. Backups are kept for at most [period]."
+                ]
+            },
+            "subprocessors": {
+                "h": "Sub-processors",
+                "points": [
+                    "Amazon Web Services (the server, the database and file storage, in the European Union).",
+                    "Amazon SES (sending e-mail).",
+                    "Apple, Google and Expo (delivering push notifications).",
+                    "We tell the club about a new sub-processor [period] ahead, and the club may object."
+                ]
+            },
+            "transfers": {
+                "h": "Transfers outside the European Union",
+                "body": "We keep data in the European Union. Push notifications may be processed outside the EU, on the basis of [the transfer basis]."
+            },
+            "rights": {
+                "h": "The rights of data subjects",
+                "body": "The club handles the requests of members and guardians (access, correction, deletion, portability). The app gives it the export and the correction of data for that, and a request that reaches us is passed on to the club without delay."
+            },
+            "breach": {
+                "h": "A personal data breach",
+                "body": "We tell the club about a personal data breach that concerns its data without undue delay, at the latest within [period] of learning of it, with what the club needs for its report to AZOP."
+            },
+            "end": {
+                "h": "When a club leaves",
+                "body": "A club that leaves gets an export of all its data in one ZIP file, as CSV, Excel and PDF (the members list, charges and payments, the cash box and the books, decisions, attendance; health and certificate data only when the president asks for them, message texts never). The club is closed only once that export is ready. After that we delete the club's data within [period], except what we must keep by law. Parents and members keep their accounts."
+            },
+            "contact": {
+                "h": "Contact",
+                "body": "Questions about the agreement and the processing: [E-MAIL]. The club gets the agreement to sign before it starts."
+            }
+        }
+    }
+}

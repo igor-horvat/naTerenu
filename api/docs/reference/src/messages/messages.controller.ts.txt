@@ -1,0 +1,697 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+import { Response } from 'express';
+import { randomUUID } from 'crypto';
+import {
+    Body, Controller, Delete, Get, HttpException, HttpStatus, Logger, Param, Post, Put, Query, Res,
+    UploadedFile, UploadedFiles, UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import {
+    ApiBearerAuth, ApiConsumes, ApiNotAcceptableResponse, ApiOkResponse, ApiTags, ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+
+import { RequestID, RequiresModule, Roles } from '../../../common/decorators';
+import { PushService } from '../../../common/push/push.service';
+import { RealtimeGateway } from '../../../common/realtime/realtime.gateway';
+import { S3Service } from '../../../common/s3/s3.service';
+import { pickRow, pickSet } from '../../../common/database/resultSets';
+import { ReturnData } from '../../../common/database/mysql.db.return';
+import { sniffFileType } from '../notes/noteText';
+import { MessagesService } from './messages.service';
+import { idList, jsonIDs, previewOf, utcDateTime } from './messageText';
+import {
+    CreateGroupDto, CreatePollDto, CreateReminderDto, DeleteMessageQueryDto, GroupMembersDto, MessagePageDto,
+    MuteDto, PollVoteDto, ReadMarkDto, SendMessageDto, SendPhotosDto, StartConversationDto, TargetConversationDto,
+    TargetMessageDto, TargetPhotoDto, TargetPollDto, TargetReminderDto, UpdateGroupDto,
+} from './dto';
+
+/** 20 MB a picture, as for journal photos; the phone resizes to 2048 px before sending. */
+const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+/** Pictures in one send (MessagePhotosSend refuses more: 104214). */
+const MAX_PHOTOS = 10;
+const PHOTO_MIME: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic' };
+
+/** The part of multer's file object used here (its types are not installed). */
+interface UploadedFileShape { originalname?: string; size: number; buffer: Buffer; }
+
+/** The 'message' set every send proc returns (MessageSend's shape). */
+interface SentRow {
+    MessageID: number; ConversationID: number; HouseholdID: number; FromUserID: number; Kind: string;
+    Body: string; ReplyToMessageID: number | null; SentAt: string | Date;
+    MemberIDs?: string | null; MutedIDs?: string | null;
+}
+
+/**
+ * Messages between members of one household (Phase H; DB 50 — groups, delete, reply,
+ * photos, reminders, polls, mute, read marks: docs/messages-viber-whatsapp.md).
+ *
+ * Every rule is in the procs (ConversationAccessCheck: the conversation exists, the
+ * caller is in its household AND in the conversation), so a child never reaches a group
+ * they are not in. This controller shapes the answers and tells the members over the
+ * socket: `message:new` for every new message (to the sender's other phones too),
+ * `message:changed`, `message:read`, `conversation:changed` (RealtimeGateway).
+ *
+ * Gated (@RequiresModule) are the writes that USE the module — sending of any kind,
+ * making a group, voting. Reading, deleting, leaving, muting and cancelling never are:
+ * a read-only module must not trap anybody in a chat or a reminder.
+ */
+@ApiTags('messages')
+@Controller('messages')
+export class MessagesController {
+
+    constructor(
+        private readonly messagesService: MessagesService,
+        private readonly realtime: RealtimeGateway,
+        private readonly push: PushService,
+        private readonly s3: S3Service,
+    ) { }
+    private readonly logger = new Logger('MessagesController');
+
+    private async householdOf(requestID: string, res: Response): Promise<number> {
+        const fromGuard = Number(res.locals.activeHouseholdID);
+        if (Number.isFinite(fromGuard) && fromGuard > 0) { return fromGuard; }
+        return await this.messagesService.activeHouseholdID(requestID, Number(res.locals.decoded.userID));
+    }
+
+    private userOf(res: Response): number {
+        return Number(res.locals.decoded.userID);
+    }
+
+    /** Tell `userIDs` (a proc's MemberIDs) about a chat; a socket failure never fails the request. */
+    private tell(
+        userIDs: number[],
+        event: 'message:changed' | 'message:read' | 'conversation:changed',
+        payload: { ConversationID: number; MessageID?: number; UserID?: number; LastReadMessageID?: number; What?: string },
+    ): void {
+        try {
+            this.realtime.emitMessageEventToUsers(userIDs, event, payload);
+        } catch { /* delivery is a courtesy; the change is already stored */ }
+    }
+
+    /**
+     * A new message of any kind, out to the chat: `message:new` to every member — the
+     * sender's other phones included, the app ignores a message it already has — and a
+     * push to the others who have not muted the chat.
+     *
+     * Delivery is a courtesy wrapped in try/catch: a socket or push failure must not turn
+     * a message that IS in the database into an error for the person who sent it.
+     */
+    private async deliver(requestID: string, userID: number, row: SentRow): Promise<void> {
+        const members = idList(row.MemberIDs);
+        const muted = new Set(idList(row.MutedIDs));
+        const preview = previewOf(row.Kind, row.Body);
+        for (const to of members) {
+            try {
+                this.realtime.emitMessageToUser(to, {
+                    NotificationID: 0,
+                    Type: 'new_message',
+                    Message: preview.slice(0, 140),
+                    RefID: Number(row.ConversationID),
+                    ConversationID: Number(row.ConversationID),
+                    MessageID: Number(row.MessageID),
+                    SenderUserID: userID,
+                    MessageText: row.Body,
+                    Kind: row.Kind,
+                    ReplyToMessageID: row.ReplyToMessageID ?? null,
+                    DateLC: row.SentAt instanceof Date ? row.SentAt.toISOString() : String(row.SentAt ?? ''),
+                });
+            } catch { /* delivery is a courtesy; the message is already stored */ }
+        }
+        const pushTo = members.filter((x) => x !== userID && !muted.has(x));
+        if (pushTo.length > 0) {
+            try {
+                await this.push.notify(requestID, {
+                    userIDs: pushTo,
+                    title: 'WeAndMe',
+                    body: preview.slice(0, 140),
+                    data: { kind: 'message', conversationID: Number(row.ConversationID) },
+                });
+            } catch { /* same */ }
+        }
+    }
+
+    /** The 'conversation' set of the group procs, with every member told the list changed. */
+    private groupAnswer(ret: ReturnData, what: string, alsoTell: number[] = []): Record<string, unknown> | null {
+        const row = pickRow(ret['data'], 'conversation');
+        if (row) {
+            const to = Array.from(new Set([...idList(row['MemberIDs']), ...alsoTell]));
+            this.tell(to, 'conversation:changed', { ConversationID: Number(row['ConversationID']), What: what });
+        }
+        return row;
+    }
+
+    // ==== the list ========================================================
+
+    /**
+     * Conversations with unread counts. Not gated — reads never are. The family chat is
+     * made (or the caller added to it) first, so it is always on the list.
+     */
+    @Get('/')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Conversations, the family chat first, each with its unread count and last message.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    async conversationsGet(@RequestID() requestID: string, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET messages => validationOK' });
+        const userID = this.userOf(res);
+        const householdID = await this.householdOf(requestID, res);
+        if (householdID > 0) {
+            try {
+                await this.messagesService.conversationEnsure(requestID, householdID, userID, 0);
+            } catch (err) {
+                // Never let the family chat cost the list: log the code, show the rest.
+                this.logger.warn({ requestID, message: `|family chat ensure failed: ${String((err as Error)?.message ?? err)}` });
+            }
+        }
+        const ret = await this.messagesService.conversationsGet(requestID, householdID, userID);
+        res.json(ret['data'][0] ?? []);
+    }
+
+    /**
+     * Open (or reopen) a conversation with another member — "New chat".
+     *
+     * Idempotent, so the client can call it every time somebody taps a name without
+     * checking first — the same pair always resolves to the same conversation, and one
+     * the caller deleted from their list comes back (empty).
+     *
+     * Not gated: opening a thread writes nothing a quota should care about, and being
+     * unable to SEE an existing conversation would hide messages already received.
+     */
+    @Post('/start')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Get or create the conversation with another household member.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not a household member (104204), yourself (104209).' })
+    async conversationStart(
+        @RequestID() requestID: string, @Body() body: StartConversationDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/start => validationOK' });
+        const userID = this.userOf(res);
+        const householdID = await this.householdOf(requestID, res);
+        if (householdID < 1) { throw new HttpException('103001', HttpStatus.NOT_ACCEPTABLE); }
+        const ret = await this.messagesService.conversationEnsure(
+            requestID, householdID, userID, Number(body.OtherUserID),
+        );
+        res.json((ret['data'][0])?.[0] ?? null);
+    }
+
+    // ==== groups (DB 50) — static paths before /:ConversationID =========
+
+    /** "New group": chosen members of the household, a name and an emoji. The caller is its admin. */
+    @Post('/groups')
+    @Roles('user')
+    @RequiresModule('messages')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The new group, as a conversation row.' })
+    @ApiNotAcceptableResponse({ description: 'No name (104205), nobody chosen (104206), somebody not in the family (104204).' })
+    async groupCreate(@RequestID() requestID: string, @Body() body: CreateGroupDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/groups => validationOK' });
+        const userID = this.userOf(res);
+        const householdID = await this.householdOf(requestID, res);
+        if (householdID < 1) { throw new HttpException('103001', HttpStatus.NOT_ACCEPTABLE); }
+        const ret = await this.messagesService.call(requestID, 'ConversationGroupCreate', [
+            householdID, userID, body.Title, body.Emoji ?? '', JSON.stringify(idList(body.MemberIDs)),
+        ]);
+        res.status(HttpStatus.CREATED).json(this.groupAnswer(ret, 'created'));
+    }
+
+    /** Rename / change the emoji — the group's admin only. Never gated. */
+    @Put('/groups/:ConversationID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The group as it is now.' })
+    @ApiNotAcceptableResponse({ description: 'Not a group (104207), not its admin (104208), no name (104205).' })
+    async groupUpdate(
+        @RequestID() requestID: string, @Param() p: TargetConversationDto, @Body() body: UpdateGroupDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT messages/groups/:id => validationOK' });
+        const ret = await this.messagesService.call(requestID, 'ConversationGroupUpdate', [
+            Number(p.ConversationID), this.userOf(res), body.Title, body.Emoji ?? '',
+        ]);
+        res.json(this.groupAnswer(ret, 'updated'));
+    }
+
+    /**
+     * Add and remove members — the group's admin only. Somebody added sees only what is
+     * said from then on; somebody removed loses the group whole (and is told, so their
+     * list drops it).
+     */
+    @Put('/groups/:ConversationID/members')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The group as it is now.' })
+    @ApiNotAcceptableResponse({ description: 'Not a group (104207), not its admin (104208), somebody not in the family (104204).' })
+    async groupMembers(
+        @RequestID() requestID: string, @Param() p: TargetConversationDto, @Body() body: GroupMembersDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT messages/groups/:id/members => validationOK' });
+        const ret = await this.messagesService.call(requestID, 'ConversationMembersSet', [
+            Number(p.ConversationID), this.userOf(res), jsonIDs(body.Add), jsonIDs(body.Remove),
+        ]);
+        const change = pickRow(ret['data'], 'change');
+        res.json(this.groupAnswer(ret, 'members', idList(change?.['RemovedIDs'])));
+    }
+
+    /** Leave a group (never the family chat). The last one out deletes it, files and all. Never gated. */
+    @Post('/groups/:ConversationID/leave')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ ConversationID, Deleted, MemberIDs, CreatedByUserID }.' })
+    @ApiNotAcceptableResponse({ description: 'The family chat (104211), a direct chat (104212).' })
+    async groupLeave(@RequestID() requestID: string, @Param() p: TargetConversationDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/groups/:id/leave => validationOK' });
+        const userID = this.userOf(res);
+        const ret = await this.messagesService.call(requestID, 'ConversationLeave', [Number(p.ConversationID), userID]);
+        // Best effort: a file left behind has no row, so the orphan sweep takes it.
+        for (const f of pickSet(ret['data'], 'files')) { await this.s3.deleteByKey(String(f['S3Key'] ?? ''), requestID); }
+        const row = pickRow(ret['data'], 'left');
+        this.tell([...idList(row?.['MemberIDs']), userID], 'conversation:changed', {
+            ConversationID: Number(p.ConversationID), What: 'left', UserID: userID,
+        });
+        res.json(row);
+    }
+
+    /** A group's picture (multipart field `file`) — its admin only. Replaces the old one. */
+    @Post('/groups/:ConversationID/photo')
+    @Roles('user')
+    @RequiresModule('messages')
+    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PHOTO_BYTES + 1, files: 1 } }))
+    @ApiConsumes('multipart/form-data')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The group as it is now (HasPhoto 1).' })
+    @ApiNotAcceptableResponse({ description: 'Not a photo or too big (104214), not its admin (104208).' })
+    async groupPhotoSet(
+        @RequestID() requestID: string, @Param() p: TargetConversationDto,
+        @UploadedFile() file: UploadedFileShape | undefined, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/groups/:id/photo => validationOK' });
+        if (!file || !file.buffer || file.size > MAX_PHOTO_BYTES) { throw new HttpException('104214', HttpStatus.NOT_ACCEPTABLE); }
+        const type = sniffFileType(file.buffer);
+        if (!type || !type.mime.startsWith('image/')) { throw new HttpException('104214', HttpStatus.NOT_ACCEPTABLE); }
+        if (!this.s3.isEnabled()) { throw new HttpException('104106', HttpStatus.NOT_ACCEPTABLE); }
+        const key = `messages/${await this.householdOf(requestID, res)}/${randomUUID()}.${type.ext}`;
+        if (!(await this.s3.putPrivate(key, file.buffer, type.mime, requestID))) {
+            throw new HttpException('104106', HttpStatus.NOT_ACCEPTABLE);
+        }
+        let ret: ReturnData;
+        try {
+            ret = await this.messagesService.call(requestID, 'ConversationGroupPhotoSet', [Number(p.ConversationID), this.userOf(res), key]);
+        } catch (err) {
+            // Refused after the PUT: remove the file now rather than waiting for the sweep.
+            await this.s3.deleteByKey(key, requestID);
+            throw err;
+        }
+        await this.s3.deleteByKey(String(pickRow(ret['data'], 'old')?.['OldKey'] ?? '') || null, requestID);
+        res.json(this.groupAnswer(ret, 'photo'));
+    }
+
+    /** Remove the group's picture (the emoji shows again). Never gated. */
+    @Delete('/groups/:ConversationID/photo')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The group as it is now (HasPhoto 0).' })
+    @ApiNotAcceptableResponse({ description: 'Not a group (104207), not its admin (104208).' })
+    async groupPhotoDelete(@RequestID() requestID: string, @Param() p: TargetConversationDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE messages/groups/:id/photo => validationOK' });
+        const ret = await this.messagesService.call(requestID, 'ConversationGroupPhotoSet', [Number(p.ConversationID), this.userOf(res), null]);
+        await this.s3.deleteByKey(String(pickRow(ret['data'], 'old')?.['OldKey'] ?? '') || null, requestID);
+        res.json(this.groupAnswer(ret, 'photo'));
+    }
+
+    /** The group's picture, streamed to a member of the group. Not gated. */
+    @Get('/groups/:ConversationID/photo')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The picture, with its Content-Type.' })
+    @ApiNotAcceptableResponse({ description: 'No picture (104215), not in the group (104202).' })
+    async groupPhotoGet(@RequestID() requestID: string, @Param() p: TargetConversationDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET messages/groups/:id/photo => validationOK' });
+        const ret = await this.messagesService.call(requestID, 'ConversationPhotoGet', [Number(p.ConversationID), this.userOf(res)]);
+        await this.stream(requestID, String(pickRow(ret['data'], 'photo')?.['S3Key'] ?? ''), res);
+    }
+
+    // ==== one picture, one message, one poll, one reminder (DB 50) ======
+
+    /** A picture sent in a chat, streamed only to a member of THAT chat. Not gated. */
+    @Get('/photos/:PhotoID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The picture, with its Content-Type.' })
+    @ApiNotAcceptableResponse({ description: 'Not found, or not yours to see (104215).' })
+    async photoGet(@RequestID() requestID: string, @Param() p: TargetPhotoDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET messages/photos/:PhotoID => validationOK' });
+        const ret = await this.messagesService.call(requestID, 'MessagePhotoGet', [Number(p.PhotoID), this.userOf(res)]);
+        await this.stream(requestID, String(pickRow(ret['data'], 'photo')?.['S3Key'] ?? ''), res);
+    }
+
+    private async stream(requestID: string, key: string, res: Response): Promise<void> {
+        const stream = key ? await this.s3.getStream(key, requestID) : null;
+        if (!key || !stream) { throw new HttpException('104215', HttpStatus.NOT_ACCEPTABLE); }
+        res.setHeader('Content-Type', PHOTO_MIME[key.slice(key.lastIndexOf('.') + 1)] ?? 'application/octet-stream');
+        res.setHeader('Cache-Control', 'private, max-age=3600');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        stream.pipe(res);
+    }
+
+    /**
+     * Long-press › Delete. `forEveryone=1`: my own message within 24 hours — it stays as
+     * "Message deleted" for everybody, its pictures, poll and reminder gone. Otherwise for
+     * me only. Never gated.
+     */
+    @Delete('/message/:MessageID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ MessageID, ConversationID, ForEveryone }.' })
+    @ApiNotAcceptableResponse({ description: 'Not found (104217), not yours (104216), past 24 hours (104218), a system line (104231).' })
+    async messageDelete(
+        @RequestID() requestID: string, @Param() p: TargetMessageDto, @Query() q: DeleteMessageQueryDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE messages/message/:id => validationOK' });
+        const forEveryone = Number(q.forEveryone ?? 0) === 1 ? 1 : 0;
+        const ret = await this.messagesService.call(requestID, 'MessageDelete', [Number(p.MessageID), this.userOf(res), forEveryone]);
+        for (const f of pickSet(ret['data'], 'files')) { await this.s3.deleteByKey(String(f['S3Key'] ?? ''), requestID); }
+        const row = pickRow(ret['data'], 'deleted');
+        if (row) {
+            this.tell(idList(row['MemberIDs']), 'message:changed', {
+                ConversationID: Number(row['ConversationID']), MessageID: Number(row['MessageID']),
+                What: forEveryone ? 'deleted' : 'hidden',
+            });
+        }
+        res.json(row ? { MessageID: row['MessageID'], ConversationID: row['ConversationID'], ForEveryone: row['ForEveryone'] } : null);
+    }
+
+    /** Vote, change the vote, or take it back ([]). Gated: a vote is taking part. */
+    @Post('/polls/:PollID/vote')
+    @Roles('user')
+    @RequiresModule('messages')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ PollID, MessageID, ConversationID }.' })
+    @ApiNotAcceptableResponse({ description: 'Closed (104221), not its option (104222), one answer only (104223), not found (104229).' })
+    async pollVote(
+        @RequestID() requestID: string, @Param() p: TargetPollDto, @Body() body: PollVoteDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/polls/:id/vote => validationOK' });
+        const ret = await this.messagesService.call(requestID, 'MessagePollVote', [
+            Number(p.PollID), this.userOf(res), JSON.stringify(body.OptionIDs.map(Number)),
+        ]);
+        res.json(this.pollAnswer(ret, 'vote'));
+    }
+
+    /** Close a poll now — whoever asked it. Never gated. */
+    @Post('/polls/:PollID/close')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ PollID, MessageID, ConversationID }.' })
+    @ApiNotAcceptableResponse({ description: 'Not who asked it (104224), not found (104229).' })
+    async pollClose(@RequestID() requestID: string, @Param() p: TargetPollDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/polls/:id/close => validationOK' });
+        const ret = await this.messagesService.call(requestID, 'MessagePollClose', [Number(p.PollID), this.userOf(res)]);
+        res.json(this.pollAnswer(ret, 'closed'));
+    }
+
+    private pollAnswer(ret: ReturnData, what: string): Record<string, unknown> | null {
+        const row = pickRow(ret['data'], 'poll');
+        if (row) {
+            this.tell(idList(row['MemberIDs']), 'message:changed', {
+                ConversationID: Number(row['ConversationID']), MessageID: Number(row['MessageID']), What: what,
+            });
+        }
+        return row ? { PollID: row['PollID'], MessageID: row['MessageID'], ConversationID: row['ConversationID'] } : null;
+    }
+
+    /** Cancel a chat reminder before it goes off — whoever made it. Never gated. */
+    @Post('/reminders/:ReminderID/cancel')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ ReminderID, MessageID, ConversationID }.' })
+    @ApiNotAcceptableResponse({ description: 'Not who made it (104227), already sent or cancelled (104228), not found (104230).' })
+    async reminderCancel(@RequestID() requestID: string, @Param() p: TargetReminderDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/reminders/:id/cancel => validationOK' });
+        const ret = await this.messagesService.call(requestID, 'MessageReminderCancel', [Number(p.ReminderID), this.userOf(res)]);
+        const row = pickRow(ret['data'], 'reminder');
+        if (row) {
+            this.tell(idList(row['MemberIDs']), 'message:changed', {
+                ConversationID: Number(row['ConversationID']), MessageID: Number(row['MessageID']), What: 'reminder',
+            });
+        }
+        res.json(row ? { ReminderID: row['ReminderID'], MessageID: row['MessageID'], ConversationID: row['ConversationID'] } : null);
+    }
+
+    // ==== one conversation ===============================================
+
+    /**
+     * A page of messages: `{ Messages, Reads }`. Each message carries its `Photos` (ids,
+     * streamed by GET /messages/photos/:id), its `Poll` (options with who chose them —
+     * not anonymous) or its `Reminder` (when, for whom, pending / sent / cancelled), and
+     * its quote (`ReplyTo…`). `Reads` = how far each other member has read (the ✓✓).
+     * Reading the newest page advances the caller's read marker.
+     */
+    @Get('/:ConversationID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ Messages, Reads }; the read marker moves with the newest page.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Not in that conversation (104202).' })
+    async messagesGet(
+        @RequestID() requestID: string, @Param() param: TargetConversationDto,
+        @Query() query: MessagePageDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET messages/:id => validationOK' });
+        const userID = this.userOf(res);
+        const ret = await this.messagesService.messagesGet(
+            requestID, Number(param.ConversationID), userID,
+            Number(query.beforeID ?? 0), Number(query.limit ?? 50),
+        );
+        const data = ret['data'];
+        const photos = pickSet(data, 'photos');
+        const polls = pickSet(data, 'polls');
+        const options = pickSet(data, 'pollOptions');
+        const votes = pickSet(data, 'pollVotes');
+        const reminders = pickSet(data, 'reminders');
+        const recipients = pickSet(data, 'reminderRecipients');
+        const messages = pickSet(data, 'messages').map((m) => {
+            const id = Number(m['MessageID']);
+            const poll = polls.find((x) => Number(x['MessageID']) === id);
+            const reminder = reminders.find((x) => Number(x['MessageID']) === id);
+            return {
+                ...m,
+                Photos: photos.filter((x) => Number(x['MessageID']) === id)
+                    .map((x) => ({ PhotoID: Number(x['PhotoID']), SortOrder: Number(x['SortOrder']) })),
+                Poll: poll ? {
+                    PollID: Number(poll['PollID']),
+                    IsMultiple: Number(poll['IsMultiple']),
+                    CloseAt: poll['CloseAt'] ?? null,
+                    ClosedAt: poll['ClosedAt'] ?? null,
+                    IsOpen: Number(poll['IsOpen']),
+                    Options: options.filter((o) => Number(o['PollID']) === Number(poll['PollID'])).map((o) => ({
+                        OptionID: Number(o['OptionID']),
+                        Text: String(o['Text'] ?? ''),
+                        VoterIDs: votes.filter((v) => Number(v['OptionID']) === Number(o['OptionID'])).map((v) => Number(v['UserID'])),
+                    })),
+                } : null,
+                Reminder: reminder ? {
+                    ReminderID: Number(reminder['ReminderID']),
+                    RemindAt: reminder['RemindAt'],
+                    ForAll: Number(reminder['ForAll']),
+                    Status: Number(reminder['Status']),
+                    SentAt: reminder['SentAt'] ?? null,
+                    CancelledAt: reminder['CancelledAt'] ?? null,
+                    RecipientIDs: recipients.filter((r) => Number(r['ReminderID']) === Number(reminder['ReminderID']))
+                        .map((r) => Number(r['UserID'])),
+                } : null,
+            };
+        });
+        this.tellRead(userID, pickRow(data, 'read'));
+        res.json({
+            Messages: messages,
+            Reads: pickSet(data, 'reads').map((r) => ({ UserID: Number(r['UserID']), LastReadMessageID: Number(r['LastReadMessageID']) })),
+        });
+    }
+
+    /**
+     * A read marker moved: my other phones re-read their unread counts; in a direct chat
+     * the other person's ✓ turns ✓✓. In a group nobody else is told.
+     */
+    private tellRead(userID: number, read: Record<string, unknown> | null): void {
+        if (!read) { return; }
+        if (read['Changed'] !== undefined && Number(read['Changed']) !== 1) { return; }
+        const to = read['Kind'] === 'direct' ? idList(read['MemberIDs']) : [userID];
+        this.tell(to, 'message:read', {
+            ConversationID: Number(read['ConversationID']), UserID: userID,
+            LastReadMessageID: Number(read['LastReadMessageID']),
+        });
+    }
+
+    /** "Seen up to here" while the thread is open and messages arrive. Never gated. */
+    @Post('/:ConversationID/read')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ ConversationID, LastReadMessageID }.' })
+    @ApiNotAcceptableResponse({ description: 'Not in that conversation (104202).' })
+    async readMark(
+        @RequestID() requestID: string, @Param() p: TargetConversationDto, @Body() body: ReadMarkDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/:id/read => validationOK' });
+        const userID = this.userOf(res);
+        const ret = await this.messagesService.call(requestID, 'ConversationReadMark', [Number(p.ConversationID), userID, Number(body.MessageID)]);
+        const read = pickRow(ret['data'], 'read');
+        this.tellRead(userID, read);
+        res.json(read ? { ConversationID: read['ConversationID'], LastReadMessageID: read['LastReadMessageID'] } : null);
+    }
+
+    /** 🔕 for me. Never gated. */
+    @Put('/:ConversationID/mute')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ ConversationID, IsMuted }.' })
+    @ApiNotAcceptableResponse({ description: 'Not in that conversation (104202).' })
+    async mute(
+        @RequestID() requestID: string, @Param() p: TargetConversationDto, @Body() body: MuteDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT messages/:id/mute => validationOK' });
+        const userID = this.userOf(res);
+        const ret = await this.messagesService.call(requestID, 'ConversationMuteSet', [Number(p.ConversationID), userID, Number(body.Muted)]);
+        this.tell([userID], 'conversation:changed', { ConversationID: Number(p.ConversationID), What: 'muted' });
+        res.json(pickRow(ret['data'], 'muted'));
+    }
+
+    /** "Delete chat" — from my list only, history with it; never the family chat. Never gated. */
+    @Delete('/:ConversationID')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ ConversationID }.' })
+    @ApiNotAcceptableResponse({ description: 'The family chat (104213), not in that conversation (104202).' })
+    async hide(@RequestID() requestID: string, @Param() p: TargetConversationDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router DELETE messages/:id => validationOK' });
+        const userID = this.userOf(res);
+        const ret = await this.messagesService.call(requestID, 'ConversationHide', [Number(p.ConversationID), userID]);
+        this.tell([userID], 'conversation:changed', { ConversationID: Number(p.ConversationID), What: 'hidden' });
+        res.json(pickRow(ret['data'], 'hidden'));
+    }
+
+    /**
+     * Send.
+     *
+     * THE metered write the plan matrix has been holding a slot for since v0.1.0 —
+     * counted from the rows rather than from a counter column, and counted per SENDER
+     * rather than per household. DB 50: every kind of send (photos, poll, reminder) is
+     * one message of it; votes, group changes and the system lines are not.
+     */
+    @Post('/:ConversationID')
+    @Roles('user')
+    @RequiresModule('messages')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'Send a message.' })
+    @ApiUnauthorizedResponse({ description: 'Forbidden.' })
+    @ApiNotAcceptableResponse({ description: 'Monthly allowance used up (103302), empty body (104203), or not in the conversation (104202).' })
+    async messageSend(
+        @RequestID() requestID: string, @Param() param: TargetConversationDto,
+        @Body() body: SendMessageDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/:id => validationOK' });
+        const userID = this.userOf(res);
+        const ret = await this.messagesService.messageSend(
+            requestID, Number(param.ConversationID), userID, body.Body, Number(body.ReplyToMessageID ?? 0),
+        );
+        const row = pickRow(ret['data'], 'message') as SentRow | null;
+        if (row) { await this.deliver(requestID, userID, row); }
+        res.status(HttpStatus.CREATED).json(row);
+    }
+
+    /**
+     * Send 1 to 10 pictures (multipart field `files`) with an optional `Caption`. Each is
+     * checked from its own bytes, at most 20 MB, stored privately under
+     * messages/<HouseholdID>/<uuid>.<ext>; refused, the stored files are removed again.
+     * One message of the quota however many pictures.
+     */
+    @Post('/:ConversationID/photos')
+    @Roles('user')
+    @RequiresModule('messages')
+    @UseInterceptors(FilesInterceptor('files', MAX_PHOTOS, { limits: { fileSize: MAX_PHOTO_BYTES + 1, files: MAX_PHOTOS } }))
+    @ApiConsumes('multipart/form-data')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The new message (Kind photos).' })
+    @ApiNotAcceptableResponse({ description: 'No picture, too many, not a picture or too big (104214), allowance (103302), not in the chat (104202).' })
+    async photosSend(
+        @RequestID() requestID: string, @Param() p: TargetConversationDto, @Body() body: SendPhotosDto,
+        @UploadedFiles() files: UploadedFileShape[] | undefined, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/:id/photos => validationOK' });
+        const list = files ?? [];
+        if (list.length < 1 || list.length > MAX_PHOTOS) { throw new HttpException('104214', HttpStatus.NOT_ACCEPTABLE); }
+        const typed = list.map((f) => {
+            const type = f?.buffer && f.size <= MAX_PHOTO_BYTES ? sniffFileType(f.buffer) : null;
+            if (!type || !type.mime.startsWith('image/')) { throw new HttpException('104214', HttpStatus.NOT_ACCEPTABLE); }
+            return { f, type };
+        });
+        if (!this.s3.isEnabled()) { throw new HttpException('104106', HttpStatus.NOT_ACCEPTABLE); }
+        const userID = this.userOf(res);
+        const householdID = await this.householdOf(requestID, res);
+        const keys: string[] = [];
+        try {
+            for (const { f, type } of typed) {
+                const key = `messages/${householdID}/${randomUUID()}.${type.ext}`;
+                if (!(await this.s3.putPrivate(key, f.buffer, type.mime, requestID))) {
+                    throw new HttpException('104106', HttpStatus.NOT_ACCEPTABLE);
+                }
+                keys.push(key);
+            }
+            const ret = await this.messagesService.call(requestID, 'MessagePhotosSend', [
+                Number(p.ConversationID), userID, body.Caption ?? '', JSON.stringify(keys), Number(body.ReplyToMessageID ?? 0),
+            ]);
+            const row = pickRow(ret['data'], 'message') as SentRow | null;
+            if (row) { await this.deliver(requestID, userID, row); }
+            res.status(HttpStatus.CREATED).json(row);
+        } catch (err) {
+            // Refused (or a PUT failed half-way): remove what was stored rather than wait for the sweep.
+            for (const key of keys) { await this.s3.deleteByKey(key, requestID); }
+            throw err;
+        }
+    }
+
+    /** A poll: a question, 2 to 10 options, single or multiple choice, an optional closing time. */
+    @Post('/:ConversationID/polls')
+    @Roles('user')
+    @RequiresModule('messages')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The new message (Kind poll).' })
+    @ApiNotAcceptableResponse({ description: '2-10 different options (104219), closing time past (104220), allowance (103302).' })
+    async pollCreate(
+        @RequestID() requestID: string, @Param() p: TargetConversationDto, @Body() body: CreatePollDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/:id/polls => validationOK' });
+        const userID = this.userOf(res);
+        const ret = await this.messagesService.call(requestID, 'MessagePollCreate', [
+            Number(p.ConversationID), userID, body.Question, JSON.stringify(body.Options),
+            Number(body.IsMultiple ?? 0) === 1 ? 1 : 0, utcDateTime(body.CloseAt),
+        ]);
+        const row = pickRow(ret['data'], 'message') as SentRow | null;
+        if (row) { await this.deliver(requestID, userID, row); }
+        res.status(HttpStatus.CREATED).json(row);
+    }
+
+    /**
+     * "Remind…": a text and a time; an alert to everybody in the chat or to the chosen
+     * members at that time (the reminder worker, every five minutes — pick a time on the
+     * five and it goes at that minute).
+     */
+    @Post('/:ConversationID/reminders')
+    @Roles('user')
+    @RequiresModule('messages')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: 'The new message (Kind reminder).' })
+    @ApiNotAcceptableResponse({ description: 'Time not in the next year (104225), somebody not in the chat (104226), allowance (103302).' })
+    async reminderCreate(
+        @RequestID() requestID: string, @Param() p: TargetConversationDto, @Body() body: CreateReminderDto, @Res() res: Response,
+    ): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST messages/:id/reminders => validationOK' });
+        const userID = this.userOf(res);
+        const ret = await this.messagesService.call(requestID, 'MessageReminderCreate', [
+            Number(p.ConversationID), userID, body.Text, utcDateTime(body.RemindAt), jsonIDs(body.RecipientIDs),
+        ]);
+        const row = pickRow(ret['data'], 'message') as SentRow | null;
+        if (row) { await this.deliver(requestID, userID, row); }
+        res.status(HttpStatus.CREATED).json(row);
+    }
+}

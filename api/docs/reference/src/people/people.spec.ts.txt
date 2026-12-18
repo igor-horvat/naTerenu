@@ -1,0 +1,110 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+// The real S3Service pulls in the AWS SDK (ESM-only uuid), which jest cannot load;
+// the controller only needs the class for Nest's DI metadata.
+jest.mock('../../../common/s3/s3.service', () => ({ S3Service: class { } }));
+
+import { PeopleController } from './people.controller';
+import { PeopleService } from './people.service';
+import { personPhotoPath } from './personPhoto';
+import type { DatabaseService } from '../../../common/database/mysql2.db.service';
+import type { S3Service } from '../../../common/s3/s3.service';
+
+/**
+ * People (DB 36): the controller hands PersonSave exactly what it expects, in its
+ * order -- an absent field as NULL (keep it), '' / null BirthDate as '' (clear it) --
+ * and turns stored photo keys into paths.
+ */
+describe('PeopleController', () => {
+    const calls: Array<{ sql: string; params: unknown[] }> = [];
+    const answers: Record<string, unknown[][]> = {};
+    const procedureExecute = jest.fn((_r: string, sql: string, params: unknown[]) => {
+        calls.push({ sql, params });
+        const proc = sql.replace(/^CALL (\w+).*$/, '$1');
+        return Promise.resolve({ data: answers[proc] ?? [] });
+    });
+    const db = { procedureExecute } as unknown as DatabaseService;
+    const s3 = { deleteByKey: jest.fn(() => Promise.resolve()) } as unknown as S3Service;
+    const ctrl = new PeopleController(new PeopleService(db), s3);
+
+    interface FakeRes { locals: { decoded: { userID: number }; activeHouseholdID?: number }; code: number; body: unknown; status: (c: number) => FakeRes; json: (b: unknown) => FakeRes }
+    const res = (userID: number): FakeRes => {
+        const r: FakeRes = {
+            locals: { decoded: { userID }, activeHouseholdID: 2 }, code: 200, body: undefined,
+            status: (c) => { r.code = c; return r; },
+            json: (b) => { r.body = b; return r; },
+        };
+        return r;
+    };
+
+    beforeEach(() => { calls.length = 0; procedureExecute.mockClear(); });
+
+    it('lists people, relations and uses by set name, with photo paths instead of keys', async () => {
+        answers.PeopleGet = [
+            [
+                { _set: 'people', PersonID: 7, Name: 'Grandma', PhotoUrl: 'people/2/abcdef12-x.jpg' },
+                { _set: 'people', PersonID: 8, Name: 'Mia', PhotoUrl: 'birthdays/2/12345678-y.png' },
+                { _set: 'people', PersonID: 9, Name: 'Leo', PhotoUrl: null },
+            ],
+            [{ _set: 'relations', RelationID: 1, PersonID: 7, RelatedPersonID: 8, Kind: 'parent' }],
+            [{ _set: 'uses', PersonID: 8, Kind: 'classmate', RefID: 3, Label: '3.b', IsArchived: 0 }],
+        ];
+        const r = res(3);
+        await ctrl.peopleGet('t', r as never);
+        expect(calls[0].params).toEqual([2, 3]);
+        expect(r.body).toEqual({
+            people: [
+                { PersonID: 7, Name: 'Grandma', PhotoUrl: '/api/v1/people/7/photo?v=abcdef12' },
+                { PersonID: 8, Name: 'Mia', PhotoUrl: '/api/v1/people/8/photo?v=12345678' },
+                { PersonID: 9, Name: 'Leo', PhotoUrl: null },
+            ],
+            relations: [{ RelationID: 1, PersonID: 7, RelatedPersonID: 8, Kind: 'parent' }],
+            uses: [{ PersonID: 8, Kind: 'classmate', RefID: 3, Label: '3.b', IsArchived: 0 }],
+        });
+    });
+
+    it('create: trimmed, absent fields as NULL, in PersonSave\'s order', async () => {
+        answers.PersonSave = [[{ _set: 'person', PersonID: 22, BirthdayID: 19 }]];
+        const r = res(1);
+        await ctrl.personCreate('t', { Name: ' Teta Maja ', Circle: 'friends', BirthDate: '1970-05-06', Phone: ' +385 3 ' }, r as never);
+        expect(calls[0].sql).toBe('CALL PersonSave(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        expect(calls[0].params).toEqual([0, 2, 1, 'Teta Maja', 'friends', null, '1970-05-06', null, '+385 3', null, null, null, null]);
+        expect(r.code).toBe(201);
+        expect(r.body).toEqual({ PersonID: 22, BirthdayID: 19 });
+    });
+
+    it('update: a null or empty BirthDate clears the birthday; absent keeps it', async () => {
+        answers.PersonSave = [[{ _set: 'person', PersonID: 22, BirthdayID: null }]];
+        await ctrl.personUpdate('t', { PersonID: 22 }, { BirthDate: null }, res(1) as never);
+        expect(calls[0].params).toEqual([22, 2, 1, null, null, null, '', null, null, null, null, null, null]);
+        await ctrl.personUpdate('t', { PersonID: 22 }, { BirthDate: '' }, res(1) as never);
+        expect(calls[1].params[6]).toBe('');
+        await ctrl.personUpdate('t', { PersonID: 22 }, { Notes: ' peanuts ', Remind: 0, ReminderDaysBefore: 3 }, res(1) as never);
+        expect(calls[2].params).toEqual([22, 2, 1, null, null, null, null, null, null, null, 'peanuts', 0, 3]);
+    });
+
+    it('relations: person in the path, the other in the body', async () => {
+        answers.PersonRelationAdd = [[{ _set: 'relation', RelationID: 4, PersonID: 16, RelatedPersonID: 15, Kind: 'parent' }]];
+        const r = res(1);
+        await ctrl.relationAdd('t', { PersonID: 16 }, { RelatedPersonID: 15, Kind: 'parent' }, r as never);
+        expect(calls[0].params).toEqual([16, 15, 'parent', 1]);
+        expect(r.body).toEqual({ RelationID: 4, PersonID: 16, RelatedPersonID: 15, Kind: 'parent' });
+        await ctrl.relationRemove('t', { RelationID: 4 }, res(1) as never);
+        expect(calls[1].params).toEqual([4, 1]);
+    });
+
+    it('removing the photo deletes the file it replaced', async () => {
+        answers.PersonPhotoSet = [[{ PersonID: 7, HasPhoto: 0, OldS3Key: 'people/2/old.jpg' }]];
+        const r = res(1);
+        await ctrl.photoDelete('t', { PersonID: 7 }, r as never);
+        expect(calls[0].params).toEqual([7, 1, null]);
+        expect(s3.deleteByKey).toHaveBeenCalledWith('people/2/old.jpg', 't');
+        expect(r.body).toEqual({ PersonID: 7, PhotoUrl: null });
+    });
+
+    it('a photo key is only ours under people/ or birthdays/; a legacy URL passes through', () => {
+        expect(personPhotoPath(5, 'recipes/1/abc.jpg')).toBeNull();
+        expect(personPhotoPath(5, 'https://example.com/a.jpg')).toBe('https://example.com/a.jpg');
+        expect(personPhotoPath(5, '')).toBeNull();
+    });
+});

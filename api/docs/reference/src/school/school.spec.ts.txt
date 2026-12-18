@@ -1,0 +1,167 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+import { SchoolController } from './school.controller';
+import { SchoolService } from './school.service';
+import type { DatabaseService } from '../../../common/database/mysql2.db.service';
+
+/**
+ * School: the controller hands the procs exactly what they expect, in their order,
+ * trimmed, and reads the named sets.
+ */
+describe('SchoolController', () => {
+    const calls: Array<{ sql: string; params: unknown[] }> = [];
+    const answers: Record<string, unknown[][]> = {};
+    const procedureExecute = jest.fn((_r: string, sql: string, params: unknown[]) => {
+        calls.push({ sql, params });
+        const proc = sql.replace(/^CALL (\w+).*$/, '$1');
+        return Promise.resolve({ data: answers[proc] ?? [] });
+    });
+    const db = { procedureExecute } as unknown as DatabaseService;
+    const ctrl = new SchoolController(new SchoolService(db));
+
+    interface FakeRes { locals: { decoded: { userID: number }; activeHouseholdID?: number }; code: number; body: unknown; status: (c: number) => FakeRes; json: (b: unknown) => FakeRes }
+    const res = (userID: number): FakeRes => {
+        const r: FakeRes = {
+            locals: { decoded: { userID }, activeHouseholdID: 2 }, code: 200, body: undefined,
+            status: (c) => { r.code = c; return r; },
+            json: (b) => { r.body = b; return r; },
+        };
+        return r;
+    };
+
+    beforeEach(() => { calls.length = 0; procedureExecute.mockClear(); });
+
+    it('lists classes, contacts and classmates by set name', async () => {
+        answers.SchoolGet = [
+            [{ _set: 'classes', ClassID: 1, GroupID: 1, ClassName: '3.b', IsLatest: 1 }],
+            [{ _set: 'groups', GroupID: 1, LatestClassID: 1, YearCount: 1, IsArchived: 0 }],
+            [{ _set: 'contacts', ContactID: 4, ClassID: 1 }],
+            [{ _set: 'classmates', ClassmateID: 9, ClassID: 1 }],
+            [{ _set: 'parents', ParentID: 2, ClassmateID: 9, PersonID: null, Name: 'Ivana' }],
+        ];
+        const r = res(3);
+        await ctrl.schoolGet('t', r as never);
+        expect(calls[0].params).toEqual([2, 3]);
+        expect(r.body).toEqual({
+            classes: [{ ClassID: 1, GroupID: 1, ClassName: '3.b', IsLatest: 1 }],
+            groups: [{ GroupID: 1, LatestClassID: 1, YearCount: 1, IsArchived: 0 }],
+            contacts: [{ ContactID: 4, ClassID: 1 }],
+            classmates: [{ ClassmateID: 9, ClassID: 1 }],
+            parents: [{ ParentID: 2, ClassmateID: 9, PersonID: null, Name: 'Ivana' }],
+        });
+    });
+
+    it('a member\'s class drops ForName; a child without an account keeps it', async () => {
+        answers.SchoolClassSave = [[{ _set: 'class', ClassID: 5, ClassName: '3.b' }]];
+        const r = res(1);
+        await ctrl.classCreate('t', { ClassName: ' 3.b ', ForUserID: 3, ForName: 'ignored', SchoolYear: '2026/27' }, r as never);
+        expect(calls[0].params).toEqual([0, 2, 1, 3, '', '3.b', '', '2026/27', '', null]);
+        expect(r.code).toBe(201);
+        expect(r.body).toEqual({ ClassID: 5, ClassName: '3.b' });
+
+        await ctrl.classCreate('t', { ClassName: 'Ladybirds', ForName: ' Mia ', SchoolName: ' Kindergarten Sunce ' }, res(1) as never);
+        expect(calls[1].params).toEqual([0, 2, 1, null, 'Mia', 'Ladybirds', 'Kindergarten Sunce', '', '', null]);
+
+        // DB 36: picked from People.
+        await ctrl.classCreate('t', { ClassName: '1.a', ForPersonID: 14 }, res(1) as never);
+        expect(calls[2].params).toEqual([0, 2, 1, null, '', '1.a', '', '', '', 14]);
+    });
+
+    it('a contact is created in the class from the path, and updated by its own id', async () => {
+        answers.SchoolContactSave = [[{ _set: 'contact', ContactID: 7, ClassID: 5 }]];
+        const r = res(1);
+        await ctrl.contactCreate('t', { ClassID: 5 }, {
+            Role: 'class_teacher', Name: ' Ana Kovač ', Phone: ' +385 91 234 5678 ', IsEmergency: 1,
+        }, r as never);
+        expect(calls[0].params).toEqual([0, 5, 1, 'class_teacher', 'Ana Kovač', '', '+385 91 234 5678', '', 1, null]);
+        expect(r.body).toEqual({ ContactID: 7, ClassID: 5 });
+
+        await ctrl.contactUpdate('t', { ContactID: 7 }, { Role: 'office', Label: 'Office', Email: 'ured@skola.hr' }, res(1) as never);
+        expect(calls[1].params).toEqual([7, 0, 1, 'office', '', 'Office', '', 'ured@skola.hr', 0, null]);
+
+        await ctrl.contactCreate('t', { ClassID: 5 }, { Role: 'teacher', PersonID: 21 }, res(1) as never);
+        expect(calls[2].params).toEqual([0, 5, 1, 'teacher', '', '', '', '', 0, 21]);
+    });
+
+    it('the two old parent slots become the parents list; an empty slot is no parent', async () => {
+        answers.SchoolClassmateSave = [[{ _set: 'classmate', ClassmateID: 11, ClassID: 5 }]];
+        await ctrl.classmateCreate('t', { ClassID: 5 }, {
+            ChildName: ' Luka ', Parent1Name: 'Ivana', Parent1Phone: '091 111 222', Parent2Name: ' Petar ', Notes: ' nut allergy ',
+        }, res(3) as never);
+        expect(calls[0].sql).toBe('CALL SchoolClassmateSave(?, ?, ?, ?, ?, ?, ?)');
+        expect(calls[0].params).toEqual([0, 5, 3, null, 'Luka', 'nut allergy',
+            JSON.stringify([{ Name: 'Ivana', Phone: '091 111 222' }, { Name: 'Petar', Phone: '' }])]);
+
+        await ctrl.classmateCreate('t', { ClassID: 5 }, { ChildName: 'Noa', Parent2Name: '  ' }, res(3) as never);
+        expect(calls[1].params[6]).toBe('[]');
+    });
+
+    it('DB 36: Parents wins; picked people go by id; an update without parents leaves them alone', async () => {
+        answers.SchoolClassmateSave = [[{ _set: 'classmate', ClassmateID: 11, ClassID: 5 }]];
+        await ctrl.classmateCreate('t', { ClassID: 5 }, {
+            PersonID: 15, Parents: [{ PersonID: 16 }, { Name: ' Marko ', Phone: ' 091 ' }], Parent1Name: 'ignored',
+        }, res(3) as never);
+        expect(calls[0].params).toEqual([0, 5, 3, 15, '', '', JSON.stringify([{ PersonID: 16 }, { Name: 'Marko', Phone: '091' }])]);
+
+        await ctrl.classmateUpdate('t', { ClassmateID: 11 }, { ChildName: 'Mia', Notes: 'peanuts' }, res(3) as never);
+        expect(calls[1].params).toEqual([11, 0, 3, null, 'Mia', 'peanuts', null]);
+    });
+
+    it('DB 39: PersonID 0 is a name-only classmate, absent keeps the link as it is', async () => {
+        answers.SchoolClassmateSave = [[{ _set: 'classmate', ClassmateID: 11, ClassID: 5 }]];
+        await ctrl.classmateUpdate('t', { ClassmateID: 11 }, {
+            PersonID: 0, ChildName: ' Pero ', Parents: [{ Name: ' Mama ', Phone: '091' }, { PersonID: 16, Phone: ' ' }],
+        }, res(3) as never);
+        expect(calls[0].params).toEqual([11, 0, 3, 0, 'Pero', '', JSON.stringify([{ Name: 'Mama', Phone: '091' }, { PersonID: 16, Phone: '' }])]);
+
+        await ctrl.classmateUpdate('t', { ClassmateID: 11 }, { ChildName: 'Pero' }, res(3) as never);
+        expect(calls[1].params[3]).toBeNull();
+    });
+
+    it('DB 39: link and unlink a classmate or a parent; unlink sends person 0', async () => {
+        answers.SchoolClassmateLink = [[{ _set: 'classmate', ClassmateID: 11, PersonID: 30 }]];
+        answers.SchoolParentLink = [[{ _set: 'parent', ParentID: 4, PersonID: null }]];
+        const r = res(3);
+        await ctrl.classmateLink('t', { ClassmateID: 11 }, { PersonID: 30 }, r as never);
+        expect(r.body).toEqual({ ClassmateID: 11, PersonID: 30 });
+        await ctrl.classmateUnlink('t', { ClassmateID: 11 }, res(3) as never);
+        const p = res(3);
+        await ctrl.parentLink('t', { ParentID: 4 }, { PersonID: 31 }, res(3) as never);
+        await ctrl.parentUnlink('t', { ParentID: 4 }, p as never);
+        expect(p.body).toEqual({ ParentID: 4, PersonID: null });
+        expect(calls.map((c) => [c.sql, c.params])).toEqual([
+            ['CALL SchoolClassmateLink(?, ?, ?)', [11, 3, 30]],
+            ['CALL SchoolClassmateLink(?, ?, ?)', [11, 3, 0]],
+            ['CALL SchoolParentLink(?, ?, ?)', [4, 3, 31]],
+            ['CALL SchoolParentLink(?, ?, ?)', [4, 3, 0]],
+        ]);
+    });
+
+    it('deletes and archives pass the caller, never a household', async () => {
+        await ctrl.classArchive('t', { ClassID: 5 }, { Archive: 1 }, res(3) as never);
+        await ctrl.classDelete('t', { ClassID: 5 }, {}, res(3) as never);
+        await ctrl.classDelete('t', { ClassID: 5 }, { WholeGroup: 1 }, res(3) as never);
+        await ctrl.contactDelete('t', { ContactID: 7 }, res(3) as never);
+        await ctrl.classmateDelete('t', { ClassmateID: 11 }, res(3) as never);
+        expect(calls.map((c) => [c.sql.replace(/\(.*$/, ''), c.params])).toEqual([
+            ['CALL SchoolClassArchive', [5, 3, 1]],
+            ['CALL SchoolClassDelete', [5, 3, 0]],
+            ['CALL SchoolClassDelete', [5, 3, 1]],
+            ['CALL SchoolContactDelete', [7, 3]],
+            ['CALL SchoolClassmateDelete', [11, 3]],
+        ]);
+    });
+
+    it('a new school year sends the latest year, the caller and the trimmed name and year', async () => {
+        answers.SchoolClassNewYear = [[{ _set: 'class', ClassID: 8, GroupID: 5, ClassName: '3.b' }]];
+        const r = res(3);
+        await ctrl.classNewYear('t', { ClassID: 5 }, { ClassName: ' 3.b ', SchoolYear: ' 2027/28 ' }, r as never);
+        await ctrl.classNewYear('t', { ClassID: 5 }, { ClassName: 'Ladybirds' }, res(3) as never);
+        expect(calls.map((c) => [c.sql, c.params])).toEqual([
+            ['CALL SchoolClassNewYear(?, ?, ?, ?)', [5, 3, '3.b', '2027/28']],
+            ['CALL SchoolClassNewYear(?, ?, ?, ?)', [5, 3, 'Ladybirds', '']],
+        ]);
+        expect(r.code).toBe(201);
+        expect(r.body).toEqual({ ClassID: 8, GroupID: 5, ClassName: '3.b' });
+    });
+});

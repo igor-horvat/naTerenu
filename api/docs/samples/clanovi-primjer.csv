@@ -1,0 +1,25 @@
+R.br.;Prezime i ime;OIB;Datum roðenja;Spol;Adresa;Selekcija;Datum upisa;Ime roditelja;E-mail roditelja;Mobitel;Napomena
+1;Aniæ Marko;31416005692;12.5.2017.;M;Ulica breza 4, 10000 Zagreb;U9;1.9.2024.;Ivana Aniæ;ivana.anic@example.com;091 555 0101;
+2;Bariæ Lea;31416084889;03.11.2017;Ž;Lipa 12, 10000 Zagreb;U9;01.09.2024;Petar Bariæ;petar.baric@example.com;098/555-0102;
+3;Cvitan Noa;;20.2.2018.;M;;U9;1.9.2025.;;;;donijeti pristupnicu
+4;Dujmoviæ Tin;31416243265;42920;m;Jablanova 3, 10090 Zagreb;U9;2.9.2024.;Maja Dujmoviæ;maja.dujmovic@example.com;915550104;
+5;Erceg Petra;;2017;Ž;;U9;;Sanja Erceg;;095 555 0105;
+6;Filipoviæ Jan;31416401642;8.1.2016.;M;Hrastova 21, 10000 Zagreb;U11;4.9.2023.;Luka Filipoviæ;luka.filipovic@example.com;+385 91 555 0106;
+7;Grgiæ Mia;31416480833;2016-04-15;ž;Javorova 8, 10000 Zagreb;U11;2023-09-04;Ana Grgiæ;ana.grgic@example.com;091 555 0107;
+8;Horvatinèiæ Roko;;21.6.2016.;M;Topolska 5, 10410 Velika Gorica;U11;;Tea Horvatinèiæ;tea.horvatincic@example.com;;
+9;Iliæ Sara;31416639214;30.9.2015;Ž;Vrbik 14, 10000 Zagreb;U11;5.9.2022.;Marin Iliæ;marin.ilic@example.com;099 555 0109;
+10;Juriæ Karlo;2718281823;5.5.2015.;M;Brezovièka 2, 10020 Zagreb;U11;5.9.2022.;Nina Juriæ;nina.juric@example.com;091 555 0110;alergija na pelud
+11;Kralj Dora;;11.11.2015.;Ž;;U11;;Ivo Kralj;ivo.kralj@example.com;;
+12;Lonèar Vito;31416876781;14.2.2014.;M;Kestenova 9, 10000 Zagreb;U13;6.9.2021.;Iva Lonèar;iva.loncar@example.com;098 555 0112;
+13;Matiæ Ena;31416955977;9.10.2014.;Ž;Borova 31, 10000 Zagreb;U13;6.9.2021.;Dario Matiæ;dario.matic@example.com;091 555 0113;
+14;Novak Leon;;1.12.2013.;M;;U13;6.9.2021.;Vesna Novak;vesna.novak(at)example.com;095 555 0114;
+15;Oreškoviæ Tena;31417114354;17.3.2014.;Ž;Jasenova 6, 10000 Zagreb;U13;7.9.2020.;Goran Oreškoviæ;goran.oreskovic@example.com;091 555 0115;
+16;Paviæ Fran;31417193543;22.8.2013.;M;Bukova 17, 10000 Zagreb;U13;7.9.2020.;Lidija Paviæ;lidija.pavic@example.com;098 555 0116;
+17;BARIÆ LEA;31416084889;3.11.2017.;Ž;;U9;;;;;upisana dvaput
+18;Kralj Dora;;11.11.2015.;Ž;;U11;;;;;
+19;Rakiæ Ivan;12345678901;2.2.2016.;M;;U11;;Mirela Rakiæ;;;"=SUM(1;2)"
+20;Šimiæ Lana;;31.2.2015.;Ž;;U11;;;;;
+21;Tomiæ Borna;31417589495;6.6.2012.;M;Grabova 1, 10000 Zagreb;U15;2.9.2019.;Zoran Tomiæ;zoran.tomic@example.com;091 555 0121;
+22;Vidoviæ Zdravko;31417668685;4.4.1975.;M;Orahova 40, 10000 Zagreb;;15.3.2010.;;zdravko.vidovic@example.com;098 555 0122;podupire klub od osnutka
+23;Žagar Lucija;31417747872;19.7.2016.;Ž;Šljivik 3, 10000 Zagreb;U11;4.9.2023.;Ðurða Žagar;durda.zagar@example.com;091 555 0123;
+24;Zoriæ Matej;;28.1.2018.;M;;U9;1.9.2025.;Kristina Zoriæ;kristina.zoric@example.com;;

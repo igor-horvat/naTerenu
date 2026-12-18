@@ -1,0 +1,17 @@
+export class HouseholdInviteEntity {
+    InviteID!: number;
+    HouseholdID?: number;
+    Email!: string;
+    Role!: number;
+    Status?: string;
+    ExpiresAt!: string;
+    DateLC?: string;
+    HouseholdName?: string;
+    InvitedByName?: string;
+    /**
+     * Present only on the create response, so the owner can copy the link if the
+     * e-mail never arrives. Deliberately absent from the public token lookup — that
+     * caller already holds the token.
+     */
+    Token?: string;
+}
