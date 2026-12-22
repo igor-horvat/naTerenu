@@ -38,6 +38,18 @@ import BackgroundMineScreen from './screens/BackgroundMineScreen';
 import KlubSignupsScreen from './screens/KlubSignupsScreen';
 import ScheduleScreen from './screens/ScheduleScreen';
 import EventScreen from './screens/EventScreen';
+import BookCourtScreen from './screens/BookCourtScreen';
+import BookingScreen from './screens/BookingScreen';
+import KlubCourtsScreen from './screens/KlubCourtsScreen';
+import KlubLadderScreen from './screens/KlubLadderScreen';
+import KlubLessonsScreen from './screens/KlubLessonsScreen';
+import LadderScreen from './screens/LadderScreen';
+import TournamentsScreen from './screens/TournamentsScreen';
+import TournamentMatchScreen from './screens/TournamentMatchScreen';
+import KlubTournamentsScreen from './screens/KlubTournamentsScreen';
+import ChallengeScreen from './screens/ChallengeScreen';
+import LessonScreen from './screens/LessonScreen';
+import LessonsScreen from './screens/LessonsScreen';
 import KlubTodayScreen from './screens/KlubTodayScreen';
 import KlubEventFormScreen from './screens/KlubEventFormScreen';
 import { GetAppBar } from './components/GetAppBar';
@@ -73,6 +85,7 @@ import { useFooterTabs, footerTabsNow } from './hooks/useFooterTabs';
 import { useSettingsService } from './services/settingsService';
 import { useUserSettingsStore } from './stores/useUserSettingsStore';
 import { useClubsStore, activeClubOf } from './stores/useClubsStore';
+import { screenBlocked } from './utils/featureGate';
 import { klubEntry } from './utils/clubMode';
 import { alertTarget, type AlertTarget } from './utils/alertTarget';
 import { useAppModeStore, type AppMode } from './stores/useAppModeStore';
@@ -233,6 +246,15 @@ function AppContent() {
     // below drops the sign-in screen once signed in, which reveals it -- on the web its address
     // too. One change of the stack, so one step in the browser's history. With no screen: the
     // sign-in screen over what is there (the sign-up form's "Pošalji").
+    // Task 69 (PLAN §4.17): a club feature's screen (a typed address, an old link) is taken off once my clubs are read and the
+    // feature is off for the active club ("Klub") or for every club of mine ("Moje"): utils/featureGate.ts. No screen has one yet.
+    const clubFeatures = useClubsStore((s) => s.features);
+    const clubsLoaded = useClubsStore((s) => s.loadedAt > 0);
+    const activeClubIDForGate = useClubsStore((s) => s.activeClubID);
+    useEffect(() => {
+        if (screenBlocked(currentScreen, { mode, activeClubID: activeClubIDForGate, features: clubFeatures }, clubsLoaded)) popScreen();
+    }, [currentScreen, mode, activeClubIDForGate, clubFeatures, clubsLoaded, popScreen]);
+
     const requireAccount = useCallback((then?: NavScreen) => {
         if (signedInRef.current || (then && isPublicScreen(then))) {
             if (then) pushScreen(then);
@@ -816,6 +838,9 @@ function AppContent() {
         onOpenDebtors: () => requireAccount({ screen: 'klubDebtors' }),
         onOpenObligations: () => requireAccount({ screen: 'klubObligations' }),
         onOpenTreasury: () => requireAccount({ screen: 'klubTreasury' }),
+        onOpenBooking: (bookingID) => requireAccount({ screen: 'booking', bookingID }),
+        onOpenTournamentMatch: (matchID) => requireAccount({ screen: 'tournamentMatch', matchID }),
+        onOpenLesson: (lessonID) => requireAccount({ screen: 'lesson', lessonID }),
     };
 
     // One case per NavScreen member and no default (task 45, weAndMe's 49): with the return type said, a member added to the
@@ -992,6 +1017,123 @@ function AppContent() {
                         onOpenEvent={(eventID, date) => pushScreen({ screen: 'event', eventID, date })}
                         onOpenAttendance={(eventID, date) => pushScreen({ screen: 'attendance', eventID, date })}
                         onOpenEventForm={() => pushScreen({ screen: 'klubEventForm' })}
+                    />
+                );
+            // Task 70: Rezerviraj teren (☰, or "Klub" › Tereni with a club / day / court / time), one booking, "Klub" ☰ › Tereni.
+            case 'bookCourt':
+                return (
+                    <BookCourtScreen
+                        clubID={s.clubID}
+                        day={s.day}
+                        placeID={s.placeID}
+                        start={s.start}
+                        challengeID={s.challengeID}
+                        onClose={popScreen}
+                        onOpenBooking={(bookingID) => pushScreen({ screen: 'booking', bookingID })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            case 'booking':
+                return <BookingScreen bookingID={s.bookingID} onClose={popScreen} onOpenWhatIs={screenProps.onOpenWhatIs} onOpenHelp={onOpenHelp} />;
+            case 'klubCourts':
+                return (
+                    <KlubCourtsScreen
+                        onClose={popScreen}
+                        onOpenBooking={(bookingID) => pushScreen({ screen: 'booking', bookingID })}
+                        onOpenBookCourt={(p) => pushScreen({ screen: 'bookCourt', ...p })}
+                        onOpenEvent={(eventID, date) => pushScreen({ screen: 'event', eventID, date })}
+                        onOpenClubs={() => pushScreen({ screen: 'clubs' })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            // Task 72: "Moje" ☰ › Privatni sati (my lessons, packs, Rezerviraj sat), one lesson, "Klub" ☰ › Privatni sati (the coach's own).
+            case 'lessons':
+                return (
+                    <LessonsScreen
+                        onClose={popScreen}
+                        onOpenLesson={(lessonID) => pushScreen({ screen: 'lesson', lessonID })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            case 'lesson':
+                return <LessonScreen lessonID={s.lessonID} onClose={popScreen} onOpenConversation={openConversation} onOpenWhatIs={screenProps.onOpenWhatIs} onOpenHelp={onOpenHelp} />;
+            case 'klubLessons':
+                return (
+                    <KlubLessonsScreen
+                        onClose={popScreen}
+                        onOpenLesson={(lessonID) => pushScreen({ screen: 'lesson', lessonID })}
+                        onOpenClubs={() => pushScreen({ screen: 'clubs' })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            // Task 73: "Moje" ☰ › Rang-lista (or one ladder), one challenge (no chat: its fields), "Klub" ☰ › Rang-liste.
+            case 'ladder':
+                return (
+                    <LadderScreen
+                        ladderID={s.ladderID}
+                        onClose={popScreen}
+                        onOpenChallenge={(challengeID) => pushScreen({ screen: 'challenge', challengeID })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            case 'challenge':
+                return (
+                    <ChallengeScreen
+                        challengeID={s.challengeID}
+                        onClose={popScreen}
+                        onOpenLadder={(ladderID) => pushScreen({ screen: 'ladder', ladderID })}
+                        onOpenBookCourt={(p) => pushScreen({ screen: 'bookCourt', clubID: p.clubID, challengeID: p.challengeID })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            case 'klubLadder':
+                return (
+                    <KlubLadderScreen
+                        onClose={popScreen}
+                        onOpenLadder={(ladderID) => pushScreen({ screen: 'ladder', ladderID })}
+                        onOpenChallenge={(challengeID) => pushScreen({ screen: 'challenge', challengeID })}
+                        onOpenClubs={() => pushScreen({ screen: 'clubs' })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            // Task 74: "Moje" ☰ › Turniri (or one tournament / event: entering, the draw round by round), one match (the result), "Klub" ☰ › Turniri.
+            case 'tournaments':
+                return (
+                    <TournamentsScreen
+                        tournamentID={s.tournamentID}
+                        eventID={s.eventID}
+                        onClose={popScreen}
+                        onOpenMatch={(matchID) => pushScreen({ screen: 'tournamentMatch', matchID })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            case 'tournamentMatch':
+                return (
+                    <TournamentMatchScreen
+                        matchID={s.matchID}
+                        onClose={popScreen}
+                        onOpenEvent={(eventID) => pushScreen({ screen: 'tournaments', eventID })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            case 'klubTournaments':
+                return (
+                    <KlubTournamentsScreen
+                        onClose={popScreen}
+                        onOpenMatch={(matchID) => pushScreen({ screen: 'tournamentMatch', matchID })}
+                        onOpenTournament={(tournamentID) => pushScreen({ screen: 'tournaments', tournamentID })}
+                        onOpenClubs={() => pushScreen({ screen: 'clubs' })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
                     />
                 );
             // Task 53: one question per screen (utils/eventFormSteps.ts), Što je ovo? on its summary.

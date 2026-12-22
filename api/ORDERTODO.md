@@ -89,7 +89,7 @@ field-encryption key: where it is kept*). **Never load the demo data on a server
 refuse too). Check: `curl -s http://127.0.0.1:5191/api/v1/check/health` (prod 5192) --
 `{"ok":true,"db":"ok","jobs":"ok","daily":"ok"}`; `…/api/v1/check` names the last daily step
 (`lastDailyStep` is `null` until the first one has run, 03:00); `curl -s http://127.0.0.1:5191/api/v1/health` -- no
-token, `{"ok":true,"config":"dev","version":"<APPVERSION.txt>","db":true,"schema":20,"time":"…Z"}` (task 30): the version
+token, `{"ok":true,"config":"dev","version":"<APPVERSION.txt>","db":true,"schema":21,"time":"…Z"}` (task 30): the version
 that was just shipped and the schema it runs on. `"db":false` there means the database or a procedure is missing
 (`bin/saveProceduresInDB.sh`).
 
@@ -130,15 +130,26 @@ bash bin/saveProceduresInDB.sh && bash bin/importInDBFromFile.sh -f mysql/transf
 bash bin/importInDBFromFile.sh -f mysql/transform/ver17_to_ver18.sql   # -> 18, polls and the register of decisions (24)
 bash bin/importInDBFromFile.sh -f mysql/transform/ver18_to_ver19.sql   # -> 19, Home, the child's page, the obligations list (25)
 bash bin/importInDBFromFile.sh -f mysql/transform/ver19_to_ver20.sql   # -> 20, data rights and the club's exit (26)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver20_to_ver21.sql   # -> 21, the sports list and what each sport switches on (69)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver21_to_ver22.sql   # -> 22, courts and the booking calendar (70)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver22_to_ver23.sql   # -> 23, court prices on the member's account (71)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver23_to_ver24.sql   # -> 24, private lessons with a coach (72)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver24_to_ver25.sql   # -> 25, the ladder and challenges (73)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver25_to_ver26.sql   # -> 26, club tournaments (74)
 bash bin/saveProceduresInDB.sh                 # always
 bash bin/runWorkingToRunning.sh
 curl -s http://127.0.0.1:5191/api/v1/check/health   # prod: 5192 -- {"ok":true,"db":"ok","jobs":"ok","daily":"ok"}
 curl -s http://127.0.0.1:5191/api/v1/health         # prod: 5192 -- "version" = the archive's, "db":true, "schema" = currentDBversion.txt
 ```
 
-Each line only when the database is below its target (a database at 18 runs the last two; one below 17 runs 17's transform twice, as written: api/CLAUDE.md, Layout). The
-first release builds version 20 directly (above), so today no home needs any of them; the laptop's
-`naTerenu_code` went up the same ladder, task by task. A later release that changes the schema adds
+Each line only when the database is below its target (a database at 20 runs the last six; one below 17 runs 17's transform twice, as written: api/CLAUDE.md, Layout). The
+first release built version 20 directly (above); **the dev home (released 2026-12-18 at 20) needs only the last six, 21 (task
+69), 22 (task 70), 23 (task 71), 24 (task 72), 25 (task 73) and 26 (task 74)**, before the procedures and with the API stopped (`Sections.SportID` becomes NOT NULL: an old API's section
+insert would fail; 22 only adds: a place's kind `court`, its columns with defaults, the courts' and bookings' tables; 23 only adds too:
+the price rules and billing settings, the bookings' price columns, the charges' income type `court` and its treasury type; 24 and 25 only add:
+the lessons' tables and their view, then the ladder's six tables and seven alert types; 26 only adds too: the tournaments' six
+tables, `CourtBlocks.TournamentMatchID`, `MatchResults.Context` 'tournament' and six alert types). It maps each section's typed sport to the sports list (by `foldText`; anything else becomes Ostalo with its text): look
+at Postavke kluba › Sportovi of each club after it. The laptop's `naTerenu_code` went up the same ladder, task by task. A later release that changes the schema adds
 its `ver<N>_to_ver<N+1>.sql` here, with its line, before the procedures.
 
 ## Two environments, one server

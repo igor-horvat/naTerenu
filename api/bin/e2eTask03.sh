@@ -72,7 +72,7 @@ ready(){ $Q -e "UPDATE Clubs SET FoundedYear = IFNULL(FoundedYear, 2000), Addres
           ContactEmail = IF(ContactEmail = '', 'klub@example.com', ContactEmail),
           SafeguardingUserID = IFNULL(SafeguardingUserID, (SELECT UserID FROM ClubRoles WHERE ClubID = $1 AND Active = 1 ORDER BY ClubRoleID LIMIT 1)) WHERE ClubID = $1;
        INSERT INTO ClubBankAccounts (ClubID, Iban, BankName) SELECT $1, 'HR0000000000000000000', 'e2e-ready' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ClubBankAccounts WHERE ClubID = $1 AND Active = 1);
-       INSERT INTO Sections (ClubID, Sport) SELECT $1, 'e2e-ready' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM Sections WHERE ClubID = $1 AND Active = 1);
+       INSERT INTO Sections (ClubID, SportID, Sport) SELECT $1, (SELECT SportID FROM Sports WHERE Code = 'ostalo'), 'e2e-ready' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM Sections WHERE ClubID = $1 AND Active = 1);
        INSERT INTO ClubContracts (ClubID, Kind, Status, SignedOn, Notes, FileS3Key) SELECT $1, 'dpa', 'signed', CURDATE(), 'e2e-ready', 'contracts/0/e2e-ready.pdf' FROM DUAL
           WHERE NOT EXISTS (SELECT 1 FROM ClubContracts WHERE ClubID = $1 AND Kind = 'dpa' AND Status = 'signed' AND FileS3Key IS NOT NULL);
        INSERT INTO Seasons (ClubID, Name, StartDate, EndDate, IsCurrent) SELECT $1, 'e2e-ready', '2026-08-01', '2027-07-31', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM Seasons WHERE ClubID = $1 AND IsCurrent = 1);
@@ -145,7 +145,7 @@ req GET "/clubs/$C" "$PRES"; expect "the president reads the account back" 200 "
 
 echo "== 4. roles: who may give which"
 $Q -e "INSERT INTO Seasons (ClubID, Name, StartDate, EndDate, IsCurrent) VALUES ($C, '2026/27', '2026-08-01', '2027-07-31', 1);
-       INSERT INTO Sections (ClubID, Sport) VALUES ($C, 'Nogomet');
+       INSERT INTO Sections (ClubID, SportID, Sport) VALUES ($C, (SELECT SportID FROM Sports WHERE Code = 'nogomet'), 'Nogomet');
        INSERT INTO ClubGroups (ClubID, SeasonID, SectionID, Name) SELECT $C, (SELECT SeasonID FROM Seasons WHERE ClubID=$C), (SELECT SectionID FROM Sections WHERE ClubID=$C), n FROM (SELECT 'U9' n UNION ALL SELECT 'U11') t;"
 G1=$($Q -N -e "SELECT GroupID FROM ClubGroups WHERE ClubID=$C AND Name='U9'"); G2=$($Q -N -e "SELECT GroupID FROM ClubGroups WHERE ClubID=$C AND Name='U11'")
 req POST "/clubs/$C/roles/invite" "$PRES" "{\"Email\":\"$(E taj)\",\"Role\":\"secretary\"}"; expectCode "the secretary's role needs the president's password again (46901; task 32: OIBs, medical certificates)" 406 46901

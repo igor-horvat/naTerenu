@@ -19,6 +19,10 @@ USE `naTerenu`;
 --              (ClubChargeStatusSet). AN ISSUED CHARGE WITH A PAYMENT IS NEVER EDITED
 --              (ClubChargeEdit refuses when PaidCents > 0): cancel it and issue again.
 --   EntryDate  the day it was issued (an opening: the day the balance is of): the card's order.
+--   A COURT CHARGE (task 71, PLAN §4.18): Kind 'fee', IncomeType 'court', FeePlanID NULL, PlanNo 9000-9999 -- 9000 the
+--              month's charge of a member (the charge run), 9001-9999 one booking's or a no-show's (CourtPlanNoNext); fee plans
+--              stop at 8999 (ClubFeePlanSave). Its bookings point at it (Bookings.ChargeID / FeeChargeID). It is paid, reminded
+--              and matched as every fee is.
 -- Written by ChargeRunIssueDo, ClubChargeIssueOne, ClubChargeEdit, ClubChargeStatusSet,
 -- ClubOpeningSet and ClubOpeningsApply; each is one transaction and writes who did it.
 -- A member who left gets no new charges; no proc deletes a charge.
@@ -30,7 +34,7 @@ CREATE TABLE IF NOT EXISTS `Charges` (
     `FeePlanID`        int(11) UNSIGNED NULL DEFAULT NULL,
     `PlanNo`           smallint(5) UNSIGNED NOT NULL DEFAULT '0',
     `PlanName`         varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
-    `IncomeType`       enum('membership','training','camp','event_fee','other') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'other',
+    `IncomeType`       enum('membership','training','camp','event_fee','other','court') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'other',
     `RunID`            int(11) UNSIGNED NULL DEFAULT NULL,
     `Period`           char(6) COLLATE utf8mb4_unicode_ci NOT NULL,
     `BaseCents`        int(11) UNSIGNED NOT NULL DEFAULT '0',

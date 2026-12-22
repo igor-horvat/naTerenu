@@ -115,6 +115,50 @@ export const taxSwitches = (t: TaxProfile): TaxSwitches =>
 /** The sentence every money screen of a club outside the plain case carries (the clients translate the fiscal notice (`srv:clubSettings.tax.fiscalNotice`; the API's `FISCAL_NOTICE`)). */
 export const FISCAL_NOTICE = { hr: 'Na Terenu ne izdaje fiskalizirane račune ni eRačune.', en: 'Na Terenu issues no fiscalized receipts or e-invoices.' } as const;
 
+/**
+ * SPORTS AND WHAT THEY SWITCH ON (task 69, PLAN §4.17). A sport of the list (the Sports table, our admin's) has a KIND;
+ * the kinds of a club's ACTIVE sections decide which features it is OFFERED. The president may switch an offered feature
+ * off (Postavke kluba › Moduli, ClubFeatureSet); it is ON when offered, built (task 0) and not switched off.
+ * THE ONE LIST IS CLUB_FEATURES: the proc ClubFeaturesFill carries the same rows between its CLUB-FEATURES markers, and
+ * the library's clubsService the same function; clubFeatures.spec.ts holds the three together, sports.db.spec.ts this
+ * function against the proc for every mix of kinds and switches. A task that builds a feature sets its `task` to 0 here,
+ * in the proc and in the library, in the same change.
+ */
+export const SPORT_KINDS = ['team', 'racket', 'individual', 'other'] as const;
+export type SportKind = (typeof SPORT_KINDS)[number];
+
+export const CLUB_FEATURE_KEYS = ['courts', 'booking', 'courtPrices', 'lessons', 'ladder', 'tournaments'] as const;
+export type ClubFeatureKey = (typeof CLUB_FEATURE_KEYS)[number];
+export const CLUB_FEATURES: readonly { readonly key: ClubFeatureKey; readonly kinds: readonly SportKind[]; readonly task: number }[] = [
+    { key: 'courts', kinds: ['racket'], task: 0 },
+    { key: 'booking', kinds: ['racket'], task: 0 },
+    { key: 'courtPrices', kinds: ['racket'], task: 0 },
+    { key: 'lessons', kinds: ['racket'], task: 0 },
+    { key: 'ladder', kinds: ['racket'], task: 0 },
+    { key: 'tournaments', kinds: ['racket'], task: 0 },
+];
+export const isClubFeature = (key: string): key is ClubFeatureKey => CLUB_FEATURES.some((f) => f.key === key);
+
+export interface ClubFeatureState { key: ClubFeatureKey; task: number; offered: boolean; built: boolean; enabled: boolean; on: boolean }
+/**
+ * Every feature of the list for one club: `kinds` are the kinds of its ACTIVE sections (repeats are fine), `off` the
+ * features the president switched off (ClubFeatureSwitches with Enabled 0). In CLUB_FEATURES' order.
+ */
+export function clubFeatures(input: { kinds: readonly string[]; off?: readonly string[] }): ClubFeatureState[] {
+    const kinds = new Set(input.kinds);
+    const off = new Set(input.off ?? []);
+    return CLUB_FEATURES.map((f) => {
+        const offered = f.kinds.some((k) => kinds.has(k));
+        const built = f.task === 0;
+        const enabled = !off.has(f.key);
+        return { key: f.key, task: f.task, offered, built, enabled, on: offered && built && enabled };
+    });
+}
+
+/** The medical interval a new section of a sport starts with: the sport's default, or 12 (PLAN §4.11: the stricter). */
+export const sportDefaultMonths = (sport: { MedicalMonths?: number | null } | null | undefined): number =>
+    sport?.MedicalMonths && sport.MedicalMonths >= 1 && sport.MedicalMonths <= 24 ? sport.MedicalMonths : 12;
+
 /** A club's plans (ClubPlans): 1 free, 2 uprava. */
 export const PLAN = { free: 1, uprava: 2 } as const;
 

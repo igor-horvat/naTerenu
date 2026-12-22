@@ -63,7 +63,11 @@ tata2|tata.kovac@naterenu.test|Marko|Kovač|2|father (guardian) of Ema and Filip
 mama3|mama.babic@naterenu.test|Sanja|Babić|2|mother, alone, of Nika Babić
 mama4|mama.maric@naterenu.test|Ivana|Marić|2|mother (guardian) of Dino Marić
 dino|dino.maric@naterenu.test|Dino|Marić|2|a child of 16 with an own account
-preskk|predsjednik.kk@naterenu.test|Kristina|Košarić|2|president, KK Primjer"
+preskk|predsjednik.kk@naterenu.test|Kristina|Košarić|2|president, KK Primjer
+prestk|predsjednik.tk@naterenu.test|Tea|Tenisić|2|president, TK Primjer (tennis)
+coachtk|trener.tk@naterenu.test|Toni|Reketić|2|coach, TK Primjer: Teniska škola U10 and Odrasli
+mamatk|mama.servic@naterenu.test|Lana|Servić|2|mother (guardian) of Mia Servić, TK Primjer
+igractk|igrac.tk@naterenu.test|Boris|Lobić|2|an adult player, TK Primjer (Odrasli)"
 
 SQL="CREATE TEMPORARY TABLE tmpDemoUsers (\`Tag\` VARCHAR(20) NOT NULL PRIMARY KEY, \`Email\` VARCHAR(100) NOT NULL, \`Name\` VARCHAR(50) NOT NULL, \`Surname\` VARCHAR(50) NOT NULL, \`Role\` TINYINT UNSIGNED NOT NULL, \`Salt\` VARCHAR(25) NOT NULL, \`Password\` VARCHAR(40) NOT NULL);"
 TABLE=""
@@ -223,6 +227,36 @@ sed '/^USE /d' mysql/defaultData/demoHome.sql | M > /dev/null
 sed '/^USE /d' mysql/defaultData/demoDataRights.sql | M > /dev/null
 [ -n "${DEMO_CLUB}" ] && echo "demo exports and closing: $(M -e "SELECT CONCAT((SELECT COUNT(*) FROM ClubExports), ' club export(s) (', (SELECT COUNT(*) FROM ClubExports WHERE Status IN ('queued','running')), ' waiting for the API), ', (SELECT COUNT(*) FROM ClubClosures WHERE Status = 'asked'), ' closing request(s) waiting')")  -- Postavke kluba › Izvoz i zatvaranje (predsjednik@), Klubovi › KK Primjer (admin@)"
 
+# ---- task 69: the tennis club "TK Primjer" (mysql/defaultData/demoTennis.sql) ----
+# Runs once, when its accounts exist and the club does not: a Tenis section, a president and a coach, two groups, members and a guardian.
+TENNIS="$(sed '/^USE /d' mysql/defaultData/demoTennis.sql | M)"
+[[ "${TENNIS}" == *"demo tennis club loaded"* ]] && echo "demo tennis club: TK Primjer -- Postavke kluba › Moduli lists six features, each \"dolazi sa zadatkom N\" (predsjednik.tk@)"
+
+# ---- task 70: TK Primjer's courts and bookings (mysql/defaultData/demoCourts.sql) ----
+# Runs once, when TK Primjer exists and has no court: Teren 1-3, the hours in two periods, the U10 series on Teren 2, the Monday
+# block on Teren 3, two bookings on Teren 1.
+COURTS="$(sed '/^USE /d' mysql/defaultData/demoCourts.sql | M)"
+[[ "${COURTS}" == *"demo courts loaded"* ]] && echo "demo courts: TK Primjer -- Teren 1-3, the hours Zima / Ljeto, two bookings; app ☰ › Rezerviraj teren (igrac.tk@, mama.servic@), Klub › Tereni (trener.tk@), the console's Tereni and Rezervacije (predsjednik.tk@)"
+
+# ---- task 72: TK Primjer's private lessons (mysql/defaultData/demoLessons.sql) ----
+# Runs once, when TK Primjer exists and has no lesson coach: through the real procs -- Toni gives lessons, his type with a pack of
+# 5, Thursdays 10-12 without a court for four weeks, Boris booked the first; billed after the lesson.
+LESSONS="$(sed '/^USE /d' mysql/defaultData/demoLessons.sql | M)"
+[[ "${LESSONS}" == *"demo lessons loaded"* ]] && echo "demo lessons: TK Primjer -- Toni Reketić gives private lessons (Thursdays 10-12), Boris Lobić booked one; app ☰ › Privatni sati (igrac.tk@, mama.servic@), Klub › Privatni sati (trener.tk@), the console's Privatni sati (predsjednik.tk@)"
+
+# ---- task 73: TK Primjer's ladder (mysql/defaultData/demoLadder.sql) ----
+# Runs once, when TK Primjer exists and has no ladder: four adult members without an account, the ladder "Seniori - singl" with six
+# players (Tea 3rd, Boris 5th), the task's rules; no challenge yet (bin/e2eTask73.sh plays the story).
+LADDER="$(sed '/^USE /d' mysql/defaultData/demoLadder.sql | M)"
+[[ "${LADDER}" == *"demo ladder loaded"* ]] && echo "demo ladder: TK Primjer -- \"Seniori - singl\", six players (Tea Tenisić 3rd, Boris Lobić 5th); app ☰ › Rang-lista (igrac.tk@, predsjednik.tk@), Klub › Rang-liste and the console's Rang-liste (predsjednik.tk@)"
+
+# ---- task 74: TK Primjer's tournament (mysql/defaultData/demoTournaments.sql) ----
+# Runs once, when TK Primjer has its ladder and no tournament: "Zimski klupski turnir" on the first Saturday 9 or more days ahead --
+# "Muški singl" drawn (Ivan and Marko seeded from the ladder, Boris Lobić against Ivan), the first round on Teren 3, one result in;
+# "Juniori do 12" open (5,00 EUR).
+TOURNAMENTS="$(sed '/^USE /d' mysql/defaultData/demoTournaments.sql | M)"
+[[ "${TOURNAMENTS}" == *"demo tournament loaded"* ]] && echo "demo tournament: TK Primjer -- \"Zimski klupski turnir\", Muški singl drawn (Boris Lobić plays Ivan Forić on Teren 3), Juniori do 12 open; app ☰ › Turniri (igrac.tk@, mama.servic@), Klub › Turniri (trener.tk@), the console's Turniri (predsjednik.tk@)"
+
 if [[ "${OUT}" != *"demo data loaded"* ]]; then
     echo "No demo logins (the demo data was not loaded now)."
     exit 0
@@ -237,8 +271,12 @@ copy what you need now.
 ${TABLE}
   Clubs: "NK Primjer" (/k/nk-primjer, OIB 58204193762, ACTIVE, a signed DPA record, groups U9 / U11 / U13)
   and "KK Primjer" (/k/kk-primjer, OIB 31975028646, in SETUP: it sends nothing to parents; its onboarding checklist is open).
+  And "TK Primjer" (/k/tk-primjer, OIB 48273159607, ACTIVE, a tennis club: section Tenis, groups Teniska škola U10 and Odrasli;
+  its racket features in Postavke kluba › Moduli, each "dolazi sa zadatkom 71-74"; task 69; since task 70 its courts Teren 1-3
+  with the hours, the rules' defaults and two bookings: Tereni and Rezervacije in the console, Rezerviraj teren in the app; since
+  task 72 Toni Reketić's private lessons, Thursdays 10-12, one booked by Boris Lobić: Privatni sati in the console and the app).
   The RNO register holds the 16 made-up rows of docs/samples/rno-sample.csv (try the lookup with OIB 99000001003).
-  One club request waits in the console: "RK Uzorak", asked by mama.babic@naterenu.test as its secretary.
+  One club request waits in the console: "RK Uzorak", asked by mama.babic@naterenu.test as its secretary (sport: Rukomet).
   Children: Luka Horvat (2016), Ema (2015) and Filip (2017) Kovač, Nika Babić (2014); Dino Marić (2010) has his own account.
   Import: Članovi -> Uvoz iz Excela with api/docs/samples/clanovi-primjer.xlsx (19 new, 2 duplicates, 3 wrong); one import is in the log.
   Statements: Izvadci i uplate -> Uvezite izvadak with api/docs/samples/izvadak-primjer.xml, then izvadak-primjer.csv (hand-made; one cash payment, confirmation 1).

@@ -1,6 +1,6 @@
 import { useApiClient } from '../providers/ApiClientProvider';
 import type { ApiResponse } from '../types';
-import type { Bookkeeping, ClubRole, ClubStatus, LegalForm } from './clubsService';
+import type { Bookkeeping, ClubRole, ClubStatus, LegalForm, SportPick } from './clubsService';
 
 /**
  * THE CLUB REQUEST (api/src/modules/core/clubs/clubRequests.controller.ts; PLAN §3.1 steps 1-3; task 07): how a club
@@ -44,6 +44,8 @@ export interface ClubRequestInput {
     PresidentEmail?: string;
     PresidentName?: string;
     Note?: string;
+    /** Task 69, "Koji sport?": the sports of the list (Ostalo with its typed name); the approval makes a section of each. */
+    Sports?: SportPick[];
 }
 
 export type ClubRequestStatus = 'open' | 'approved' | 'refused' | 'withdrawn';

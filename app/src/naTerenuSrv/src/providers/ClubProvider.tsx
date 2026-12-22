@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useClubsService, isBoardOf, parseRoles, type ClubRole, type MyClub } from '@library/services/clubsService';
+import { useClubsService, isBoardOf, parseRoles, type ClubFeatureRow, type ClubRole, type MyClub } from '@library/services/clubsService';
 import { isAdminRole, isOurAdminRole, useAuth } from './AuthProvider';
 import type { MenuAccess } from '@/navigation/menu';
 
@@ -29,10 +29,17 @@ interface ClubContextValue {
     /** GET /clubs failed (the menu then shows only what the account's own role allows). */
     error: string | null;
     select: (clubID: number) => void;
-    /** Re-read GET /clubs (after a change that may move a role). */
+    /** Re-read GET /clubs (after a change that may move a role). Shows the guard's spinner while it reads. */
     reload: () => Promise<void>;
+    /**
+     * Re-read GET /clubs QUIETLY (task 69): no spinner and a failed read keeps what is shown, so the open screen stays
+     * mounted with its forms -- after a sport or a module changes what the menu offers (Postavke kluba).
+     */
+    refresh: () => Promise<void>;
     /** What the menu shows (navigation/menu.ts). */
     access: MenuAccess;
+    /** Task 69: the features the picked club's sports offer (with Enabled / IsOn), from GET /clubs. */
+    features: ClubFeatureRow[];
 }
 
 const ClubContext = createContext<ClubContextValue | undefined>(undefined);
@@ -52,33 +59,39 @@ export const ClubProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const { user, isAuthenticated } = useAuth();
     const { mine } = useClubsService();
     const [all, setAll] = useState<MyClub[]>([]);
+    const [allFeatures, setAllFeatures] = useState<ClubFeatureRow[]>([]);
     const [picked, setPicked] = useState<number | null>(readPick);
     const [loading, setLoading] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const reload = useCallback(async () => {
-        setLoading(true);
+    const read = useCallback(async (quiet: boolean) => {
+        if (!quiet) setLoading(true);
         try {
             const r = await mine();
             if (r.success && r.data) {
                 setAll(r.data.clubs ?? []);
+                setAllFeatures(r.data.features ?? []);
                 setError(null);
-            } else {
+            } else if (!quiet) {
                 setAll([]);
+                setAllFeatures([]);
                 setError(r.error ?? null);
             }
         } finally {
-            setLoading(false);
+            if (!quiet) setLoading(false);
             setLoaded(true);
         }
         // `mine` comes from a hook that returns a fresh object each render.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+    const reload = useCallback(() => read(false), [read]);
+    const refresh = useCallback(() => read(true), [read]);
 
     useEffect(() => {
         if (!isAuthenticated) {
             setAll([]);
+            setAllFeatures([]);
             setLoaded(false);
             setError(null);
             return;
@@ -98,6 +111,8 @@ export const ClubProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const isTreasurer = roles.includes('treasurer');
     const isSecretary = roles.includes('secretary');
     const appOnly = all.length > 0 && clubs.length === 0;
+    const features = useMemo(() => (club ? allFeatures.filter((f) => Number(f.ClubID) === club.ClubID) : []), [allFeatures, club]);
+    const featuresOn = useMemo(() => features.filter((f) => Number(f.IsOn) === 1).map((f) => f.Feature), [features]);
 
     const access = useMemo<MenuAccess>(() => ({
         club: club !== null,
@@ -106,14 +121,15 @@ export const ClubProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         secretary: isSecretary,
         ourAdmin: isOurAdminRole(user?.role),
         platform: isAdminRole(user?.role),
-    }), [club, isPresident, isTreasurer, isSecretary, user?.role]);
+        features: featuresOn,
+    }), [club, isPresident, isTreasurer, isSecretary, user?.role, featuresOn]);
 
     const value = useMemo<ClubContextValue>(() => ({
         clubs, club, roles, isPresident, isTreasurer, isSecretary, appOnly,
         // "Loading" until the first answer, so the guard never decides on an empty list.
         loading: loading || (isAuthenticated && !loaded),
-        error, select, reload, access,
-    }), [clubs, club, roles, isPresident, isTreasurer, isSecretary, appOnly, loading, isAuthenticated, loaded, error, select, reload, access]);
+        error, select, reload, refresh, access, features,
+    }), [clubs, club, roles, isPresident, isTreasurer, isSecretary, appOnly, loading, isAuthenticated, loaded, error, select, reload, refresh, access, features]);
 
     return <ClubContext.Provider value={value}>{children}</ClubContext.Provider>;
 };

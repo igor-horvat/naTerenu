@@ -40,7 +40,7 @@ describeWithMysql('fees: the procs against the TypeScript twins (the real databa
         clubID = (club as { insertId: number }).insertId;
         const [season] = await conn.query("INSERT INTO `Seasons` (`ClubID`, `Name`, `StartDate`, `EndDate`, `IsCurrent`) VALUES (?, '2026/27', '2026-08-01', '2027-07-31', 1)", [clubID]);
         seasonID = (season as { insertId: number }).insertId;
-        const [section] = await conn.query("INSERT INTO `Sections` (`ClubID`, `Sport`) VALUES (?, 'Spec')", [clubID]);
+        const [section] = await conn.query("INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`) VALUES (?, (SELECT `SportID` FROM `Sports` WHERE `Code` = 'ostalo'), 'Spec')", [clubID]);
         const [group] = await conn.query("INSERT INTO `ClubGroups` (`ClubID`, `SeasonID`, `SectionID`, `Name`) VALUES (?, ?, ?, 'G')", [clubID, seasonID, (section as { insertId: number }).insertId]);
         groupID = (group as { insertId: number }).insertId;
     }, 240000);

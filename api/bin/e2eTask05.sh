@@ -95,7 +95,7 @@ for n in A B; do
 done
 for C in $CA $CB; do
   $Q -e "INSERT INTO Seasons (ClubID, Name, StartDate, EndDate, IsCurrent) VALUES ($C, '2026/27', '2026-08-01', '2027-07-31', 1);
-         INSERT INTO Sections (ClubID, Sport) VALUES ($C, 'Nogomet');
+         INSERT INTO Sections (ClubID, SportID, Sport) VALUES ($C, (SELECT SportID FROM Sports WHERE Code = 'nogomet'), 'Nogomet');
          INSERT INTO ClubGroups (ClubID, SeasonID, SectionID, Name) SELECT $C, (SELECT SeasonID FROM Seasons WHERE ClubID=$C), (SELECT SectionID FROM Sections WHERE ClubID=$C), 'U11';"
   G=$($Q -N -e "SELECT GroupID FROM ClubGroups WHERE ClubID=$C AND Name='U11'")
   req POST "/clubs/admin/$C/roles/invite" "$ADM" "{\"Email\":\"$(E tren)\",\"Role\":\"coach\",\"GroupIDs\":[$G]}"; expect "the coach gets the role in club $C (a verified account: at once)" 201 '.Result == "added"'

@@ -1,11 +1,11 @@
 import { Transform, Type } from 'class-transformer';
 import {
     ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, Equals,
-    Validate, ValidateIf,
+    Validate, ValidateIf, ValidatorConstraint, ValidatorConstraintInterface,
 } from 'class-validator';
 
 import { CustomPassword, IsHrIban, IsOib, IsPhone, normaliseIban } from '../../../../common/validation';
-import { BOOKKEEPING, CLUB_ROLES, CLUB_STATUSES, LEGAL_FORMS, SLUG_RE } from '../clubRules';
+import { BOOKKEEPING, CLUB_FEATURES, CLUB_ROLES, CLUB_STATUSES, LEGAL_FORMS, SLUG_RE, SPORT_KINDS } from '../clubRules';
 import { MEDICAL_MONTHS_MAX, MEDICAL_MONTHS_MIN, PLACE_KINDS, REQUEST_ROLES, REQUEST_STATUSES } from '../onboardingRules';
 
 /**
@@ -26,6 +26,24 @@ const trim = ({ value }: { value: unknown }): unknown => (typeof value === 'stri
 const flag = ({ value }: { value: unknown }): unknown =>
     value === true || value === 1 || value === '1' || value === 'true' ? 1
         : value === false || value === 0 || value === '0' || value === 'false' ? 0 : value;
+
+/**
+ * THE SPORTS A NEW CLUB NAMES (task 69, "Koji sport?"): at most 10, each { SportID: a positive integer, Name?: Ostalo's
+ * typed name, at most 60 }. The proc (SportsPick) checks each against the list, and Ostalo's name (2..60).
+ */
+export interface SportPick { SportID: number; Name?: string }
+export const MAX_CLUB_SPORTS = 10;
+@ValidatorConstraint({ name: 'sportsPick', async: false })
+export class SportsPickRule implements ValidatorConstraintInterface {
+    validate(value: unknown): boolean {
+        return Array.isArray(value) && value.length <= MAX_CLUB_SPORTS && value.every((x) =>
+            x !== null && typeof x === 'object' && Number.isInteger((x as SportPick).SportID) && (x as SportPick).SportID > 0
+            && ((x as SportPick).Name === undefined || (typeof (x as SportPick).Name === 'string' && ((x as SportPick).Name as string).trim().length <= 60)));
+    }
+}
+/** The sports as the proc reads them: the names trimmed, '' for none. */
+export const sportsJson = (sports: readonly SportPick[] | undefined): string | null =>
+    sports === undefined ? null : JSON.stringify(sports.map((x) => ({ SportID: x.SportID, Name: (x.Name ?? '').trim() })));
 
 export class ClubIdParam {
     @Type(() => Number)
@@ -319,6 +337,10 @@ export class AdminCreateClubDto {
 
     @IsOptional() @Transform(trim) @IsString({ message: '42007' }) @MaxLength(100, { message: '42007' })
     PresidentName?: string;
+
+    /** Task 69, "Koji sport?": the club's sports, each a section at once with the sport's default interval. */
+    @IsOptional() @Validate(SportsPickRule, { message: '42205' })
+    Sports?: SportPick[];
 }
 
 export class AdminClubStatusDto {
@@ -431,6 +453,10 @@ export class ClubRequestDto {
 
     @IsOptional() @Transform(trim) @IsString({ message: '42040' }) @MaxLength(500, { message: '42040' })
     Note?: string;
+
+    /** Task 69, "Koji sport?" (after Godina osnivanja): the approval makes a section of each. Absent from an older client. */
+    @IsOptional() @Validate(SportsPickRule, { message: '42205' })
+    Sports?: SportPick[];
 }
 
 /** Our admin refuses a club request: the reason is what the asker reads. */
@@ -461,13 +487,21 @@ export class SectionParam {
     SectionID!: number;
 }
 
-/** A sport of the club with its medical interval: 12 or 24 months, or shorter. */
+/**
+ * A sport of the club with its medical interval: 12 or 24 months, or shorter. Since task 69 by its SPORT OF THE LIST
+ * (SportID; `Sport` is then only Ostalo's typed name); without a SportID the name alone, as before (the proc finds the
+ * sport by the name, else Ostalo). MedicalMonths absent = the sport's default (Sports.MedicalMonths).
+ */
 export class SectionDto {
-    @Transform(trim) @IsString({ message: '42045' }) @IsNotEmpty({ message: '42045' }) @MaxLength(60, { message: '42045' })
-    Sport!: string;
+    @IsOptional() @Type(() => Number) @IsInt({ message: '42204' }) @Min(1, { message: '42204' })
+    SportID?: number;
 
-    @Type(() => Number) @IsInt({ message: '42046' }) @Min(MEDICAL_MONTHS_MIN, { message: '42046' }) @Max(MEDICAL_MONTHS_MAX, { message: '42046' })
-    MedicalMonths!: number;
+    @ValidateIf((o: SectionDto) => o.SportID === undefined || (o.Sport !== undefined && o.Sport !== ''))
+    @Transform(trim) @IsString({ message: '42045' }) @IsNotEmpty({ message: '42045' }) @MaxLength(60, { message: '42045' })
+    Sport?: string;
+
+    @IsOptional() @Type(() => Number) @IsInt({ message: '42046' }) @Min(MEDICAL_MONTHS_MIN, { message: '42046' }) @Max(MEDICAL_MONTHS_MAX, { message: '42046' })
+    MedicalMonths?: number;
 
     @IsOptional() @Transform(flag) @IsIn([0, 1], { message: '42015' })
     Active?: 0 | 1;
@@ -500,4 +534,51 @@ export class PlaceDto {
 export class SafeguardingDto {
     @Type(() => Number) @IsInt({ message: '42048' }) @Min(0, { message: '42048' })
     UserID!: number;
+}
+
+/** Postavke kluba › Moduli (task 69): the president switches an offered feature. */
+export class FeatureParam {
+    @Type(() => Number) @IsInt({ message: '42001' }) @Min(1, { message: '42001' })
+    ClubID!: number;
+
+    @IsIn(CLUB_FEATURES.map((f) => f.key), { message: '42206' })
+    Feature!: string;
+}
+
+export class FeatureSetDto {
+    @Transform(flag) @IsIn([0, 1], { message: '42207' })
+    Enabled!: 0 | 1;
+}
+
+/** Our admin's sports (task 69, the console's Sportovi): add one, or change one (its names, kind, default interval). */
+export class SportParam {
+    @Type(() => Number) @IsInt({ message: '42209' }) @Min(1, { message: '42209' })
+    SportID!: number;
+}
+
+export class AdminSportDto {
+    @Transform(lower) @Matches(/^[a-z0-9]{2,30}$/, { message: '42208' })
+    Code!: string;
+
+    @Transform(trim) @IsString({ message: '42208' }) @MaxLength(60, { message: '42208' }) @Matches(/^.{2,}$/su, { message: '42208' })
+    NameHr!: string;
+
+    @Transform(trim) @IsString({ message: '42208' }) @MaxLength(60, { message: '42208' }) @Matches(/^.{2,}$/su, { message: '42208' })
+    NameEn!: string;
+
+    @IsIn(SPORT_KINDS as readonly string[], { message: '42208' })
+    Kind!: (typeof SPORT_KINDS)[number];
+
+    @Type(() => Number) @IsInt({ message: '42208' }) @Min(MEDICAL_MONTHS_MIN, { message: '42208' }) @Max(MEDICAL_MONTHS_MAX, { message: '42208' })
+    MedicalMonths!: number;
+
+    /** Other spellings a typed name is matched by (folded, comma-separated); '' = none. Left out: none. */
+    @IsOptional() @Transform(lower) @Matches(/^([a-z0-9]+(,[a-z0-9]+)*)?$/, { message: '42208' }) @MaxLength(200, { message: '42208' })
+    Aliases?: string;
+
+    @IsOptional() @Type(() => Number) @IsInt({ message: '42208' }) @Min(0, { message: '42208' }) @Max(9999, { message: '42208' })
+    SortOrder?: number;
+
+    @IsOptional() @Transform(flag) @IsIn([0, 1], { message: '42208' })
+    Active?: 0 | 1;
 }

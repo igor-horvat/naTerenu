@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BOARD_ROLES, parseIds, roleNeedsPassword, type ClubRole, type ClubStatus } from '@library/services/clubsService';
+import { BOARD_ROLES, parseIds, roleNeedsPassword, sportName, type ClubRole, type ClubStatus } from '@library/services/clubsService';
 import type { ApiResponse } from '@library/types';
 import { useHeaderTools } from '@/components/AppShell';
 import { ActionButton } from '@/components/ActionButton';
@@ -35,7 +35,8 @@ interface ContractForm { id: number; kind: ContractKind; status: ContractStatus;
 const emptyContract = (): ContractForm => ({ id: 0, kind: 'dpa', status: 'draft', signedOn: '', endedOn: '', signedBy: '', planTerms: '', notes: '' });
 
 export const ClubDetailScreen: React.FC = () => {
-    const { t } = useTranslation('srv');
+    const { t, i18n } = useTranslation('srv');
+    const lang = i18n.language?.startsWith('en') ? 'en' : 'hr';
     const { clubID: raw } = useParams();
     const clubID = Number(raw);
     const location = useLocation();
@@ -163,6 +164,20 @@ export const ClubDetailScreen: React.FC = () => {
                         {t('clubDetail.club.countsValue', { bank: club.BankAccounts, seasons: club.Seasons, groups: club.Groups })}
                     </KV>
                     <KV label={t('adminClubs.col.created')}>{formatDateTime(club.CreatedAt)}</KV>
+                    {/* Task 69: the sections with their sports (the reader's language) and what those switch on. */}
+                    <KV label={t('adminClubs.col.sports')}>
+                        <span data-testid="club-sections">
+                            {(data?.sections ?? []).filter((x) => Number(x.Active) === 1)
+                                .map((x) => `${sportName(x, lang)} (${t(`sports.kind.${x.Kind}`)}, ${t('structure.section.monthsValue', { n: x.MedicalMonths })})`)
+                                .join(' · ') || '—'}
+                        </span>
+                    </KV>
+                    <KV label={t('features.title')}>
+                        <span data-testid="club-features">
+                            {(data?.features ?? []).map((f) => `${t(`features.key.${f.Feature}.name`)}${Number(f.Task) > 0
+                                ? ` (${t('features.comesWith', { n: f.Task })})` : Number(f.IsOn) === 1 ? '' : ` (${t('features.off')})`}`).join(' · ') || t('features.none')}
+                        </span>
+                    </KV>
                 </div>
                 <p className="panel__hint">{t('clubDetail.club.hint')}</p>
             </Panel>

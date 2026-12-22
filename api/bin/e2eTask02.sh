@@ -74,7 +74,7 @@ ready(){ $Q -e "UPDATE Clubs SET FoundedYear = IFNULL(FoundedYear, 2000), Addres
           ContactEmail = IF(ContactEmail = '', 'klub@example.com', ContactEmail),
           SafeguardingUserID = IFNULL(SafeguardingUserID, (SELECT UserID FROM ClubRoles WHERE ClubID = $1 AND Active = 1 ORDER BY ClubRoleID LIMIT 1)) WHERE ClubID = $1;
        INSERT INTO ClubBankAccounts (ClubID, Iban, BankName) SELECT $1, 'HR0000000000000000000', 'e2e-ready' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ClubBankAccounts WHERE ClubID = $1 AND Active = 1);
-       INSERT INTO Sections (ClubID, Sport) SELECT $1, 'e2e-ready' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM Sections WHERE ClubID = $1 AND Active = 1);
+       INSERT INTO Sections (ClubID, SportID, Sport) SELECT $1, (SELECT SportID FROM Sports WHERE Code = 'ostalo'), 'e2e-ready' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM Sections WHERE ClubID = $1 AND Active = 1);
        INSERT INTO ClubContracts (ClubID, Kind, Status, SignedOn, Notes, FileS3Key) SELECT $1, 'dpa', 'signed', CURDATE(), 'e2e-ready', 'contracts/0/e2e-ready.pdf' FROM DUAL
           WHERE NOT EXISTS (SELECT 1 FROM ClubContracts WHERE ClubID = $1 AND Kind = 'dpa' AND Status = 'signed' AND FileS3Key IS NOT NULL);
        INSERT INTO Seasons (ClubID, Name, StartDate, EndDate, IsCurrent) SELECT $1, 'e2e-ready', '2026-08-01', '2027-07-31', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM Seasons WHERE ClubID = $1 AND IsCurrent = 1);
@@ -259,7 +259,7 @@ req POST "/clubs/$A/bank-accounts" "$PRES" '{"Iban":"HR2923600001102345678","Ban
 req POST "/clubs/$A/bank-accounts" "$PRES" "{\"Iban\":\"HR29 2360 0001 1023 4567 8\",\"BankName\":\"Demo banka\",\"IsDefault\":1,\"Password\":\"$PW\"}"; expect "with the password: the bank account is saved" 201 '.BankAccountID > 0'
 req POST "/clubs/$A/bank-accounts" "$PRES" "{\"Iban\":\"HR2923600001102345679\",\"Password\":\"$PW\"}"; expectCode "a wrong IBAN is refused (42022)" 406 42022
 $Q -e "INSERT INTO Seasons (ClubID, Name, StartDate, EndDate, IsCurrent) VALUES ($A, '2026/27', '2026-08-01', '2027-07-31', 1), ($B, '2026/27', '2026-08-01', '2027-07-31', 1);
-       INSERT INTO Sections (ClubID, Sport) VALUES ($A, 'Nogomet'), ($B, 'Košarka');
+       INSERT INTO Sections (ClubID, SportID, Sport) VALUES ($A, (SELECT SportID FROM Sports WHERE Code = 'nogomet'), 'Nogomet'), ($B, (SELECT SportID FROM Sports WHERE Code = 'kosarka'), 'Košarka');
        INSERT INTO ClubGroups (ClubID, SeasonID, SectionID, Name) SELECT $A, (SELECT SeasonID FROM Seasons WHERE ClubID=$A), (SELECT SectionID FROM Sections WHERE ClubID=$A), n FROM (SELECT 'U9' n UNION ALL SELECT 'U11') t;
        INSERT INTO ClubGroups (ClubID, SeasonID, SectionID, Name) SELECT $B, (SELECT SeasonID FROM Seasons WHERE ClubID=$B), (SELECT SectionID FROM Sections WHERE ClubID=$B), 'Škola košarke';"
 GA1=$($Q -N -e "SELECT GroupID FROM ClubGroups WHERE ClubID=$A AND Name='U9'"); GA2=$($Q -N -e "SELECT GroupID FROM ClubGroups WHERE ClubID=$A AND Name='U11'"); GB1=$($Q -N -e "SELECT GroupID FROM ClubGroups WHERE ClubID=$B LIMIT 1")

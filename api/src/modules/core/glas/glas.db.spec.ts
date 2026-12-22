@@ -83,7 +83,7 @@ describeWithMysql('Glas kluba on the real database', () => {
         await role('pres', 'president'); await role('sec', 'secretary'); await role('treas', 'treasurer');
         const coachRole = await role('coach', 'coach');
         const season = await ins("INSERT INTO `Seasons` (`ClubID`, `Name`, `StartDate`, `EndDate`, `IsCurrent`) VALUES (?, 'Sezona', ?, ?, 1)", [club, `${String(year - 1)}-08-01`, `${String(year + 1)}-07-31`]);
-        const section = await ins("INSERT INTO `Sections` (`ClubID`, `Sport`) VALUES (?, 'Nogomet')", [club]);
+        const section = await ins("INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`) VALUES (?, (SELECT `SportID` FROM `Sports` WHERE `Code` = 'nogomet'), 'Nogomet')", [club]);
         group = await ins("INSERT INTO `ClubGroups` (`ClubID`, `SeasonID`, `SectionID`, `Name`) VALUES (?, ?, ?, 'U11')", [club, season, section]);
         await conn.query('INSERT INTO `GroupCoaches` (`ClubRoleID`, `GroupID`) VALUES (?, ?)', [coachRole, group]);
         const person = (name: string, userID: number | null) => ins('INSERT INTO `Persons` (`Name`, `Surname`, `UserID`, `BirthDate`) VALUES (?, ?, ?, ?)',

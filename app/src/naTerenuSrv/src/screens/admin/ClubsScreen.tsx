@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ApiResponse } from '@library/types';
-import { BOOKKEEPING, CLUB_STATUSES, LEGAL_FORMS, type Bookkeeping, type LegalForm } from '@library/services/clubsService';
+import { BOOKKEEPING, CLUB_STATUSES, LEGAL_FORMS, sportName, useClubsService, type Bookkeeping, type LegalForm, type Sport } from '@library/services/clubsService';
 import { useHeaderTools } from '@/components/AppShell';
 import { ActionButton } from '@/components/ActionButton';
 import { DataTable, type Column } from '@/components/DataTable';
@@ -10,12 +10,15 @@ import { Badge, Field, Notice, Panel, formatDate } from '@/components/ui';
 import { isValidOib, slugOf, useClubsAdminService, type AdminClubRow, type NewClub } from '@/services/clubsAdminService';
 import { isReadOnly } from '@/utils/readOnly';
 import { StatusBadge } from '../club/clubUi';
+import { EMPTY_SPORTS, SportsPicker, sportsBody, sportsProblem, type SportsPickState } from '@/components/SportsPicker';
 
 /**
  * Klubovi (our admin; PLAN §2.5, §3.1 step 3): every club, searched by a name, the page's address, the OIB or the
  * town, filtered by status; and a new club with its first president's e-mail. The OIB's check digit is checked here
  * and again by the API (117011); a club that already exists is refused (117013). The new club starts in `setup`: its
  * board works, nothing goes to parents. Until task 07 builds the club request, this form is how a club gets in.
+ * Task 69: the list shows each club's sports in the reader's language and filters by one; the new club asks "Koji sport?"
+ * as Prijava kluba does (a section of each, the sport's default interval).
  */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,12 +28,17 @@ const EMPTY: NewClub & { InVatB: boolean; ProfitB: boolean } = {
 };
 
 export const ClubsScreen: React.FC = () => {
-    const { t } = useTranslation('srv');
+    const { t, i18n } = useTranslation('srv');
+    const lang = i18n.language?.startsWith('en') ? 'en' : 'hr';
     const svc = useClubsAdminService();
+    const clubsSvc = useClubsService();
     const navigate = useNavigate();
     const [rows, setRows] = useState<AdminClubRow[]>([]);
     const [q, setQ] = useState('');
     const [status, setStatus] = useState('');
+    const [sport, setSport] = useState(0);
+    const [sports, setSports] = useState<Sport[]>([]);
+    const [picked, setPicked] = useState<SportsPickState>(EMPTY_SPORTS);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
@@ -38,9 +46,15 @@ export const ClubsScreen: React.FC = () => {
     const [busy, setBusy] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
 
-    const load = useCallback(async (search: string, st: string) => {
+    // The sports list (task 69): the filter and the new club's question.
+    useEffect(() => {
+        void clubsSvc.sports().then((r) => { if (r.success && r.data) setSports(r.data.sports ?? []); });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const load = useCallback(async (search: string, st: string, sp: number) => {
         setLoading(true);
-        const r = await svc.clubs({ q: search, status: st });
+        const r = await svc.clubs({ q: search, status: st, sport: sp });
         setLoading(false);
         if (r.success && r.data) { setRows(r.data.rows ?? []); setError(null); } else { setRows([]); setError(r.error ?? null); }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -48,20 +62,21 @@ export const ClubsScreen: React.FC = () => {
 
     // Search as you type, a beat after the last key.
     useEffect(() => {
-        const timer = window.setTimeout(() => { void load(q, status); }, 250);
+        const timer = window.setTimeout(() => { void load(q, status, sport); }, 250);
         return () => window.clearTimeout(timer);
-    }, [q, status, load]);
+    }, [q, status, sport, load]);
 
     useHeaderTools(t('menu.clubs'), [
         { id: 'new', label: t('adminClubs.new'), icon: '＋', primary: true, onClick: () => setOpen((v) => !v) },
-        { id: 'refresh', label: t('common.refresh'), icon: '⟳', onClick: () => { void load(q, status); }, disabled: loading },
-    ], [loading, q, status, t]);
+        { id: 'refresh', label: t('common.refresh'), icon: '⟳', onClick: () => { void load(q, status, sport); }, disabled: loading },
+    ], [loading, q, status, sport, t]);
 
     const oib = form.Oib.trim();
     const oibBad = oib.length > 0 && !isValidOib(oib);
     const slug = (form.Slug ?? '').trim() || slugOf(form.ShortName);
+    const sportsBad = sportsProblem(sports, picked);
     const blocked = !isValidOib(oib) || !form.LegalName.trim() || !form.ShortName.trim() || slug.length < 3
-        || !EMAIL_RE.test(form.PresidentEmail.trim());
+        || !EMAIL_RE.test(form.PresidentEmail.trim()) || sportsBad !== null;
 
     // A club and its first president's role: behind the password (task 32; ActionButton `reauth`, the proof as
     // X-Reauth-Proof). Enter in a field does not send it: the button asks first.
@@ -74,10 +89,12 @@ export const ClubsScreen: React.FC = () => {
             Address: form.Address?.trim() || undefined, PostalCode: form.PostalCode?.trim() || undefined, City: form.City?.trim() || undefined,
             LegalForm: form.LegalForm, InVat: form.InVatB ? 1 : 0, ProfitTaxPayer: form.ProfitB ? 1 : 0, Bookkeeping: form.Bookkeeping,
             PresidentEmail: form.PresidentEmail.trim(), PresidentName: form.PresidentName?.trim() || undefined,
+            Sports: sportsBody(sports, picked),
         }, proof || undefined);
         setBusy(false);
         if (r.success && r.data) {
             setForm(EMPTY);
+            setPicked(EMPTY_SPORTS);
             setOpen(false);
             // The club's page says what happened to the president's invitation.
             navigate(`/admin/clubs/${String(r.data.ClubID)}`, {
@@ -104,6 +121,10 @@ export const ClubsScreen: React.FC = () => {
         },
         { key: 'oib', header: 'OIB', sortValue: (r) => r.Oib, render: (r) => <span className="mono">{r.Oib}</span> },
         { key: 'city', header: t('adminClubs.col.city'), sortValue: (r) => r.City ?? '', render: (r) => r.City || '—' },
+        {
+            key: 'sports', header: t('adminClubs.col.sports'), sortValue: (r) => (lang === 'en' ? r.SportsEn : r.SportsHr) ?? '',
+            render: (r) => <span data-testid={`club-sports-${String(r.ClubID)}`}>{(lang === 'en' ? r.SportsEn : r.SportsHr) || '—'}</span>,
+        },
         { key: 'status', header: t('adminClubs.col.status'), sortValue: (r) => CLUB_STATUSES.indexOf(r.Status), csvValue: (r) => t(`clubStatus.${r.Status}`), render: (r) => <StatusBadge status={r.Status} /> },
         { key: 'presidents', header: t('adminClubs.col.presidents'), sortValue: (r) => r.Presidents ?? '', render: (r) => r.Presidents || <Badge tone="warning">{t('adminClubs.noPresident')}</Badge> },
         {
@@ -162,6 +183,10 @@ export const ClubsScreen: React.FC = () => {
                                 <input id="nc-pname" className="input" maxLength={100} value={form.PresidentName} onChange={(e) => set({ PresidentName: e.target.value })} />
                             </Field>
                         </div>
+                        <h4 className="panel__subtitle">{t('sports.question')}</h4>
+                        <SportsPicker sports={sports} value={picked} onChange={setPicked} idPrefix="nc" />
+                        {sportsBad === 'otherName' ? <Notice kind="warning">{t('sports.needOtherName')}</Notice> : null}
+                        {sportsBad === 'tooMany' ? <Notice kind="warning">{t('sports.tooMany')}</Notice> : null}
                         <div className="formrow">
                             <label><input type="checkbox" checked={form.InVatB} onChange={(e) => set({ InVatB: e.target.checked })} /> {t('clubSettings.tax.inVat')}</label>
                             <label><input type="checkbox" checked={form.ProfitB} onChange={(e) => set({ ProfitB: e.target.checked })} /> {t('clubSettings.tax.profitTax')}</label>
@@ -197,13 +222,18 @@ export const ClubsScreen: React.FC = () => {
                         <option value="">{t('adminClubs.allStatuses')}</option>
                         {CLUB_STATUSES.map((s) => <option key={s} value={s}>{t(`clubStatus.${s}`)}</option>)}
                     </select>
+                    <select className="input input--select" value={String(sport)} aria-label={t('adminClubs.col.sports')} data-testid="club-sport-filter"
+                        onChange={(e) => setSport(Number(e.target.value))}>
+                        <option value="0">{t('adminClubs.allSports')}</option>
+                        {sports.map((sp) => <option key={sp.SportID} value={String(sp.SportID)}>{sportName(sp, lang)}</option>)}
+                    </select>
                 </div>
                 <DataTable
                     columns={columns}
                     rows={rows}
                     rowKey={(r) => r.ClubID}
                     loading={loading}
-                    emptyMessage={q || status ? t('adminClubs.noneFound') : t('adminClubs.none')}
+                    emptyMessage={q || status || sport ? t('adminClubs.noneFound') : t('adminClubs.none')}
                     csvName="klubovi.csv"
                 />
             </Panel>

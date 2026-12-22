@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { periodFromMonthInput, periodLabel } from '@library/services/feesService';
+import { chargeName, periodFromMonthInput, periodLabel } from '@library/services/feesService';
 import { slipViewBox, useSlipsService, type ClubSlipRow, type ClubSlipSample, type ClubSlipsSummary, type SlipMailState } from '@library/services/slipsService';
 import { useHeaderTools } from '@/components/AppShell';
 import { ActionButton } from '@/components/ActionButton';
@@ -181,7 +181,7 @@ export const FeeSlipsScreen: React.FC = () => {
                                 {slips.map((r) => (
                                     <tr key={r.SlipID} data-testid={`fees-slip-row-${String(r.SlipID)}`} style={r.Replaced === 1 ? { opacity: 0.6 } : undefined}>
                                         <td><Link to={`/club/fees/members/${String(r.MemberID)}`}>{fullName({ Name: r.Surname, Surname: r.Name })}</Link> <span className="table__muted">{r.MemberNo}</span></td>
-                                        <td>{r.Kind === 'opening' ? t('fees.kind.opening') : `${r.PlanName} ${periodLabel(r.Period)}`}</td>
+                                        <td>{r.Kind === 'opening' ? t('fees.kind.opening') : chargeName(r.PlanName, r.Period)}</td>
                                         <td>{r.PayerName || t('common.dash')}</td>
                                         <td>{money(r.OpenCents)}</td>
                                         <td>

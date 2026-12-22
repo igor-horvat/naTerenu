@@ -19,7 +19,8 @@ CREATE PROCEDURE `ClubRequestCreate`(
     IN _RoleClaimed    VARCHAR(15),      -- president | treasurer | secretary
     IN _PresidentEmail VARCHAR(100),     -- when the asker is not the president
     IN _PresidentName  VARCHAR(100),
-    IN _Note           VARCHAR(500)
+    IN _Note           VARCHAR(500),
+    IN _Sports         JSON              -- task 69, "Koji sport?": [{"SportID": n, "Name": ""}] (SportsPick); NULL = none
 )
 MyProc:BEGIN
     -- A BOARD MEMBER ASKS FOR THEIR CLUB (PLAN §3.1 steps 1-3): any signed-in, verified account.
@@ -30,8 +31,11 @@ MyProc:BEGIN
     -- Codes: 115203 no such active account | 117011 the OIB's checksum | 117006 unknown role,
     --        legal form or bookkeeping | 117021 a club with that OIB is in Na Terenu ("ask your
     --        president for an invitation") | 117022 a request for it is waiting | 117029 too
-    --        many open requests | 117010 rolled back.
-    -- Sets: request { RequestID, ClubID, Status, InRegistry }.
+    --        many open requests | 118031 not a sport of the list | 118032 Ostalo without its name | 118033 more than
+    --        10 sports | 117010 rolled back.
+    -- THE SPORTS (task 69, PLAN §3.1 step 1 "Koji sport?"): kept with the request (ClubRequestSports); the approval makes
+    -- the club's sections from them, each with the sport's default medical interval.
+    -- Sets: request { RequestID, ClubID, Status, InRegistry, Sports }.
     DECLARE myvalid TINYINT UNSIGNED DEFAULT 0;
     DECLARE mystate VARCHAR(10) DEFAULT NULL;
     DECLARE myslug VARCHAR(60) DEFAULT LEFT(IFNULL(_Slug, ''), 60);
@@ -40,6 +44,8 @@ MyProc:BEGIN
     DECLARE myinreg TINYINT UNSIGNED DEFAULT 0;
     DECLARE myclub INT UNSIGNED DEFAULT 0;
     DECLARE myrequest INT UNSIGNED DEFAULT 0;
+    DECLARE mycode INT DEFAULT 0;
+    DECLARE mysports INT DEFAULT 0;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         GET DIAGNOSTICS CONDITION 1 @myerr = MESSAGE_TEXT;
@@ -69,6 +75,10 @@ MyProc:BEGIN
     IF (SELECT COUNT(*) FROM `ClubRequests` q WHERE q.`UserID` = _UserID AND q.`Status` = 'open') >= 3 THEN
         SELECT 117029 AS exit_code; LEAVE MyProc;
     END IF;
+    CALL `SportsPick`(_Sports, mycode);
+    IF mycode <> 0 THEN
+        SELECT mycode AS exit_code; LEAVE MyProc;
+    END IF;
     -- The slug is the club's address later (/k/<slug>): a taken one gets a number.
     WHILE EXISTS (SELECT 1 FROM `Clubs` c WHERE c.`Slug` = myslug) AND myn < 200 DO
         SET myn = myn + 1;
@@ -94,8 +104,13 @@ MyProc:BEGIN
                 IF(_RoleClaimed = 'president', '', LEFT(TRIM(IFNULL(_PresidentName, '')), 100)),
                 LEFT(TRIM(IFNULL(_Note, '')), 500), myinreg, 'open');
     SET myrequest = LAST_INSERT_ID();
+    INSERT INTO `ClubRequestSports` (`RequestID`, `SportID`, `Name`)
+        SELECT myrequest, p.`SportID`, p.`Name` FROM `tmpSportsPick` p ORDER BY p.`SortOrder`, p.`Name`;
+    SET mysports = ROW_COUNT();
     COMMIT;
-    SELECT 'request' AS _set, myrequest AS `RequestID`, myclub AS `ClubID`, 'open' AS `Status`, myinreg AS `InRegistry`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpSportsPick`;
+    SELECT 'request' AS _set, myrequest AS `RequestID`, myclub AS `ClubID`, 'open' AS `Status`, myinreg AS `InRegistry`,
+        mysports AS `Sports`;
     SELECT 0 AS exit_code;
 END $$
 

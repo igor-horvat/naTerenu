@@ -119,10 +119,11 @@ try {
         } else if (step.wait) {
             if (!(await waitFor(step.wait, step.timeout))) { result.ok = false; result.failed = `wait ${step.wait}`; break; }
         } else if (step.fill) {
-            // React tracks the value itself: set it through the element's own setter (an <input>'s or a <textarea>'s), then say so.
+            // React tracks the value itself: set it through the element's own setter (an <input>'s, a <textarea>'s or -- task 69 --
+            // a <select>'s, by an option's value), then say so: 'input' for a field, 'change' for a select (React reads only that there).
             await evaluate(`(() => { const el = ${q(step.fill)}; if (!el) throw new Error('no ${step.fill}');
                 Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, ${JSON.stringify(step.value)});
-                el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+                el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); })()`);
         } else if (step.check) {
             await evaluate(`(() => { const el = ${q(step.check)}; if (!el) throw new Error('no ${step.check}'); if (!el.checked) el.click(); })()`);
         } else if (step.click) {

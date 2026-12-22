@@ -10,6 +10,8 @@ MyProc:BEGIN
     -- typed text (folded) when neither has one; no place is never the same place; touching ends are no clash; cancelled
     -- occurrences never clash. IT WARNS AND NEVER BLOCKS: the event is saved, the answer carries this set and the screens
     -- show it. calendarRules.ts findClashes is its twin. Internal; selects 'clashes' (at most 50 rows).
+    -- Task 70: then 'bookingClashes' -- the members' bookings under the event's occurrences at a court (PLAN §4.18 step 3,
+    -- CourtBookingClashesSelect): the board may cancel them with a reason.
     DECLARE myclub INT UNSIGNED DEFAULT 0;
     DECLARE myfirst, mylast, myfrom, myto, mytoday DATE;
     SELECT e.`ClubID`, DATE(e.`StartLocal`), IF(e.`RepeatDays` = 0, DATE(e.`EndLocal`), e.`RepeatUntil`)
@@ -39,6 +41,11 @@ MyProc:BEGIN
         LEFT JOIN `Places` p ON p.`PlaceID` = a.`PlaceID`
         ORDER BY a.`StartUtc`, b.`StartUtc`, b.`EventID`
         LIMIT 50;
+    DROP TEMPORARY TABLE IF EXISTS `tmpClashSpans`;
+    CREATE TEMPORARY TABLE `tmpClashSpans` ENGINE=InnoDB AS
+        SELECT a.`PlaceID`, a.`StartLocal`, a.`EndLocal` FROM `tmpClashMine` a
+        INNER JOIN `Places` p ON p.`PlaceID` = a.`PlaceID` AND p.`Kind` = 'court';
+    CALL `CourtBookingClashesSelect`(myclub);
     DROP TEMPORARY TABLE IF EXISTS `tmpClashMine`;
 END $$
 

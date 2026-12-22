@@ -62,4 +62,10 @@ export interface ScreenNavigationProps {
     onOpenObligations: () => void;
     /** Task 50: Danas' Blagajna tile (Brzi unos), for the roles KLUB_MENU gives Blagajna. */
     onOpenTreasury: () => void;
+    /** Task 70: one court booking (Raspored's rows, Početna's tile). */
+    onOpenBooking: (bookingID: number) => void;
+    /** Task 74: one tournament match's page (Početna's Meč danas tile). */
+    onOpenTournamentMatch: (matchID: number) => void;
+    /** Task 72: one private lesson (Raspored's row). */
+    onOpenLesson: (lessonID: number) => void;
 }

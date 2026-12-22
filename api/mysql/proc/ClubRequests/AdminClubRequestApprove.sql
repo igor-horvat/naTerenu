@@ -14,10 +14,13 @@ MyProc:BEGIN
     -- they claimed (ClubRoleAdd, the one place a role is given), the request is closed, and the
     -- asker gets an alert. WHEN THE ASKER IS NOT THE PRESIDENT, the API invites the president
     -- by e-mail right after (ClubRoleInvite from the console; result.PresidentEmail).
+    -- THE SPORTS THE REQUEST ASKED FOR BECOME THE CLUB'S SECTIONS (task 69, PLAN §3.1 step 1, §4.17), in the same
+    -- transaction: a sport of the list under its Croatian name, Ostalo under the name typed, each with the sport's default
+    -- medical interval (Sports.MedicalMonths); the board may change the interval later (ClubSectionSave).
     -- Codes: 115203 | 117023 no such open request | 117024 no signed DPA with a PDF |
     --        117010 rolled back.
     -- Sets: result { RequestID, ClubID, ClubName, Status, UserID, Role, AskerEmail, AskerName,
-    --       LangID, PresidentEmail, PresidentName }, alerts (0..1).
+    --       LangID, PresidentEmail, PresidentName }, alerts (0..1), sections { SectionID, SportID, Sport, MedicalMonths }.
     DECLARE mysysrole TINYINT UNSIGNED DEFAULT NULL;
     DECLARE myclub INT UNSIGNED DEFAULT NULL;
     DECLARE myuser INT UNSIGNED DEFAULT NULL;
@@ -52,6 +55,13 @@ MyProc:BEGIN
     START TRANSACTION;
     UPDATE `Clubs` SET `Status` = 'setup', `StatusAt` = NOW() WHERE `ClubID` = myclub;
     CALL `ClubRoleAdd`(myclub, myuser, myrole, '', _AdminUserID, myroleid, mynew);
+    INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`, `MedicalMonths`, `Active`)
+        SELECT myclub, rs.`SportID`, IF(sp.`Kind` = 'other', rs.`Name`, sp.`NameHr`), sp.`MedicalMonths`, 1
+        FROM `ClubRequestSports` rs INNER JOIN `Sports` sp ON sp.`SportID` = rs.`SportID`
+        WHERE rs.`RequestID` = _RequestID
+          AND NOT EXISTS (SELECT 1 FROM `Sections` x WHERE x.`ClubID` = myclub
+                          AND x.`Sport` = IF(sp.`Kind` = 'other', rs.`Name`, sp.`NameHr`))
+        ORDER BY rs.`RequestSportID`;
     UPDATE `ClubRequests` SET `Status` = 'approved', `DecidedByUserID` = _AdminUserID, `DecidedAt` = NOW(), `RefuseReason` = ''
         WHERE `RequestID` = _RequestID;
     INSERT INTO `Notifications` (`UserID`, `FromUserID`, `Type`, `RefID`, `Message`)
@@ -69,6 +79,8 @@ MyProc:BEGIN
         WHERE c.`ClubID` = myclub;
     SELECT 'alerts' AS _set, n.`NotificationID`, n.`UserID`, n.`Type`, n.`RefID`, n.`Message`
         FROM `Notifications` n WHERE mynotif > 0 AND n.`NotificationID` = mynotif;
+    SELECT 'sections' AS _set, s.`SectionID`, s.`SportID`, s.`Sport`, s.`MedicalMonths`
+        FROM `Sections` s WHERE s.`ClubID` = myclub ORDER BY s.`SectionID`;
     SELECT 0 AS exit_code;
 END $$
 

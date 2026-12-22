@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BOOKKEEPING, LEGAL_FORMS, REQUEST_ROLES, type Bookkeeping, type LegalForm } from '@library/services/clubsService';
+import { BOOKKEEPING, LEGAL_FORMS, REQUEST_ROLES, useClubsService, type Bookkeeping, type LegalForm, type Sport } from '@library/services/clubsService';
 import { isValidOib, useClubRequestsService, type MyClubRequest, type RnoLookup } from '@library/services/clubRequestsService';
 
 import { BottomButton } from '../../components/BottomButton';
@@ -20,7 +20,7 @@ import { useClubs } from '../../hooks/useClubs';
 import { ROLE_KEY } from '../../utils/labels';
 import {
     CR_FIELDS, CR_FIELD_INPUT, CR_FIELD_KEY, CR_STATUS_KEY, createBody, crBlocked, crStatusHint, crStepReason, crTone, crWhatIs, emptyCrForm,
-    nextCrStep, switchNote, type CrField, type CrForm, type CrStep,
+    nextCrStep, switchNote, type CrField, type CrForm, type CrStep, otherChosen, sportChosen, sportsLines, toggleSport, FEATURE_GROUP_KEY,
 } from '../../utils/clubRequestView';
 import { toneColors } from '../../utils/tone';
 import type { WhatIsParams } from '../../utils/whatIsView';
@@ -43,6 +43,7 @@ import { makeStyles } from './styles';
  *   the tax profile    Pravni oblik, U sustavu PDV-a?, Obveznik poreza na dobit?, Knjigovodstvo: one each, preselected as before,
  *                      the live note of what it switches under each (`cr-switches` on Knjigovodstvo's)
  *   founded            Godina osnivanja, said as required
+ *   sports             Koji sport? (task 69): the list as chosen Rows (one or more), Ostalo's typed name, the live line (`sportsLines`)
  *   role               Vaša uloga u klubu: NONE PRESELECTED (Predsjednik was); a tap goes on
  *   president          not the president: the president's e-mail and name
  *   note               Napomena (nije obavezno), "Ne učitavate nikakve dokumente …", **Pošalji zahtjev**: THE OLD BODY (`createBody`)
@@ -67,11 +68,12 @@ const BOOKKEEPING_KEY: Record<Bookkeeping, string> = { single: 'app:clubRequest.
 type Level = { kind: 'step'; step: CrStep } | { kind: 'field'; field: CrField } | { kind: 'request'; requestID: number };
 
 export default function ClubRequestScreen({ onClose, onOpenClubs, onOpenWhatIs, onOpenHelp }: ClubRequestScreenProps) {
-    const { t } = useTranslation('app');
+    const { t, i18n } = useTranslation('app');
     const styles = useThemedStyles(makeStyles);
     const { colors } = useTheme();
     const sizes = useSizes();
     const svc = useClubRequestsService();
+    const clubsSvc = useClubsService();
     const { loadMine } = useClubs();
     const isOffline = useOfflineModeStore((s) => s.isOffline);
     const [requests, setRequests] = useState<MyClubRequest[] | null>(null);
@@ -83,6 +85,8 @@ export default function ClubRequestScreen({ onClose, onOpenClubs, onOpenWhatIs, 
     const [error, setError] = useState<string | null>(null);
     const [sent, setSent] = useState(false);
     const [levels, setLevels] = useState<Level[]>([]);
+    const [sports, setSports] = useState<Sport[] | null>(null);
+    const [sportsFailed, setSportsFailed] = useState(false);
 
     const loadRequests = useCallback(async () => {
         const r = await svc.mine();
@@ -92,6 +96,14 @@ export default function ClubRequestScreen({ onClose, onOpenClubs, onOpenWhatIs, 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     useEffect(() => { void loadRequests(); }, [loadRequests]);
+
+    /** The sports list for Koji sport? (task 69), read once when the form opens. */
+    const loadSports = useCallback(async () => {
+        const r = await clubsSvc.sports();
+        if (r.success && r.data) { setSports(r.data.sports); setSportsFailed(false); } else setSportsFailed(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    useEffect(() => { if (form && sports === null && !sportsFailed) void loadSports(); }, [form, sports, sportsFailed, loadSports]);
 
     const push = (l: Level) => { setError(null); setLevels((x) => [...x, l]); };
     const back = () => {
@@ -140,7 +152,7 @@ export default function ClubRequestScreen({ onClose, onOpenClubs, onOpenWhatIs, 
     const toned = (kind: 'good' | 'bad') => ({ color: toneColors(colors, kind).text });
     const offReason = isOffline ? t('profile.offlineHint') : null;
     const roleWord = (r: string) => t(ROLE_KEY[r] ?? 'app:role.unknown');
-    const field = (k: 'founded' | 'presidentEmail' | 'presidentName' | 'note' | CrField, opts: {
+    const field = (k: 'founded' | 'presidentEmail' | 'presidentName' | 'note' | 'otherName' | CrField, opts: {
         label?: string; hideLabel?: boolean; max: number; numeric?: boolean; email?: boolean; placeholder?: string; multiline?: boolean; autoFocus?: boolean;
     }) => (
         <>
@@ -275,6 +287,38 @@ export default function ClubRequestScreen({ onClose, onOpenClubs, onOpenWhatIs, 
                     </>,
                     nextButton('founded'), 'cr-step-founded',
                 );
+            case 'sports': {
+                const lines = sportsLines(form, i18n.language);
+                return page(
+                    <>
+                        {question(t('clubRequest.sportsQuestion'))}
+                        <Text style={styles.line}>{t('clubRequest.sportsHint')}</Text>
+                        {sportsFailed ? (
+                            <Row title={t('clubRequest.sportsLoadFailed')} line={t('schedule.retry')} wrap onPress={() => { setSportsFailed(false); void loadSports(); }} testID="cr-sports-failed" />
+                        ) : sports === null ? <ActivityIndicator color={colors.primary} /> : (
+                            <View style={[styles.group, { gap: sizes.gap }]}>
+                                {sports.map((sp) => (
+                                    <Row key={sp.SportID} title={i18n.language === 'en' ? sp.NameEn : sp.NameHr} chosen={sportChosen(form, sp.SportID)}
+                                        onPress={() => setForm(toggleSport(form, sp))} testID={`cr-sport-${sp.Code}`} />
+                                ))}
+                            </View>
+                        )}
+                        {otherChosen(form) ? field('otherName', { label: t('clubRequest.otherName'), max: 60 }) : null}
+                        {lines.length > 0 ? (
+                            <View style={styles.noteBox} testID="cr-sports-line" accessibilityLiveRegion="polite">
+                                {lines.map((l, i) => (
+                                    <Text key={`${String(i)}-${l.name}`} style={styles.noteText}>
+                                        {l.groups.length > 0
+                                            ? t('clubRequest.sportLine', { sport: l.name || t('clubRequest.otherName'), what: l.groups.map((g) => t(FEATURE_GROUP_KEY[g])).join(', ') })
+                                            : t('clubRequest.sportBasic', { sport: l.name || t('clubRequest.otherName') })}
+                                    </Text>
+                                ))}
+                            </View>
+                        ) : null}
+                    </>,
+                    nextButton('sports'), 'cr-step-sports',
+                );
+            }
             case 'role':
                 return page(
                     <>

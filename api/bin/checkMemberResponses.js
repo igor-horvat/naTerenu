@@ -2,7 +2,8 @@
 /**
  * THE CONTACT-DETAILS CHECK (task 19; PLAN §4.0 "members' contact details are hidden from each other by default", §4.9 rule 5,
  * §2.1, §5.12): calls EVERY MEMBER-FACING GET ROUTE of the running local API -- the list comes from its own Swagger document --
- * as each demo persona (a parent, another parent, a helper, a coach, a 16-year-old player), with every id of the demo clubs'
+ * as each demo persona (a parent, another parent, a helper, a coach, a 16-year-old player; since task 70 TK Primjer's parent, adult
+ * player and coach), with every id of the demo clubs'
  * records the route can take (their own and everybody else's), and FAILS when an answer carries ANOTHER PERSON'S e-mail,
  * phone, address or OIB beyond what the plan allows that persona:
  *   everyone      their own account's e-mail and phone, their own contact rows, what they typed on their own sign-up
@@ -66,6 +67,10 @@ const PERSONAS = [
     { key: 'trener1', email: 'trener1@naterenu.test', what: 'a coach (U9, U11)' },
     { key: 'trener2', email: 'trener2@naterenu.test', what: 'a coach (U11, U13)' },
     { key: 'dino', email: 'dino.maric@naterenu.test', what: 'a player of 16 with his own account' },
+    // task 70: TK Primjer (courts and booking) -- a parent who books for her daughter, an adult player who books for himself, the coach
+    { key: 'mamaServic', email: 'mama.servic@naterenu.test', what: 'a parent at TK Primjer (Mia Servić\'s mother; books a court)' },
+    { key: 'igracTk', email: 'igrac.tk@naterenu.test', what: 'an adult player at TK Primjer (books a court)' },
+    { key: 'trenerTk', email: 'trener.tk@naterenu.test', what: 'TK Primjer\'s coach (the day\'s sheet with names)' },
 ];
 
 // Routes that are not member-facing (our admin's, the console's platform part) or not a GET of data.
@@ -87,7 +92,7 @@ async function main() {
         dateStrings: true, charset: 'utf8mb4',
     });
     const q = async (sql, p = []) => (await db.query(sql, p))[0];
-    const clubs = (await q("SELECT ClubID FROM Clubs WHERE Slug IN ('nk-primjer', 'kk-primjer') ORDER BY ClubID")).map((r) => r.ClubID);
+    const clubs = (await q("SELECT ClubID FROM Clubs WHERE Slug IN ('nk-primjer', 'kk-primjer', 'tk-primjer') ORDER BY ClubID")).map((r) => r.ClubID);
     if (clubs.length === 0) { console.error('ERROR: no demo clubs (bash bin/seedDemo.sh)'); process.exit(2); }
     const IN = clubs.join(',');
 
@@ -206,7 +211,26 @@ async function main() {
         InviteID: await ids(`SELECT InviteID FROM MemberInvites WHERE ClubID IN (${IN}) UNION SELECT InviteID FROM Invites WHERE ClubID IN (${IN}) UNION SELECT InviteID FROM GuardianInvites`),
         AnnouncementID: await ids(`SELECT AnnouncementID FROM ClubAnnouncements WHERE ClubID IN (${IN})`),
         FileID: await ids(`SELECT f.FileID FROM ClubAnnouncementFiles f INNER JOIN ClubAnnouncements a ON a.AnnouncementID = f.AnnouncementID WHERE a.ClubID IN (${IN})`),
-        Slug: ['nk-primjer', 'kk-primjer'],
+        // task 70: a booking's page (/bookings/:BookingID), the courts' periods and blocks
+        BookingID: await ids(`SELECT BookingID FROM Bookings WHERE ClubID IN (${IN})`),
+        PeriodID: await ids(`SELECT PeriodID FROM CourtPeriods WHERE ClubID IN (${IN})`),
+        BlockID: await ids(`SELECT BlockID FROM CourtBlocks WHERE ClubID IN (${IN})`),
+        // task 72: a lesson's page and its players' medical icons (/lessons/:LessonID), a coach's slots, types and packs
+        LessonID: await ids(`SELECT LessonID FROM Lessons WHERE ClubID IN (${IN})`),
+        SlotID: await ids(`SELECT SlotID FROM LessonSlots WHERE ClubID IN (${IN})`),
+        TypeID: await ids(`SELECT TypeID FROM LessonTypes WHERE ClubID IN (${IN})`),
+        PackID: await ids(`SELECT PackID FROM LessonPacks WHERE ClubID IN (${IN})`),
+        // task 73: a ladder (/ladders/:LadderID, its moves), a player's page (/ladder-players/:PlayerID), a challenge's (/ladder/challenges/:ChallengeID)
+        LadderID: await ids(`SELECT LadderID FROM Ladders WHERE ClubID IN (${IN})`),
+        PlayerID: await ids(`SELECT p.LadderPlayerID FROM LadderPlayers p INNER JOIN Ladders l ON l.LadderID = p.LadderID WHERE l.ClubID IN (${IN})`),
+        ChallengeID: await ids(`SELECT ChallengeID FROM LadderChallenges WHERE ClubID IN (${IN})`),
+        // task 74: a tournament (/tournaments/:TournamentID, its order of play's PDF), an event (/tournament-events/:TournamentEventID, its
+        // draw's PDF), a match (/tournament-matches/:MatchID); EntryID is in POST routes only
+        TournamentID: await ids(`SELECT TournamentID FROM Tournaments WHERE ClubID IN (${IN})`),
+        TournamentEventID: await ids(`SELECT TournamentEventID FROM TournamentEvents WHERE ClubID IN (${IN})`),
+        EntryID: await ids(`SELECT EntryID FROM TournamentEntries WHERE ClubID IN (${IN})`),
+        MatchID: await ids(`SELECT MatchID FROM TournamentMatches WHERE ClubID IN (${IN})`),
+        Slug: ['nk-primjer', 'kk-primjer', 'tk-primjer'],
     };
     // pairs that belong together
     const pairs = {
@@ -225,6 +249,10 @@ async function main() {
         ClubID: String(clubs[0]), From: addDays(-14), To: addDays(28), Date: addDays(0), Day: addDays(0), Q: 'an', Year: String(today.getFullYear()),
         Period: `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}`, Format: 'xlsx', Lang: 'hr', GroupID: String(pools.GroupID[0] ?? ''),
         Limit: '50', Scope: 'current',
+        // task 72: the coach hours' month, a coach's free times of one type (Toni's, the demo's)
+        Month: `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}`,
+        CoachUserID: String((await q("SELECT UserID FROM Users WHERE Email = 'trener.tk@naterenu.test'"))[0]?.UserID ?? ''),
+        TypeID: String(pools.TypeID[0] ?? ''),
     };
     /** A required query parameter with a pool is walked over the pool too (both clubs, every group). */
     const QUERY_POOLS = { ClubID: pools.ClubID, GroupID: pools.GroupID };

@@ -57,10 +57,38 @@ CREATE TABLE IF NOT EXISTS `Notifications` (
     --   club_close_asked  OUR ADMIN: a president asked to close a club (RefID = ClubClosures.ClosureID;
     --                     message = the club)                                                             (task 26)
     --   club_closed       the club was closed (RefID = the club; message = the club): its board            (task 26)
+    --   booking_cancelled the club cancelled a court booking (RefID = Bookings.BookingID; message = the
+    --                     sentence with the court, the time and the reason): the booker              (task 70)
+    --   lesson_booked     a private lesson was booked (RefID = Lessons.LessonID; message = who, the type and the
+    --                     time): the lesson's coach                                                      (task 72)
+    --   lesson_cancelled  a private lesson was cancelled (RefID = Lessons.LessonID; message = the sentence with
+    --                     the time and the reason): the coach cancelled -> each player's own account, every
+    --                     full guardian and the booker; a member cancelled -> the coach                  (task 72)
+    --   ladder_challenged a ladder challenge was made (RefID = LadderChallenges.ChallengeID; message = who, the
+    --                     ladder and the answer's day): the challenged side's adults -- the player's own
+    --                     account and every FULL guardian of a child (never a helper)                   (task 73)
+    --   ladder_answered   accepted with the times / declined / a time picked: the other side's adults    (task 73)
+    --   ladder_deadline   a deadline near or passed (the answer's last day, the play's, expired, lapsed):
+    --                     the side(s) concerned (the daily step 'ladder')                               (task 73)
+    --   ladder_result     a result was entered, to confirm within 48 hours: the other side's adults      (task 73)
+    --   ladder_disputed   a result was disputed: the club's president and secretary                     (task 73)
+    --   ladder_decided    the board decided a dispute or entered a result: both sides' adults           (task 73)
+    --   ladder_moved      the board moved a player by hand (RefID = Ladders.LadderID; message = from, to,
+    --                     why): the player's adults                                                     (task 73)
+    --   tournament_partner a doubles partner is asked to confirm an entry (RefID = Tournaments.TournamentID;
+    --                     message = who, the event): the partner's own account and every FULL guardian  (task 74)
+    --   tournament_entry  the partner answered, or the board withdrew an entry (RefID = the tournament): the
+    --                     entry's adults                                                               (task 74)
+    --   tournament_draw   an event's draw was made or made again (RefID = TournamentEvents.TournamentEventID):
+    --                     every entered player's adults                                                (task 74)
+    --   tournament_match  a match was set on a court and a time, or moved (RefID = TournamentMatches.MatchID;
+    --                     message = the court, the time, the opponent): both sides' adults             (task 74)
+    --   tournament_result a result to confirm within 48 hours, or confirmed (RefID = the match): a side's adults (task 74)
+    --   tournament_disputed a result was disputed (RefID = the match): the club's president and secretary  (task 74)
     -- A new value is appended (one ALTER in that task's transform, folded back into this
     -- file). AdminUserErase lists the types that are KEPT (unattributed) when the person
     -- who triggered them is erased.
-    `Type`           ENUM('club_role_added','guardian_added','guardian_invite','guardian_removed','guardian_changed','reminder','club_request_approved','club_request_refused','member_invite','member_request','member_request_decided','guardian_age18','signup_request','signup_decided','signup_question','slip_new','fee_reminder','event_cancelled','event_changed','rsvp_reminder','chat_report','chat_concern','announcement','announcement_corrected','medical_reminder','medical_digest','background_reminder','coach_warnings','coach_proposal','coach_proposal_decided','poll','club_export_ready','club_export_failed','club_close_asked','club_closed') NOT NULL,
+    `Type`           ENUM('club_role_added','guardian_added','guardian_invite','guardian_removed','guardian_changed','reminder','club_request_approved','club_request_refused','member_invite','member_request','member_request_decided','guardian_age18','signup_request','signup_decided','signup_question','slip_new','fee_reminder','event_cancelled','event_changed','rsvp_reminder','chat_report','chat_concern','announcement','announcement_corrected','medical_reminder','medical_digest','background_reminder','coach_warnings','coach_proposal','coach_proposal_decided','poll','club_export_ready','club_export_failed','club_close_asked','club_closed','booking_cancelled','lesson_booked','lesson_cancelled','ladder_challenged','ladder_answered','ladder_deadline','ladder_result','ladder_disputed','ladder_decided','ladder_moved','tournament_partner','tournament_entry','tournament_draw','tournament_match','tournament_result','tournament_disputed') NOT NULL,
     `RefID`          INT UNSIGNED DEFAULT NULL COMMENT 'What the alert is about, depending on type',
     `Message`        VARCHAR(255) NOT NULL,
     `IsRead`         TINYINT UNSIGNED NOT NULL DEFAULT 0,

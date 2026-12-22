@@ -78,6 +78,10 @@ export interface HomeInput {
     medical: readonly Row[];
     consentMembers: readonly Row[];
     consentCurrent: readonly Row[];
+    /** Task 70: BookingsMine's rows for today (Početna's tile while a booking is today). */
+    bookings?: readonly Row[];
+    /** Task 74: TournamentsMine's matches (the next 14 days; Početna shows the day's). */
+    tournamentMatches?: readonly Row[];
 }
 
 export interface HomeAnswer {
@@ -89,6 +93,10 @@ export interface HomeAnswer {
     announcements: Row[];
     polls: Row[];
     warnings: Row[];
+    /** Task 70: today's court bookings still to end (mine and my people's), by their start. */
+    bookings: Row[];
+    /** Task 74: my people's tournament matches today (Meč danas), by their time; PersonIDs = whose. */
+    tournamentMatches: Row[];
     counts: { events: number; fees: number; announcements: number; important: number; polls: number; warnings: number };
 }
 
@@ -160,8 +168,35 @@ export function homeOf(x: HomeInput): HomeAnswer {
     const rank = (w: Row): number => (w['Kind'] === 'medical' ? (w['Status'] === 'expiring' ? 1 : 0) : 2);
     warnings.sort((a, b) => rank(a) - rank(b));
 
+    // task 70: today's bookings, not cancelled, not over (BookingsMine already says whose); the person the booking is for, or me
+    // when I booked it for somebody who is not a member (staff)
+    const bookings = (x.bookings ?? [])
+        .filter((b) => cellText(b['Status']) === 'booked' && cellText(b['Day']) === x.today && cellText(b['EndUtc']) > x.nowIso)
+        .map((b) => {
+            const pid = num(b, 'PersonID');
+            const ids = pid > 0 ? [pid] : num(b, 'BookedByMe') === 1 && myPersonID > 0 ? [myPersonID] : [];
+            return {
+                BookingID: num(b, 'BookingID'), ClubID: num(b, 'ClubID'), ClubName: cellText(b['ClubName']), Court: cellText(b['Court']),
+                StartLocal: cellText(b['StartLocal']), EndLocal: cellText(b['EndLocal']), ForName: cellText(b['ForName']), Level: cellText(b['Level']),
+                PersonIDs: ids,
+            };
+        })
+        .sort((a, b) => (a.StartLocal < b.StartLocal ? -1 : a.StartLocal > b.StartLocal ? 1 : a.BookingID - b.BookingID));
+
+    // task 74: today's tournament matches of my people (TournamentsMine already says whose: PersonIDs, a comma list)
+    const tournamentMatches = (x.tournamentMatches ?? [])
+        .filter((m) => cellText(m['Day']) === x.today)
+        .map((m) => ({
+            MatchID: num(m, 'MatchID'), TournamentID: num(m, 'TournamentID'), TournamentName: cellText(m['TournamentName']),
+            TournamentEventID: num(m, 'TournamentEventID'), EventName: cellText(m['EventName']), ClubID: num(m, 'ClubID'), ClubName: cellText(m['ClubName']),
+            Stage: cellText(m['Stage']), GroupNo: num(m, 'GroupNo'), Round: num(m, 'Round'), StartLocal: cellText(m['StartLocal']), NotBefore: num(m, 'NotBefore'),
+            Court: cellText(m['Court']), Name1: cellText(m['Name1']), Name2: cellText(m['Name2']), MySides: num(m, 'MySides'),
+            PersonIDs: cellText(m['PersonIDs']).split(',').map(Number).filter((n) => n > 0),
+        }))
+        .sort((a, b) => (a.StartLocal < b.StartLocal ? -1 : a.StartLocal > b.StartLocal ? 1 : a.MatchID - b.MatchID));
+
     return {
-        today: x.today, people, memberships, events, fees, announcements, polls, warnings,
+        today: x.today, people, memberships, events, fees, announcements, polls, warnings, bookings, tournamentMatches,
         counts: {
             events: events.length, fees: fees.length, announcements: announcements.length,
             important: announcements.filter((a) => num(a, 'IsImportant') === 1).length, polls: polls.length, warnings: warnings.length,

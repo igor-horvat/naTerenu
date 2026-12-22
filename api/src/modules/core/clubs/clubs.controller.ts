@@ -12,10 +12,10 @@ import { RequestID, Roles } from '../../../common/decorators';
 import { cellText, pickRow, pickSet } from '../../../common/database/resultSets';
 import { sniffFileType } from '../../../common/s3/fileType';
 import { S3Service } from '../../../common/s3/s3.service';
-import { CLUB_IMAGE_MAX_BYTES, CLUB_IMAGE_MIMES, needsGroups } from './clubRules';
+import { CLUB_FEATURES, CLUB_IMAGE_MAX_BYTES, CLUB_IMAGE_MIMES, needsGroups } from './clubRules';
 import {
     BankAccountDto, BankAccountParam, ClubIdParam, ClubRoleIdParam, PlaceDto, PlaceParam, RoleGroupsDto, RoleInviteDto, SafeguardingDto, SectionDto,
-    SectionParam, SetActiveClubDto, UpdateClubDto,
+    SectionParam, SetActiveClubDto, UpdateClubDto, FeatureParam, FeatureSetDto,
 } from './dto';
 import { INVITE_EXPIRES_DAYS, newInviteToken } from './inviteToken';
 import { ClubsNotifyService } from './clubsNotify.service';
@@ -56,7 +56,7 @@ export class ClubsController {
     @Get('/')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ clubs: [{ ClubID, ShortName, LegalName, Slug, City, Status, HasLogo, Roles: "coach,treasurer", IsActive }], roles: [{ ClubRoleID, ClubID, Role, GroupIDs }], ActiveClubID } -- the clubs where I have a CLUB ROLE. Clubs where I am only a parent come with the member records (task 08).' })
+    @ApiOkResponse({ description: '{ clubs: [{ ClubID, ShortName, LegalName, Slug, City, Status, HasLogo, Roles: "coach,treasurer", IsActive }], roles: [{ ClubRoleID, ClubID, Role, GroupIDs }], ActiveClubID, sports: [{ ClubID, SportID, Code, Kind, NameHr, NameEn, Name }], features: [{ ClubID, Feature, Task, Enabled, IsOn }] } -- the clubs where I have a CLUB ROLE. Clubs where I am only a parent come with the member records (task 08); their sports and offered features are here too (task 69).' })
     async mine(@RequestID() requestID: string, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET clubs => validationOK' });
         const ret = await this.clubs.mine(requestID, uid(res));
@@ -64,7 +64,23 @@ export class ClubsController {
             clubs: pickSet(ret['data'], 'clubs'),
             roles: pickSet(ret['data'], 'roles'),
             ActiveClubID: pickRow(ret['data'], 'settings')?.['ActiveClubID'] ?? null,
+            sports: pickSet(ret['data'], 'sports'),
+            features: pickSet(ret['data'], 'features'),
         });
+    }
+
+    /**
+     * THE SPORTS LIST (task 69, PLAN §4.17), for anybody signed in: Prijava kluba's "Koji sport?" and the sections'
+     * picker. Declared before '/:ClubID', so 'sports' is never read as a club's id.
+     */
+    @Get('/sports')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ sports: [{ SportID, Code, NameHr, NameEn, Kind, MedicalMonths, SortOrder }], features: [{ key, kinds, task }] } -- the active sports in the list\'s order (Ostalo last), and what each kind switches on.' })
+    async sports(@RequestID() requestID: string, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET clubs/sports => validationOK' });
+        const ret = await this.clubs.sports(requestID);
+        res.json({ sports: pickSet(ret['data'], 'sports'), features: CLUB_FEATURES });
     }
 
     /** The active club of "Klub" mode, kept on the server (UserSettings.ActiveClubID). 0 = none. */
@@ -129,7 +145,32 @@ export class ClubsController {
         res.json({
             club: pickRow(d, 'club'), my: pickRow(d, 'my'), tax: pickRow(d, 'tax') ?? null, bankAccounts: pickSet(d, 'bankAccounts'),
             seasons: pickSet(d, 'seasons'), sections: pickSet(d, 'sections'), places: pickSet(d, 'places'), groups: pickSet(d, 'groups'),
+            features: pickSet(d, 'features'),
         });
+    }
+
+    /**
+     * Postavke kluba › Moduli (task 69, PLAN §4.17): THE PRESIDENT switches a feature the club's sports offer off, or on
+     * again. Audited ('club.feature'), a refusal too.
+     */
+    @Put('/:ClubID/features/:Feature')
+    @Roles('user')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ Feature, Task, Offered, Enabled, IsOn }' })
+    @ApiNotAcceptableResponse({ description: 'Not the president (117002), closed (117003), paused (117004), no such feature (42206, 118035), not offered to the club (118036), 42207.' })
+    async featureSet(@RequestID() requestID: string, @Param() param: FeatureParam, @Body() body: FeatureSetDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT clubs/:id/features/:feature => validationOK' });
+        const actor = uid(res);
+        const row = await this.audit.runAudited(requestID,
+            { actorUserID: actor, action: 'club.feature', targetType: 'club', targetID: param.ClubID },
+            async () => pickRow((await this.clubs.featureSet(requestID, actor, param.ClubID, param.Feature, body.Enabled))['data'], 'feature') ?? {},
+            (r) => ({
+                summary: `Club #${String(param.ClubID)}: ${param.Feature} ${body.Enabled === 1 ? 'on' : 'off'} (the president)`,
+                details: { feature: param.Feature, from: Number(r['Before'] ?? 1), to: body.Enabled },
+            }));
+        this.notify.afterClubChange(requestID, param.ClubID, 'data');
+        // Before is the audit's only (what the switch was): the answer is the feature's row as it is now.
+        res.json(Object.fromEntries(Object.entries(row).filter(([k]) => k !== 'Before')));
     }
 
     /**

@@ -120,6 +120,15 @@ describe('every club procedure checks the caller\'s role in that club; nothing i
     it('every proc that takes a _ClubID from a caller asks ClubAccessGet (a club role) or MemberAccessCheck (a member, a parent), or is our admin\'s (Role 0 / 1), or is internal', () => {
         const internal = new Set(['ClubAccessGet', 'ClubWriteCheck', 'ClubSendCheck', 'ClubEffectivePlanGet', 'ClubPlanCheck', 'ClubRoleAdd', 'ReminderQueueAdd',
             'ClubTaxSwitchesGet', 'ClubChecklistState', 'MemberNumberNext',
+            // task 70: the courts' rules, hours, blocks and what takes a court; the members a user acts for; the bookings under an event
+            // or a block -- called by procs that checked their caller (BookingCreate, BookingDayGet, ClubCourtBlockAdd, EventClashesSelect ...)
+            'CourtRulesRead', 'CourtHoursFill', 'CourtBlocksFill', 'CourtBusyFill', 'BookingMyMembersFill', 'CourtBookingClashesSelect',
+            // task 71: a booking's price, the club's billing settings, the month's charges -- called by procs that checked their caller
+            // (BookingCreate, BookingCancel, BookingNoShowSet, ClubCourtChargesRun) and by the daily step's CourtChargesDaily
+            'CourtPriceFill', 'CourtPriceSettingsRead', 'CourtChargesRun',
+            // task 72: does a coach give lessons, may they take a minor that day, the club's lesson billing -- called by procs that
+            // checked their caller (LessonSlotsOpen, LessonBook, LessonFreeGet, LessonsCoachGet, ClubLessonsGet ...)
+            'LessonCoachCheck', 'LessonCoachMinorsOk', 'LessonSettingsRead',
             // task 12: called by ClubChargeRunDraft (which asked ClubAccessGet) and by the daily job's ChargeRunsDaily
             'ChargeRunDraftDo', 'FeeRunCandidates',
             // task 13: "has the club a default account" -- asked by procs that checked their caller, and by the worker's
@@ -166,7 +175,11 @@ describe('every club procedure checks the caller\'s role in that club; nothing i
             // task 25: the obligations' fill (called by ClubObligationsRefresh after ClubAccessGet, and by the daily step), the daily
             // step `obligations` itself (no caller: ACTIVE clubs only; a club id only narrows a test's run), and the one writer of a
             // register change (called by ClubUpdate / ClubRoleAdd / ClubRoleRemove after their own checks)
-            'ObligationsFill', 'ObligationsRun', 'ClubRegisterChangeNote']);
+            'ObligationsFill', 'ObligationsRun', 'ClubRegisterChangeNote',
+            // task 69: what a club's sports switch on -- the list worked out for a club (called by ClubGet / ClubsMine /
+            // AdminClubDetail after their own checks, and by the later tasks' procs before they act) and the check a feature's
+            // proc asks (is it on for that club?); neither returns anything but the club's features
+            'ClubFeaturesGet', 'ClubFeatureCheck']);
         const offenders = procFiles()
             .filter((p) => /IN\s+_ClubID\s+INT/i.test(p.sql) && !internal.has(p.name))
             // task 16: EventWriteCheck is the calendar's writer rule and asks ClubAccessGet itself
@@ -292,8 +305,8 @@ describe('the club-status guard: closed takes no writes, paused is read-only, se
             && /CALL `ClubAccessGet`\(/.test(p.sql) && /\b(INSERT INTO|UPDATE|DELETE FROM)\b/.test(p.sql)
             // the user's own setting, and taking an invitation back, are not the club's data
             && !['ClubSetActive', 'InviteRevoke'].includes(p.name));
-        expect(writers.map((p) => p.name).sort()).toEqual(['ClubBankAccountSave', 'ClubGoActive', 'ClubLogoSet', 'ClubPlaceSave', 'ClubRoleGroupsSet', 'ClubRoleInvite',
-            'ClubRoleRemove', 'ClubSafeguardingSet', 'ClubSectionSave', 'ClubUpdate']);
+        expect(writers.map((p) => p.name).sort()).toEqual(['ClubBankAccountSave', 'ClubFeatureSet', 'ClubGoActive', 'ClubLogoSet', 'ClubPlaceSave', 'ClubRoleGroupsSet',
+            'ClubRoleInvite', 'ClubRoleRemove', 'ClubSafeguardingSet', 'ClubSectionSave', 'ClubUpdate']);
         for (const p of writers) expect(p.sql).toMatch(/CALL `ClubWriteCheck`\(/);
         // and the invitation paths that give a role without a caller's role check
         for (const name of ['InviteAccept', 'InviteSignUp', 'InvitesAttachForUser']) expect(strip(proc('Invites', name))).toMatch(/CALL `ClubWriteCheck`\(/);

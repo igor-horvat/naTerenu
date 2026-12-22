@@ -64,7 +64,7 @@ describeWithMysql('the coach register and criminal-record checks on the real dat
         clubID = await ins('INSERT INTO `Clubs` (`Oib`, `LegalName`, `ShortName`, `Slug`, `Status`) VALUES (?, ?, ?, ?, ?)',
             [stamp.slice(-11).padStart(11, '7'), `Background spec ${stamp}`, `Bg spec ${stamp}`, `bg-spec-${stamp}`, 'active']);
         const season = await ins('INSERT INTO `Seasons` (`ClubID`, `Name`, `StartDate`, `EndDate`, `IsCurrent`) VALUES (?, ?, ?, ?, 1)', [clubID, 'Spec', addDays(today, -200), addDays(today, 165)]);
-        const section = await ins("INSERT INTO `Sections` (`ClubID`, `Sport`, `MedicalMonths`) VALUES (?, 'Nogomet', 12)", [clubID]);
+        const section = await ins("INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`, `MedicalMonths`) VALUES (?, (SELECT `SportID` FROM `Sports` WHERE `Code` = 'nogomet'), 'Nogomet', 12)", [clubID]);
         // the groups: no limits, a minors' band, an adults' band, only "born from"; members around the 16 / 18 lines, some left
         const edge = [yearsBefore(today, 18), addDays(yearsBefore(today, 18), 1), yearsBefore(today, 16), addDays(yearsBefore(today, 16), 1)];
         let no = 0;

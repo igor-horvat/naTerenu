@@ -2,7 +2,8 @@ import i18n from 'i18next';
 import { useApiClient } from '@library/providers/ApiClientProvider';
 import type { ApiResponse } from '@library/types';
 import type {
-    Bookkeeping, ClubChecklist, ClubPendingInvite, ClubRole, ClubRolePerson, ClubStatus, LegalForm, RoleInviteInput, RoleInviteResult,
+    Bookkeeping, ClubChecklist, ClubFeatureRow, ClubPendingInvite, ClubRole, ClubRolePerson, ClubStatus, LegalForm, RoleInviteInput,
+    RoleInviteResult, SportKind, SportPick,
 } from '@library/services/clubsService';
 import type { ClubRequestStatus } from '@library/services/clubRequestsService';
 import { config } from '@/environment';
@@ -55,6 +56,49 @@ export interface AdminClubRow {
     /** 1 = a signed data processing agreement is on record. */
     HasDpa: number;
     CreatedAt: string;
+    /** Task 69: the active sections' sports -- '7,17', 'Nogomet, Tenis', 'Football, Tennis' ('' none). */
+    SportIDs?: string;
+    SportsHr?: string;
+    SportsEn?: string;
+}
+
+/** Task 69: a sport of the list as our admin's Sportovi shows it (GET /clubs/admin/sports). */
+export interface AdminSportRow {
+    SportID: number;
+    Code: string;
+    NameHr: string;
+    NameEn: string;
+    Kind: SportKind;
+    MedicalMonths: number;
+    /** The Pravilnik's class (NN 27/2026, Prilog I), '' when the sport is not named there. */
+    MedicalClass: string;
+    /** 1 = the class (and so the interval) was read in the Pravilnik; 0 = 12 months by default. */
+    ClassConfirmed: number;
+    Aliases: string;
+    SortOrder: number;
+    Active: number;
+    /** How many sections, and in how many clubs. */
+    Sections: number;
+    Clubs: number;
+}
+export interface AdminSportInput {
+    Code: string;
+    NameHr: string;
+    NameEn: string;
+    Kind: SportKind;
+    MedicalMonths: number;
+    Aliases: string;
+    SortOrder: number;
+    Active: 0 | 1;
+}
+/** A section with its sport (our admin's club page, task 69). */
+export interface AdminClubSection {
+    SectionID: number; Sport: string; Active: number; MedicalMonths: number; SportID: number; Code: string; Kind: SportKind;
+    NameHr: string; NameEn: string;
+}
+/** A request's sports (task 69): Name is the typed one for Ostalo, '' for a sport of the list. */
+export interface AdminRequestSport {
+    SportID: number; Code: string; Kind: SportKind; NameHr: string; NameEn: string; Name: string; MedicalMonths: number;
 }
 
 export interface AdminClubCore {
@@ -111,6 +155,8 @@ export interface AdminRequestRow {
     RequestID: number; ClubID: number | null; Oib: string; LegalName: string; ShortName: string; City: string | null;
     RoleClaimed: ClubRole; Status: ClubRequestStatus; InRegistry: number; HasDpa: number; AskerName: string; AskerEmail: string;
     CreatedAt: string; DecidedAt: string | null;
+    /** Task 69: the sports asked for, in the list's order ('' none). */
+    SportsHr?: string; SportsEn?: string;
 }
 export interface AdminRequestCore extends AdminRequestRow {
     Address: string; PostalCode: string; RnoNumber: string; LegalForm: LegalForm; InVat: number; ProfitTaxPayer: number;
@@ -123,11 +169,15 @@ export interface AdminRequestDetail {
     registry: RnoRow | null;
     contracts: AdminContract[];
     others: Array<{ RequestID: number; Status: ClubRequestStatus; RefuseReason: string; CreatedAt: string; DecidedAt: string | null }>;
+    /** Task 69: the sports asked for (the approval makes a section of each). */
+    sports?: AdminRequestSport[];
 }
 export interface RequestApproved {
     RequestID: number; ClubID: number; Status: ClubStatus; Role: ClubRole;
     /** 'asker' = the asker is the president; null = the president's invitation could not be made. */
     President: 'asker' | null | { Result: 'added' | 'invited' };
+    /** Task 69: the sections the approval made from the request's sports. */
+    sections?: Array<{ SectionID: number; SportID: number; Sport: string; MedicalMonths: number }>;
 }
 
 /** GET /clubs/admin/:id -- never a member's data. */
@@ -137,6 +187,9 @@ export interface AdminClubDetail {
     invites: ClubPendingInvite[];
     contracts: AdminContract[];
     EffectivePlanID: number | null;
+    /** Task 69: the club's sections with their sports, and the features its sports offer. */
+    sections?: AdminClubSection[];
+    features?: ClubFeatureRow[];
 }
 
 export interface NewClub {
@@ -153,6 +206,8 @@ export interface NewClub {
     Bookkeeping?: Bookkeeping;
     PresidentEmail: string;
     PresidentName?: string;
+    /** Task 69: the club's sports (a section of each, the default interval); Ostalo with its typed Name. */
+    Sports?: SportPick[];
 }
 
 export interface NewClubResult {
@@ -220,8 +275,8 @@ export const useClubsAdminService = () => {
     const api = useApiClient();
 
     // ---- our admin: clubs, status, plan, roles
-    const clubs = (q: { q?: string; status?: string } = {}): Promise<ApiResponse<{ rows: AdminClubRow[] }>> =>
-        api.get(`/api/v1/clubs/admin/list${qs({ q: q.q, status: q.status })}`);
+    const clubs = (q: { q?: string; status?: string; sport?: number } = {}): Promise<ApiResponse<{ rows: AdminClubRow[] }>> =>
+        api.get(`/api/v1/clubs/admin/list${qs({ q: q.q, status: q.status, sport: q.sport || undefined })}`);
     /** A club and its first president's invitation: behind the step-up proof (task 32; 46901 without it). */
     const clubCreate = (c: NewClub, reauthProof?: string): Promise<ApiResponse<NewClubResult>> =>
         api.post('/api/v1/clubs/admin', c, reauthHeaders(reauthProof));
@@ -254,6 +309,11 @@ export const useClubsAdminService = () => {
         api.post(`/api/v1/clubs/admin/requests/${requestID}/approve`, {}, reauthHeaders(reauthProof));
     const requestRefuse = (requestID: number, Reason: string): Promise<ApiResponse<unknown>> =>
         api.post(`/api/v1/clubs/admin/requests/${requestID}/refuse`, { Reason });
+
+    // ---- our admin: the sports list (task 69, PLAN §4.17); a sport's kind decides what a club with it is offered. Audited (sport.save).
+    const sports = (): Promise<ApiResponse<{ rows: AdminSportRow[] }>> => api.get('/api/v1/clubs/admin/sports');
+    const sportSave = (sportID: number, b: AdminSportInput): Promise<ApiResponse<{ SportID: number }>> =>
+        sportID > 0 ? api.put(`/api/v1/clubs/admin/sports/${sportID}`, b) : api.post('/api/v1/clubs/admin/sports', b);
 
     // ---- our admin: the contract record (the DPA above all)
     const contractCreate = (clubID: number, c: ContractInput): Promise<ApiResponse<{ ContractID: number; ClubID: number }>> =>
@@ -318,5 +378,6 @@ export const useClubsAdminService = () => {
         clubs, clubCreate, clubDetail, clubStatus, clubPlan, roleInvite, roleRemove, inviteRevoke,
         contractCreate, contractUpdate, contractFileUpload, contractFileUrl, logoUpload, logoUrl,
         clubChecklist, rnoStatus, rnoDryRun, rnoApply, requests, request, requestApprove, requestRefuse,
+        sports, sportSave,
     };
 };

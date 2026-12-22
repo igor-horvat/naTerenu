@@ -38,12 +38,18 @@ import type { TabName } from './types';
  *   /klub/obavijesti/nova              a new announcement ("Klub" mode; ☰ › Obavijesti kluba is /klub/obavijesti)
  *   /anketa/<id>                       one poll (task 24; its alert opens it), /klub/ankete/nova a new poll ("Klub" ☰ › Ankete is /klub/ankete)
  *   /odluka/<id>                       one decision of a club's register (task 24; ☰ › Odluke is /odluke, "Klub" mode /klub/odluke)
+ *   /rezervacija/<id>                  one court booking (task 70; ☰ › Rezerviraj teren is /rezervacija, "Klub" ☰ › Tereni /klub/tereni)
+ *   /privatni-sati/<id>                one private lesson (task 72; ☰ › Privatni sati is /privatni-sati, "Klub" ☰ › /klub/privatni-sati)
+ *   /rang-lista/<id>, /izazov/<id>     one ladder, one challenge (task 73; ☰ › Rang-lista is /rang-lista, "Klub" ☰ › /klub/rang-liste)
+ *   /turniri/<id>, /turniri/disciplina/<id>, /turnir-mec/<id>   one tournament, one event, one match (task 74; ☰ › Turniri is /turniri,
+ *                                      "Klub" ☰ › /klub/turniri)
  *   /postavke/o-aplikaciji, /postavke/novosti   Postavke › O aplikaciji Na Terenu and NOVOSTI (task 39; ☰ › Postavke is /postavke)
  *   ☰'s rows             each MenuItemDef's `path` (navigation/appTabs.ts): /klubovi, /clanarine,
  *                        /privole, /profil, /postavke, /pomoc, /obavijesti; "Klub" mode's
  *                        /klub/dogadaji, /klub/evidencija, /klub/popis, /klub/clanovi, /klub/upisi,
  *                        /klub/obavijesti, /klub/lijecnicki, /klub/duznici, /klub/blagajna,
- *                        /klub/ankete, /klub/obveze
+ *                        /klub/ankete, /klub/obveze; task 70's /rezervacija and /klub/tereni (shown only while the
+ *                        club's feature `booking` is on: utils/featureGate.ts)
  *
  * A row is a pattern (`:name` is one path segment). A screen with no row keeps the address of
  * the nearest screen below it that has one (its tab's at the bottom); a reload restores it from
@@ -223,6 +229,52 @@ const SCREEN_ROUTES: ScreenRoute[] = [
         pattern: '/odluka/:id',
         open: (p) => (ID.test(p.id) ? { screen: 'decision', decisionID: Number(p.id) } : null),
         match: (s) => (s.screen === 'decision' ? { id: String(s.decisionID) } : null),
+        base: { mode: 'moje', tab: 'you' },
+    },
+    // Task 70. One court booking (Raspored, Početna, the alert of a cancelled one; both modes: what it shows is the API's answer).
+    {
+        pattern: '/rezervacija/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'booking', bookingID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'booking' ? { id: String(s.bookingID) } : null),
+        base: { mode: 'moje', tab: 'schedule' },
+    },
+    // Task 72. One private lesson (Raspored, Privatni sati, the coach's times, an alert; both modes: what it shows is the API's answer).
+    {
+        pattern: '/privatni-sati/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'lesson', lessonID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'lesson' ? { id: String(s.lessonID) } : null),
+        base: { mode: 'moje', tab: 'schedule' },
+    },
+    // Task 73. One ladder ("Klub" › Rang-liste, an alert of a hand move; ☰ › Rang-lista is /rang-lista) and one challenge (its alerts).
+    {
+        pattern: '/rang-lista/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'ladder', ladderID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'ladder' && s.ladderID ? { id: String(s.ladderID) } : null),
+        base: { mode: 'moje', tab: 'you' },
+    },
+    {
+        pattern: '/izazov/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'challenge', challengeID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'challenge' ? { id: String(s.challengeID) } : null),
+        base: { mode: 'moje', tab: 'you' },
+    },
+    // Task 74. One tournament (an alert: a partner's question, an entry), one event (the draw's alert) and one match (its alerts, Meč danas).
+    {
+        pattern: '/turniri/disciplina/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'tournaments', eventID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'tournaments' && s.eventID ? { id: String(s.eventID) } : null),
+        base: { mode: 'moje', tab: 'you' },
+    },
+    {
+        pattern: '/turniri/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'tournaments', tournamentID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'tournaments' && s.tournamentID && !s.eventID ? { id: String(s.tournamentID) } : null),
+        base: { mode: 'moje', tab: 'you' },
+    },
+    {
+        pattern: '/turnir-mec/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'tournamentMatch', matchID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'tournamentMatch' ? { id: String(s.matchID) } : null),
         base: { mode: 'moje', tab: 'you' },
     },
     // Task 17. One occurrence's attendance sheet (opened from Danas, an event, ☰ › Dolasci = /klub/evidencija).

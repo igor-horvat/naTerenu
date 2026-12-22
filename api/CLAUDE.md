@@ -46,7 +46,22 @@ by case ("Bivši korisnik", messages' text gone with a 90-day copy, consents kep
 the jobs worker), closing a club (the president asks, our admin confirms), our admin's read-only support view (DB version 20; "Data rights and
 the club's exit" below). **Task 27 (2026-11-13), pilot readiness: THE FIRST VERSION IS BUILT AND NOT DEPLOYED** -- `bin/rehearsal.sh`
 walks PLAN §3 and §4 on a fresh database in a throwaway MySQL, `GET /check` says how the database and the daily steps are,
-`bin/uptimeCheck.sh` mails when the health check fails, the runbook is revised (no DB version change; "Pilot readiness" below). The spec is
+`bin/uptimeCheck.sh` mails when the health check fails, the runbook is revised (no DB version change; "Pilot readiness" below). **Task 69
+(2026-12-21), the first of six for racket clubs (69–74): the sports list and what each sport switches on** -- `Sports`, `Sections.SportID`,
+the features and the president's switch, the request's sports (DB version 21; "Sports and features" below). **Task 70 (2026-12-21): courts and the booking calendar** -- a place of kind
+`court`, its hours in periods, the club's rules, the board's blocks, members' bookings with the court locked against a double booking, the
+clash warning's bookings (DB version 22; "Courts and booking" below). **Task 71 (2026-12-21): court prices on the member's account** -- price
+rules for members and guests (+ lights), the price worked out in one place and frozen on the booking, a charge per booking or one a month
+(income type `court`, its slip and reminders), late cancels and no-shows by the club's rule, the overdue stop (DB version 23; "Court prices"
+below). **Task 72 (2026-12-21): private lessons with a coach** -- the coaches the board marks, types with packs, free times that hold a
+court, a member's or a full guardian's booking (never a helper; a minor only with a coach with a clear current check), the lesson or the
+pack as a charge (income type `training`), Održan / Nije došao, coach hours (DB version 24; "Private lessons" below). **Task 73
+(2026-12-22): the ladder and challenges** -- ladders per racket section with their rules, joining at the bottom, a challenge within the
+range answered with times, the deadlines by the daily step, the result in tennis sets confirmed in 48 hours or disputed to the board,
+the one move rule logged, the board's move by hand, `MatchResults` kept apart for task 74 (DB version 25; "The ladder" below). **Task 74
+(2026-12-22): club tournaments** -- events in singles or doubles, entries with the fee as a charge, the draw made in TypeScript and checked
+by the proc (seeds and byes, round-robin, groups then knockout), the order of play holding the courts through task 70's blocks, results on
+task 73's `MatchResults`, the winner moving on by itself, the draw's and the order's PDFs (DB version 26; "Tournaments" below). The spec is
 `../docs/PLAN.md`; what is left before the pilot: `../docs/GO-LIVE.md`.
 
 Swagger: `http://localhost:5190/api/v1/docs` locally; on `dev` behind `DOCS_USER` /
@@ -63,7 +78,7 @@ Swagger: `http://localhost:5190/api/v1/docs` locally; on `dev` behind `DOCS_USER
 pnpm install
 npm run build             # nest build (prebuild: ../bin/syncVersion.js copies APPVERSION.txt into the package.json files; no code)
 npm run start:dev         # watch mode, 5190
-pnpm test                 # EVERY spec (jest), the 17 *.db.spec.ts each on a throwaway MySQL of its own with the demo ("Tests" below); ~1.5 min; DB_TESTS=0 skips those
+pnpm test                 # EVERY spec (jest), the 23 *.db.spec.ts each on a throwaway MySQL of its own with the demo ("Tests" below); ~1.5 min; DB_TESTS=0 skips those
 npx jest <name>           # one spec (a *.db.spec.ts brings its own throwaway MySQL too); its XXX_DB_SEED=n repeats a random run
 npm run build && npm run test:platform   # THE PLATFORM END TO END (task 33): the built API on a throwaway MySQL, nothing sent ("Tests" below); port 5190 free (or API_PORT=5198)
 
@@ -103,12 +118,21 @@ PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask19.sh   # ann
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask19ui.sh   # the same in headless Chrome: the console's Nova obavijest -> Tko je pročitao, the mother's Poruke › Obavijesti, the coach's picker, Početna's important one (8 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask20.sh   # medical certificates and the sensitive-data log through the API on a throw-away club: the interval (12 / 24 / the club's shorter), "fit until" shortened (never longer), a new member's month, the secretary records + the coach's roster icon, both looks logged with the role and the app, the treasurer / team manager / other coach / GRANDMOTHER get nothing, the mother's entry "unio roditelj" until confirmed (nothing of hers logged), "who looked at mine", the RSVP list / sheet, the list + Excel (export logged, audited), the president's log, our admin's counts, the daily step (d30, the digest, once, nothing in setup), the exports, A PROC BROKEN ON PURPOSE fails the check (99 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask20ui.sh   # the same in headless Chrome: the console's Uprava (list, a member's panel, an exam recorded), the president's Evidencija uvida, the coach's 🩺 on the roster, the mother's page ("unio roditelj", "Tko je gledao"), the grandmother's nothing (10 checks)
+bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask70.sh   # courts and booking on the demo's TK Primjer, ON A THROWAWAY DATABASE ONLY (it refuses without SCRATCH_SEED): an adult member books Teren 1 tomorrow 18-19, the same hour refused to the next person (118058; off the grid 118053), U10's series on Teren 2 takes its hours (118059), the coach's event over the bookings lists them (bookingClashes), NK Primjer has no Tereni anywhere (118036) (24 checks)
+bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask71.sh   # court prices on TK Primjer, ON A THROWAWAY DATABASE ONLY (SCRATCH_SEED; gives the club a bank account by SQL): the president's rules (118078 names the rule met), per booking a member with a guest 12 EUR (the app's twin over the day sheet agrees) with its reference and slip, in time = the charge goes, late (48 h; 118066 to the member) = it stays, a no-show's fee, MONTHLY last month's two bookings -> one charge "Tereni, <mjesec>: 2 h" with its slip, twice = once, the overdue stop (118080) (54 checks)
+bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask72.sh   # private lessons on TK Primjer, ON A THROWAWAY DATABASE ONLY (SCRATCH_SEED; records Toni's check, moves a lesson into the past by SQL): the president marks Toni, his type and a pack of 5, Tuesdays 17-18 on Teren 3 for four weeks, Teren 3 then busy for everybody (118083), Mia refused while Toni has no check (118094, no reason named), the check recorded, the mother books from a new pack of 5 -> 4 left (one training charge), the grandmother refused (118103), Održan, the pack shows 4, the medical look logged, the coach hours and the CSV (34 checks)
+bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask73.sh   # the ladder on TK Primjer, ON A THROWAWAY DATABASE ONLY (SCRATCH_SEED): the demo's ladder of six, the 5th (Boris) challenges the 3rd (Tea) -> ladder_challenged, Prihvaćam with two times, a court booked from the challenge with both players (Rezerviraj teren), 6:4 6:3 entered and confirmed -> Boris 3rd, Tea and Petar down one, every move logged, the safe days (118115), a hand move audited, no conversation (36 checks)
+bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask74.sh   # tournaments on TK Primjer, ON A THROWAWAY DATABASE ONLY (SCRATCH_SEED): an event, 6 entries and 2 seeds, the seeds get the byes, the first round on Teren 1 and 2 on Saturday at 9 holds them (a booking in the way offered and cancelled), confirmed results fill the semi-finals, the draw PDF opens (52 checks)
+npx jest ladder        # task 73: ladder.spec (the rules, the score's twin, the procs read: role -> ClubWriteCheck -> feature, the one place writer, no chat proc, the transform = tables, the step's instant) and ladder.db.spec (the range, the deadlines over two runs, the safe days, the move rule on random ladders, MatchScoreCheck on random scores, a dispute, the hand move audited, who sees a ladder, a minor's guardians, no conversation, an erased player)
+npx jest tournaments   # task 74: tournaments.spec (the draw's rules for every field and number of seeds, the groups, the tables, the procs read: role -> ClubWriteCheck -> feature, one place each, the transform = tables) and tournaments.db.spec (entries, partners, seeds, the task's draw, the order of play against bookings / events / blocks, results filling the bracket, a dispute, groups into a knockout, every field 2-64 through the proc, an erased player)
+npx jest lessons       # task 72: lessons.spec (the twins, the procs read: role -> ClubWriteCheck -> feature, one insert of a charge, a slot holding its court, the transform = tables) and lessons.db.spec (the minors' rule, a guardian / a helper, packs, the money, every guardian on a message, the task's story)
+npx jest courtPrices   # task 71: courtPrices.spec (the twin's cases, the procs read: one insert, the order of checks, the transform = tables) and courtPrices.db.spec (CourtPriceFill against courtPrice on random rules and asks, overlap refused, both billings over two runs, cancel in time / late / waived, no-show, the stop; fixed seeds, so a failure repeats)
 bash bin/CheckSensitiveProcs.sh  # THE SENSITIVE-DATA CHECK (also run by medical.spec.ts): a proc touching MedicalChecks / BackgroundChecks / ChildWorkBans must call SensitiveAccessLogAdd, or say why not (`-- sensitive-source:` / `-- sensitive-exempt:` + a reason); our admin's / the accountant's procs never touch them; the log is append-only; the three tables have no free-text column (names only)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask21.sh   # the coach register and criminal-record certificates through the API on a throw-away club: a level 1 coach alone on U11 warned (and the other three warnings; they block nothing), the coach's proposal accepted, the secretary "not found" (117891) until the switch (behind the step-up), the president's check after the step-up (46901 without), the refusals, a volunteer added, A BAN (out of U11 / U13 and their chats in the same call, the three dates, 117895 to put him back), "who looked at mine", the daily step (counts only, once, a step's day), the lift, our admin nothing, the exports (111 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask21ui.sh   # the same in headless Chrome: the console's Treneri (the warning, the panel), Posebna uvjerenja (the secretary's "Nije pronađeno"; the president's check through the password prompt), Evidencija uvida; the app's Moj profil trenera (a proposal) and Posebno uvjerenje (who looked) (11 checks)
 npx jest background.db   # ClubMinorGroupsFill / CoachWarningsFill / BackgroundStatusFill against their twins on random groups, rosters, profiles and checks; the ban's net and 117895; BackgroundAccess with the switch; person subjects in the log (one rolled-back transaction; BACKGROUND_DB_SEED=n repeats)
 npx jest medical.db   # MedicalStatusFill against medicalStatus on random members and boundary days; who sees the roster / a member / the list and the log row of each (one rolled-back transaction; MEDICAL_DB_SEED=n repeats)
-bash bin/withLocalServers.sh -- bash bin/CheckMemberResponses.sh   # THE CONTACT-DETAILS CHECK: every member-facing GET route as 6 demo personas with every demo id; fails on another person's e-mail / phone / address / OIB (JSON, text, PDF text, Excel); --as <email> = a control run (the secretary's must report findings); --persona, --route, --verbose, --dump <dir>
+bash bin/withLocalServers.sh -- bash bin/CheckMemberResponses.sh   # THE CONTACT-DETAILS CHECK: every member-facing GET route as 9 demo personas with every demo id; fails on another person's e-mail / phone / address / OIB (JSON, text, PDF text, Excel); --as <email> = a control run (the secretary's must report findings); --persona, --route, --verbose, --dump <dir>
 npx jest announcements.db   # ClubAnnouncementAudienceFill against resolveAudience on 120 random audiences with random switches; the write check for every writer and group (rolled back; ANNOUNCEMENTS_DB_SEED=n repeats)
 npx jest chat.db   # ChatRosterSync against rosterWant / autoGuardians on random rosters (CHAT_DB_SEED=n repeats), join / move / leave / new / an ended link, rules 1, 2, 9 in SQL, the body ciphertext (one rolled-back transaction)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask22.sh   # the treasury through the API on a throw-away club (+ the DEMO's matched lines and cash payments have their entries): who (403s), the cash box's opening, A CASH BILL WITH A PHOTO = isplatnica 1 + its PDF (read back: "ISPLATNICA", "I-1/<year>", NACRT, č ć đ š ž), the OIB encrypted, the below-zero warning, A STORNO KEEPS BOTH ROWS, a statement (the exact reference -> the plan's type; outgoing = a suggestion typed; a grant; a deposit linked, not typed twice; undo = storno), transfers in neither total, the running balance, CLOSING LAST MONTH REFUSES AN EDIT, CSV / Excel / THE ZIP WITH THE ATTACHMENTS, audits (75 checks; files in /tmp/nt22-e2e)
@@ -144,7 +168,7 @@ npx jest members.db   # the member number under parallel inserts, on a throwaway
 npx jest sessions.db   # task 38 ("Sessions" below): the real login, renewal, guard, user routes and club procs on the demo with the token clock moved -- 29 days in, 31 out, the console's 8 h, sign-out, others, the password (this phone stays), a reset, our admin's "everywhere", the erase + restart, A CLUB ROLE TAKEN AWAY ENDS AT ONCE, both fallbacks
 npx jest procTransactions   # task 33: NO PROC LEAVEs WITH ITS TRANSACTION OPEN (every file of mysql/proc/, no MySQL), and the two it found proven on a throwaway MySQL
 bash bin/CheckErrorCodes.sh; bash bin/CheckEraseCoverage.sh; bash bin/CheckDataRights.sh; bash bin/CheckS3UrlColumns.sh; bash bin/CheckDbTimezones.sh; bash bin/CheckSensitiveProcs.sh
-RECORD=1 bash bin/rehearsal.sh  # THE REHEARSAL (task 27): PLAN §3-§4 as one story (NK Proba, R0-R24, ~200 checks, ~4 min) on a FRESH naTerenu_code in ITS OWN MySQL (port 3399; yours and api/uploads/ untouched), the API from dist/ on 5190 (must be free; or API_PORT=5199 beside a running local API) with JOBS=0, mail logged; writes the results into ../docs/REHEARSAL.md
+RECORD=1 bash bin/rehearsal.sh  # THE REHEARSAL (task 27): PLAN §3-§4 as one story (NK Proba, R0-R29, 339 checks since task 74, ~4 min) on a FRESH naTerenu_code in ITS OWN MySQL (port 3399; yours and api/uploads/ untouched), the API from dist/ on 5190 (must be free; or API_PORT=5199 beside a running local API) with JOBS=0, mail logged; writes the results into ../docs/REHEARSAL.md
 node bin/socketCheck.js http://localhost:5190 auth|query|none [token]   # THE SOCKET'S SIGN-IN from outside (task 32; the rehearsal's R0 / R22): Socket.IO by hand over Node's own WebSocket, prints accepted | refused | error
 bash bin/uptimeCheck.sh --dry-run   # the uptime check (task 27; cron on the server, NOT installed): mails UPTIME_MAIL_TO once when the health check failed twice in a row, once when it is back; CHECKS="label=url ..." locally
 DRY_RUN=1 bash bin/exportVersionToAWSgen.sh   # build and pack the four archives (API, srv, site, the app's web build), upload nothing (TARGET=prod too); delete export/*.tar.bz2 after
@@ -166,7 +190,7 @@ Four kinds, each for its own question:
 
 | what | what it answers | where it runs |
 |---|---|---|
-| **`pnpm test`** | every rule a spec can hold: the pure twins, the routes' shapes, and **the real procedures** (the 17 `*.db.spec.ts`) | jest; each DB spec on a **throwaway MySQL** of its own; ~1.5 min |
+| **`pnpm test`** | every rule a spec can hold: the pure twins, the routes' shapes, and **the real procedures** (the 23 `*.db.spec.ts`) | jest; each DB spec on a **throwaway MySQL** of its own; ~1.5 min |
 | **`npm run build && npm run test:platform`** | the platform end to end through the built API: `/health`, `/check`, the version gate, sign-up, verify, sign-in, renewal, sign-out, the socket, a reset, a guardian's invitation claimed (a new address and an existing account), the deletion request and our admin's erase behind the step-up, the audit, Swagger, no secret in a log, the phone's 30-day sign-in (task 38) -- 135 checks, ~20 s | `test/platformAgainstDb.mjs`: its own MySQL (127.0.0.1, a free port), the API from `dist/` on 5190 (`API_PORT` beside a local one) |
 | **`bash bin/rehearsal.sh`** | every flow of the first version as one story (PLAN §3-§4, ../docs/REHEARSAL.md) | its own MySQL on 3399 built by the bin/ scripts, the API from `dist/` |
 | **`bin/e2eTaskNN.sh`** (and `…ui.sh`) | one task's flow in detail, kept as each task left it | against `naTerenu_code` and the local API (`PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- …`); they leave test rows there, so they are not part of a release |
@@ -292,16 +316,26 @@ src/
                    checkDatesCode, nextCheckFor, banSteps, banStepDefaults, stepReminderFor), coaches.controller (the coach register),
                    background.controller (criminal-record data), background.service, background.step (daily `background`), templates/
                    backgroundMail, background.spec, background.db.spec
+    ladder/        task 73: ladderRules (THE TWINS: DEFAULT_LADDER_RULES, LADDER_RANGES, ladderRefusal, inRange, challengeRefusal, timesRefusal,
+                   placeSet, moveOnResult, dropBy, answerBy / playBy / safeUntil, waitsFor, expiryOutcome, lapses, confirmsByTimeout, dropDue), ladderStepRules + ladder.step (daily `ladder`,
+                   hourly `ladder-confirm`), ladder.controller / .service, ladder.spec, ladder.db.spec
+    matchResults/  task 73: matchResultRules (scoreCheck: sets, a super tie-break, walkover, retired; the line shown) -- apart from the
+                   ladder, for task 74's tournaments; its SQL twin is MatchResults/MatchScoreCheck
+    tournaments/   task 74: tournamentRules (LIMITS, makeDraw, makeKnockoutFromGroups, the round names, the tables' order, the checks),
+                   tournamentViews, tournamentPdf (the draw, the order of play), tournamentStepRules + tournaments.step (hourly
+                   `tournament-confirm`), tournaments.controller / .service, tournaments.spec, tournaments.db.spec
 mysql/
-  tables/          the FINAL state (129 tables and 4 views: MemberCredits, MemberLedger, MemberFeeState, SlipCharges -- the two fee views are
-                   246_ / 247_ since task 14: a view loads after the tables it reads; MemberFeeState reads 234_DunningSteps); proc/ (524
+  tables/          the FINAL state (161 tables and 5 views since task 74: MemberCredits, MemberLedger, MemberFeeState, SlipCharges, LessonSlotsHolding -- the two fee views are
+                   246_ / 247_ since task 14: a view loads after the tables it reads; MemberFeeState reads 234_DunningSteps); proc/ (645
                    procs; Members/, Structure/, Import/, Claims/, Signup/, Consents/, Fees/, Slips/, Statements/, Dunning/, Events/, Attendance/,
-                   Chat/, ClubAnnouncements/, Medical/, Coaches/, Background/, Treasury/, Glas/);
+                   Chat/, ClubAnnouncements/, Medical/, Coaches/, Background/, Treasury/, Glas/, Sports/, Courts/, CourtPrices/, Lessons/,
+                   Ladder/ (task 73: 25), MatchResults/, Tournaments/ (task 74: 27));
                    defaultData/ (+ demoMembers.sql, demoImport.sql, demoClaims.sql, demoSignup.sql, demoFees.sql, demoSlips.sql, demoPayments.sql,
                    demoDunning.sql, demoEvents.sql, demoAttendance.sql, demoChat.sql, demoAnnouncements.sql, demoMedical.sql, demoBackground.sql, demoTreasury.sql, demoBooks.sql,
-                   demoGlas.sql, demoHome.sql (task 25), demoDataRights.sql (task 26);
+                   demoGlas.sql, demoHome.sql (task 25), demoDataRights.sql (task 26), demoTennis.sql (task 69: TK Primjer), demoCourts.sql (task 70: its courts and bookings),
+                   demoLessons.sql (task 72), demoLadder.sql (task 73: its ladder of six), demoTournaments.sql (task 74: Zimski klupski turnir);
                    treasuryTypes.sql = THE TREASURY'S TYPES, the one seed file the accountant's answer changes); db/ (drop lists)
-  transform/       README + ver1_to_ver2.sql (task 07) ... ver13_to_ver14.sql (task 19), ver14_to_ver15.sql (task 20), ver15_to_ver16.sql (task 21), ver16_to_ver17.sql (task 22: run it, then saveProceduresInDB.sh, then it AGAIN -- the second run backfills), ver17_to_ver18.sql (task 24), ver18_to_ver19.sql (task 25), ver19_to_ver20.sql (task 26)
+  transform/       README + ver1_to_ver2.sql (task 07) ... ver13_to_ver14.sql (task 19), ver14_to_ver15.sql (task 20), ver15_to_ver16.sql (task 21), ver16_to_ver17.sql (task 22: run it, then saveProceduresInDB.sh, then it AGAIN -- the second run backfills), ver17_to_ver18.sql (task 24), ver18_to_ver19.sql (task 25), ver19_to_ver20.sql (task 26), ver20_to_ver21.sql (task 69), ver21_to_ver22.sql (task 70), ver22_to_ver23.sql (task 71), ver23_to_ver24.sql (task 72), ver24_to_ver25.sql (task 73), ver25_to_ver26.sql (task 74)
   currentDBversion.txt
 test/              platformAgainstDb.mjs (task 33: `npm run test:platform`, "Tests"); no jest e2e config any more
 docs/              DATA-rights.md (task 26: EVERY TABLE -- what it holds, the export, the erase, why, L = the lawyer's; bin/CheckDataRights.sh);
@@ -312,7 +346,7 @@ docs/              DATA-rights.md (task 26: EVERY TABLE -- what it holds, the ex
                    samples/izvadak-primjer.xml + .csv (HAND-MADE statements of the demo club: what task 14 was built on)
 ```
 
-`mysql/currentDBversion.txt` is at **20**. A change to the schema is a guarded, idempotent
+`mysql/currentDBversion.txt` is at **26**. A change to the schema is a guarded, idempotent
 `mysql/transform/ver<N>_to_ver<N+1>.sql` **and** the same change folded back into `tables/`
 (`mysql/transform/README.md`). **`VersionDB` is seeded one row per version**, `VALUES (1), (2), …, (N)` in
 `defaultData/exportDefaultData.sql` (task 31, eventDrawMe's form, the same in every app), so a fresh database holds the rows a
@@ -504,7 +538,8 @@ How a club gets from an OIB to `active`:
    library has its twin) and the proc **`ClubTaxSwitchesGet(ClubID) → PlainCase, OffersBooks,
    FiscalNotice`**. A later proc that generates a book calls it and refuses on `OffersBooks = 0`;
    a money screen shows the fiscal notice (`srv:clubSettings.tax.fiscalNotice`; the API's `FISCAL_NOTICE`) when `GET /clubs/:id`'s `tax.FiscalNotice` is 1.
-6. **Club data**: `ClubSectionSave` (a sport, `MedicalMonths` 1–24), `ClubPlaceSave` (field / hall
+6. **Club data**: `ClubSectionSave` (a sport of the list -- `SportID`, the name for Ostalo -- and `MedicalMonths` 1–24 prefilled from
+   the sport: task 69), `ClubPlaceSave` (field / hall
    / other) — the president or the secretary; `ClubSafeguardingSet` — the president, and the
    person must hold a role in that club (117027).
 7. **The checklist**: **`ClubChecklistState(ClubID) → lines JSON, blocking`** is the one place the
@@ -1094,7 +1129,7 @@ push and mail on). Procs in `mysql/proc/ClubAnnouncements/`, code in `src/module
 - Export `announcementsToYou`, `announcementsByYou`, `announcementEditsByYou`, `announcementSettings`; erase deletes the account's recipient rows and
   switches, keeps what it wrote / corrected / withdrew (the name, no id).
 - **THE CONTACT-DETAILS CHECK** (`bin/CheckMemberResponses.sh` → `bin/checkMemberResponses.js`): the running API's Swagger lists the GET routes (admin
-  ones skipped, token routes skipped); each is called as `mama.horvat`, `mama.kovac`, `baka.horvat` (helper), `trener1`, `trener2`, `dino.maric` with
+  ones skipped, token routes skipped); each is called as `mama.horvat`, `mama.kovac`, `baka.horvat` (helper), `trener1`, `trener2`, `dino.maric` (since task 70 also TK Primjer's `mama.servic`, `igrac.tk`, `trener.tk`) with
   every id of the demo clubs' records (pools from the database; pairs like announcement + file) -- **it mints a 15-minute token per persona with the
   code profile's `JWT_SECRET`** (the demo passwords are stored nowhere; code profile only). An answer fails on another person's e-mail, phone (last 8
   digits), address or OIB (decrypted with the field key) beyond what that persona may see: own data, own children's records (full guardians), the
@@ -1417,6 +1452,233 @@ Tables (DB v20): `ClubExports`, `ClubClosures`. Procs in `mysql/proc/ClubExit/`,
   `POST /clubs/admin/:id/close-confirm`, `GET /clubs/admin/:id/support`. Export `clubExportsByYou`, `clubClosuresByYou`; erase: the requester's
   id cleared and "Bivši korisnik".
 
+## Sports and features: what each sport switches on (PLAN §4.17, §4.11 step 1; task 69)
+
+Tables (DB v21): `Sports` (seeded between `SPORTS-SEED-BEGIN/END` in `tables/199_Sports.sql`: inserted by `Code` where missing, so our admin's
+changes are never overwritten; the Pravilnik's class of each sport in its comments), `Sections.SportID` (NOT NULL, FK RESTRICT; `Sport` stays
+the name shown, the typed one for Ostalo), `ClubFeatureSwitches` (a row only for a feature the president switched), `ClubRequestSports`. Procs
+in `mysql/proc/Sports/` and `Clubs/ClubFeature*`; specs `clubs/clubFeatures.spec.ts` (pure) and `clubs/sports.db.spec.ts`.
+
+- **A sport's `Code` is `foldText(NameHr)`** (`onboardingRules.ts`); `SportOfName` maps a typed name by the code, the folded English name and
+  `Aliases` (the transform's SECTION-FOLD does the same; the spec holds the three folds to `foldText`). One active section per sport and club
+  (117028; Ostalo once per name). A sport is switched off, never deleted; Ostalo stays (`AdminSportSave`, our admin only, audited `sport.save`).
+- **THE FEATURES ARE ONE LIST: `CLUB_FEATURES` in `clubRules.ts`** (key, the kinds that offer it, the task that builds it -- 0 = built), with
+  `clubFeatures({ kinds, off })` and its twins: the library's (`clubsService.ts`) and the SQL's (`ClubFeaturesFill` -> `tmpClubFeatures`, the
+  list between `CLUB-FEATURES-BEGIN/END`). Offered = an ACTIVE section of a kind that offers it; on = offered, built and not switched off.
+  **A task that builds a feature sets its `task` to 0 in all three** (the spec holds them together) and its procs ask
+  **`ClubFeatureCheck(ClubID, Feature, OUT code)`**: 0, 118035 (no such feature), 118036 (not offered), 118037 (not on).
+- `ClubFeatureSet` (the president, `ClubWriteCheck`; `PUT /clubs/:id/features/:Feature`, audited `club.feature` with `Before`). `ClubGet` and
+  `ClubsMine` carry `features` (offered ones) and the sections' / clubs' sports; `GET /clubs/sports` the active list and `CLUB_FEATURES`.
+- **The request's sports**: `ClubRequestCreate` (`_Sports` JSON through `SportsPick`: 118031–118033, at most 10), `AdminClubRequestApprove`
+  makes a section per sport with its default months (its `sections` set), `AdminClubCreate` the same; `AdminClubsList` filters by `_SportID`.
+- **Menus follow features**: srv's `MenuEntry.feature`, the app's `MenuItemDef.feature` (`utils/featureGate.ts`) -- an entry names its
+  feature and shows only while it is on. Task 70's: srv Tereni (`courts`) and Rezervacije (`booking`), the app's Rezerviraj teren and
+  Klub › Tereni (`booking`).
+
+## Courts and booking (PLAN §4.18; task 70)
+
+Tables (DB v22): `Places` gained the kind `court` and `Surface`, `Indoor`, `Lights`, `Bookable`; `CourtSections`, `CourtPeriods` + `CourtHours`,
+`CourtRules` (one row per club; no row = `DEFAULT_RULES`), `CourtBlocks`, `Bookings`, `BookingPlayers`; the alert type `booking_cancelled`. Procs in
+`mysql/proc/Courts/` (21), code in `src/modules/core/courts/` (`bookingRules.ts` = the twins; `courts.spec.ts` reads the SQL, `courts.db.spec.ts`
+runs it, the parallel bookings included). Routes: `/clubs/:id/courts` (+ `/day`, `/:PlaceID`), `/court-rules`, `/court-periods` (+ `/:id`),
+`/court-blocks`, `/clubs/:id/bookings` (GET the staff's list, POST book; `/players`, `/cancel`), `/bookings/mine | options | :id | :id/cancel`.
+
+- **Two features**: the court procs (`ClubCourtsGet / Save`, `ClubCourtRulesSave`, `ClubCourtPeriodSave / Delete`, `ClubCourtBlockAdd`) ask
+  `ClubFeatureCheck(…, 'courts')`, the booking procs (`BookingCreate`, `BookingDayGet`, `ClubBookingsList`, `BookingOptionsMine`) `'booking'`;
+  cancelling asks none (what was booked can be cancelled after a switch-off). Settings (`CanEdit`): the president and the secretary; blocks
+  (`CanBlock`): the president, the treasurer, the secretary; the club's staff for booking: those three and a coach. `ClubPlaceSave` refuses a
+  court (117019): courts are kept in Tereni only.
+- **THE ONE PLACES**: `CourtHoursFill(club, day)` the hours (the court's own period over the club's, the later-starting one, `WEEKDAY()` 0 =
+  Monday; `courtHoursOn`), `CourtBlocksFill` the blocks of a window (weekly ones expanded; `expandBlocks`), `CourtBusyFill` what takes a court
+  (events through `EventOccurrencesFill`, blocks, bookings), `CourtRulesRead` the rules, `BookingMyMembersFill` whom I may book for (own,
+  full; never a helper), `CourtBookingClashesSelect` the bookings under an event or a block (`EventClashesSelect` and `ClubCourtBlockAdd`
+  answer them as `bookingClashes`).
+- **`BookingCreate` is the one writer** (`bookingRefusal` its twin, in its order): who (118062 a helper or another family's child, a 403), the
+  club, the feature, for whom (118063 / 118076), the court (118051 / 118052), the grid and one day (118053), the length (118054), the past
+  (118055), the days ahead (118056), the hours (118057), the players (118064; `Clubs.MembersSeeList` 118073), an event (118059), a block
+  (118060), then **under the court's row lock (`SELECT … FOR UPDATE` on `Places`, and the member's row)**: a booking (118058), the open
+  bookings (118061). Staff are not held
+  to days ahead, open bookings or the longest booking. Times are Zagreb's wall clock (`StartLocal` / `EndLocal`) with `StartUtc` for the windows.
+- **`BookingCancel`**: the booker, the member (own) or a guardian until `CancelHours` before the start (118066), staff any booking not over yet
+  with a reason (118068); staff cancelling tells the booker and the member's own account (`booking_cancelled`, pushed by `fanOut`, only when
+  `ClubSendCheck 'parents'` passes). 118065 (a 403) is "no such booking for you".
+- **Names**: `BookingDayGet` gives a member a booking's `Title` and players only for their own bookings or while `MembersSeeNames` is on
+  ("zauzeto" otherwise), an event's title only to staff; `BookingPlayersFind` answers names only. No route carries another member's phone or
+  e-mail (`bin/CheckMemberResponses.sh`'s pools: `BookingID`, `PeriodID`, `BlockID`, the TK personas).
+- Home: `BookingsMine` (today's, with `PersonID`) feeds Početna's tile (`homeRules.ts`). Export `bookingsByYou`, `bookingsForYou`,
+  `bookingsYouPlayIn`, `bookingsCancelledByYou`, `courtBlocksByYou`; the erase keeps the club's bookings (the booker's and the canceller's
+  name "Bivši korisnik", the ids cleared) and blocks.
+- Codes 42210–42215 (DTOs) and 118051–118076 (403: 118062, 118065, 118071). The demo: `demoCourts.sql` (TK Primjer, below).
+
+## Court prices on the member's account (PLAN §4.18 steps 11-16; task 71)
+
+Tables (DB v23): `CourtPriceRules`, `CourtPriceSettings` (one row per club; no row = `DEFAULT_PRICE_SETTINGS`: per booking, 8 days, late
+cancel `all`, no no-show fee, the stop off); `Bookings` gained `Priced`, `PriceCents`, `PriceGuest`, `PriceLines` (JSON), `BillCents` (what
+it owes now), `ChargeID`, `CancelLate`, `NoShow*`, `FeeChargeID`; `Charges.IncomeType` + `court` (treasury type Najam terena, source `plan`).
+Procs in `mysql/proc/CourtPrices/` (15), the rules in `courts/courtPriceRules.ts` (`courtPrices.spec.ts` reads the SQL, `courtPrices.db.spec.ts`
+runs it). The feature `courtPrices` (racket kind, built: task 0); with no rule everything is free.
+
+- **THE PRICE IN ONE PLACE**: `CourtPriceFill` = `courtPrice()` = the library's `bookingsService.ts courtPrice` (the app's test imports the
+  API's file and compares on random rules): candidates by weekday bit, period and scope, cut at the rules' edges, a court's own rule over the
+  club's (then the lower RuleID), the guest's price when any player is a guest or the booking is for a typed name, lights only on a court with
+  `Lights`, cents `floor((Σ (perHour + lights) × minutes + 30) / 60)`. `BookingCreate` freezes it (a rule changed later changes nothing).
+- **Rules** (`ClubCourtPriceRuleSave / Delete`, the president or the treasurer, `ClubWriteCheck`, the feature): `priceRuleRefusal` (118077),
+  never two of one scope at one time (`priceRuleClash`: 118078 with `{{rule}}` = `ruleWord`, a `CodedException` with params). Settings:
+  `ClubCourtPriceSettingsSave` (118079). `ClubCourtPricesGet` = srv's Cijene terena (rules, settings, `pending`, the last 100 court charges,
+  `FiscalNotice` from `ClubTaxSwitchesGet`). Audited `courts.price-add | price-change | price-delete | price-settings | charges-run`.
+- **ONE INSERT: `CourtChargeMake`** (Kind `fee`, IncomeType `court`, FeePlanID NULL, the HR01 reference through `FeeReference`, its slips
+  through `SlipsMakeForCharge`, `MemberCreditApply` first); `CourtChargeDrop` cancels (never deletes; what was paid becomes credit).
+  `CourtPlanNoNext`: plan numbers 9001–9999 a booking's own / late part / no-show fee, **9000 the month's**; fee plans stop at 8999 (117604).
+  `CourtBookingBill` (inside `BookingCreate` / `BookingCancel`, per-booking billing) keeps a booking's charge equal to `BillCents`;
+  `CourtChargesRun(club, before)` sums a member's finished months (`Bookings.ChargeID` NULL, `BillCents` > 0) into one charge each: from
+  `ChargeRunsDaily`'s worker (`CourtChargesDaily`, per club under its lock, from `Clubs.ChargeRunDay`) and srv's Obračunaj terene
+  (`ClubCourtChargesRun`); a second run adds nothing. A booking for a typed name is priced, charged to nobody.
+- **Cancel / no-show**: `BookingCancel(…, _Waive)` -- in time 0; late (inside `CancelHours`; staff only) `cancelBill`: none / half (`(p+1) DIV 2`)
+  / all, unless waived (the clash card's and the console's `cancelMany` always waive). `BookingNoShowSet` (staff, once started: 118082; a
+  member 118065) keeps the price and adds the no-show fee's own charge; taken back, it goes.
+- **The overdue stop**: `MemberOverdueGet` (overdue open charges of the member), checked by `BookingCreate` BEFORE its transaction for a
+  member's own / a guardian's booking when `StopOverdueCents` > 0 (118080); `BookingDayGet` answers `mine[].OverdueCents` / `Stopped` and
+  `priceRules`. Staff are never stopped.
+- Answers: `POST /clubs/:id/bookings` → `Priced`, `PriceCents`, `BillCents`, `ChargeID`; `GET /bookings/:id` → `charges` and `PriceLines`;
+  `POST /bookings/:id/no-show { On }`; `/clubs/:id/court-prices` (+ `/:RuleID`), `/court-price-settings`, `/court-charges/run`. Codes
+  42216–42218 (DTOs), 118077–118082 (403: 118081). Export `bookingsNoShowByYou`; the erase clears `NoShowByUserID` (the name "Bivši korisnik").
+
+## Private lessons with a coach (PLAN §4.19; task 72)
+
+Tables (DB v24): `LessonCoaches` (the board's mark), `LessonTypes` (CoachUserID NULL = the club's, for every coach who gives lessons) and
+`LessonPackOffers`, `LessonPacks`, `LessonSlots` (a weekly series by `SeriesID`), `Lessons` (one per slot: `Live` 1 while booked; the
+type's name, minutes, seats and price frozen; `CoachName` kept), `LessonPlayers`, `LessonSettings` (no row = `DEFAULT_LESSON_SETTINGS`:
+at booking, 8 days, 24 h, late `all`, no fee); the view `LessonSlotsHolding` (open slots on a court). Procs in `mysql/proc/Lessons/`
+(23), the rules in `lessons/lessonRules.ts` (`lessons.spec.ts` reads the SQL, `lessons.db.spec.ts` runs it; the app's `lessonView.ts`
+copies four of them and its test imports this file). The feature `lessons` (racket kind, built: task 0).
+
+- **Who**: a coach gives lessons only with the board's mark (`ClubLessonCoachSet`, the president or the secretary: `LessonCoachCheck`,
+  118084); their own types, slots, cancels and marks; the board (president, treasurer, secretary) any coach's and the club's types and
+  cancels; Održan / Nije došao the coach or the president / secretary; settings and `LessonPackCancel` the president or the treasurer.
+  **A booking is for my own record or my child's as a FULL guardian** (`BookingMyMembersFill`'s level), never a helper (118103), staff
+  for any current member. Every writer: role, then `ClubWriteCheck`, then `ClubFeatureCheck(…, 'lessons')`; `LessonBook` and the
+  cancels ask `ClubSendCheck`.
+- **Minors**: `LessonCoachMinorsOk(club, coach, day)` -- no ban, a clear check current that day (task 21's register) -- is asked by
+  `LessonFreeGet` and `LessonBook` when the player is a minor that day (**no birth date = a minor**, `isMinorOn`). The member reads
+  118094 only; the coach's `LessonsCoachGet` says why (`MinorsWhy` ban / missing / expired); the board's `ClubLessonsGet` Da / Ne to the
+  president and the secretary (the treasurer nothing).
+- **A SLOT HOLDS ITS COURT**: `CourtBusyFill` adds the open slots on a court (`LessonSlotsHolding`) as the kind `lesson` (RefID the
+  slot), so every reader of a court's day sees it, and `BookingCreate` refuses it under the court's lock (118083, after 118059 event,
+  118060 block, 118058 booking; `bookingRules.ts` `bookingRefusal` the same order). `LessonSlotsOpen` takes the court's lock and refuses
+  a taken or closed court (118088) and the coach's own overlap (118089); `slotPieces` cuts the span (118087).
+- **ONE SLOT, ONE LESSON**: `LessonBook` locks the slot's row; the first player makes the `Lessons` row; a type for 2–4 players takes
+  the next players of the same type until full (118092), each with their own price.
+- **ONE INSERT: `LessonChargeMake`** (Kind `fee`, IncomeType `training`, no plan, P3 from `CourtPlanNoNext` -- the courts' 9001–9999, so a
+  reference is never given twice --, `MemberCreditApply`, its slip). `LessonPlayerBill` keeps a player's charge equal to what it owes
+  (`bookBill` / `cancelOwes` / `markOwes`); a pack's one charge at purchase (`packChargeName`), the no-show fee its own
+  (`noShowChargeName`); `CourtChargeDrop` cancels. A pack lesson cancelled in time comes back (`Used` − 1).
+- **Alerts**: `lesson_booked` to the coach (every booking but the coach's own), `lesson_cancelled` to the players and every guardian of a minor (the
+  coach's or the board's cancel, with the reason) or to the coach (a member's), pushed by `notify.fanOut`. The medical dot: `GET
+  /lessons/:id/medical` → `MedicalLessonStatus` (the coach and the board; ONE `SensitiveAccessLogAdd` per call, context `lesson`).
+- **The message**: no direct chat; `ConversationForMemberEnsure` gives the coach the player's three-way conversation (the app's
+  "Poruka igraču i roditeljima").
+- Export: `lessonsByYou`, `lessonsForYou`, `lessonsCancelledOrMarkedByYou`, `lessonPacks`, and as a coach `lessonCoachMarks`,
+  `lessonTypesYours`, `lessonSlotsYours`, `lessonsAsCoach`. Erase: the club's rows stay with
+  "Bivši korisnik"; `Lessons.CoachName` and `LessonTypes.CoachName` stay (the club's record); an erased coach's mark and future free
+  slots go, their types are no longer offered.
+
+## The ladder and challenges (PLAN §4.20; task 73)
+
+Tables (DB v25): `Ladders` (a racket section, `JoinScope` all / groups with `LadderGroups`, the rules with the task's defaults --
+`DEFAULT_LADDER_RULES`: 3 up, 7 days to answer, 14 to play, `Unanswered` loss, 7 safe days, the drop off), `LadderPlayers` (`Position`
+unique while active; `left` keeps the row and its history), `LadderChallenges` (`Live` 1 while open / accepted; at most one live per
+player; `AnswerBy` / `PlayBy` Zagreb days, the last inclusive; `Time1-3`, `PickedTime`, `BookingID`, `ResultID`, `Outcome`, `Moved`),
+`MatchResults` (**kept apart from the ladder** for task 74: two sides, `Kind` sets / walkover / retired, the sets from side 1's view as
+JSON, `ScoreText`, `Status` pending / confirmed / disputed / replaced / void, `ConfirmBy` = 48 h, the dispute and the board's decision),
+`LadderMoves` (append-only). Procs in `mysql/proc/Ladder/` (25) and `MatchResults/MatchScoreCheck`, the rules in `ladder/ladderRules.ts`
+and `matchResults/matchResultRules.ts` (`ladder.spec.ts` reads the SQL, `ladder.db.spec.ts` runs it; the app's `ladderView.ts` copies
+them and its test imports both files). The feature `ladder` (racket kind, built: task 0).
+
+- **Who**: `LadderAccessGet` -- SEE: any club role, or whoever acts for a current member record of the club (own, a player 16+, a FULL
+  guardian's child); **a helper sees nothing** (118109; PLAN §2.1). ACT for a player (join, challenge, answer, pick, withdraw, book,
+  enter, confirm, dispute): the player's own account or a FULL guardian (`MemberAccessCheck` own / full), never a helper or another
+  family (118106 / 118116). The board (president, secretary): `LadderSave` (audited `ladder.add` / `ladder.change`),
+  `LadderDisputeDecide` (`ladder.decide`), `LadderHandMove` (`ladder.move`, a reason 3–300); `ClubLaddersGet` any role
+  (`my.CanEdit` the board's). Every writer: the access, then `ClubWriteCheck`, then `ClubFeatureCheck(…, 'ladder')`; what tells members
+  `ClubSendCheck 'parents'`.
+- **THE ONE WRITER OF THE PLACES: `LadderPlaceSet(ladder, player, to, reason, challenge, byUser, byName, note)`** (`placeSet`): the
+  player to a place (clamped to 1..N), the players between shifted by one, a `LadderMoves` row each (the moved one `Main` 1), under the
+  ladder's row lock (the caller takes it); a player not on the places yet joins at the bottom, `to` NULL = off them (leave, erase). Join, the challenge's move (`LadderResultFinish`: `moveOnResult` -- the challenger who
+  wins takes the challenged's place, the rest between down one; the challenged winning moves nobody), no answer / declined (the
+  ladder's `Unanswered` 'loss'), the hand move and the drop all go through it. No other proc writes `Position`.
+- **A challenge** (`LadderChallengeCreate`, `challengeRefusal`'s order): open ladder (118110), both on it (118112), 1..RangeUp above
+  (118113), no live challenge on either (118114), not safe (118115: the challenged defended against this challenger within SafeDays).
+  `LadderChallengeAnswer`: Prihvaćam with 1–3 times (`timesRefusal`, 118118) or Odbijam = the `Unanswered` rule at once. The challenger
+  picks a time (`LadderChallengePick`), withdraws while open (`LadderChallengeWithdraw`). **NO CHAT**: no ladder proc touches a
+  conversation (`ladder.spec.ts` reads them; the db spec counts `Conversations`).
+- **The court**: `LadderChallengeBookingSet` ties a booking (both players on it, 118123) to an accepted challenge; **`BookingCreate`'s
+  one exception**: the accepted challenge's opponent is let in as a player whatever `MembersSeeList` and age say (another member still
+  118073 / 118064).
+- **The result** (`LadderResultEnter` → `MatchScoreCheck`, 118119; one entry while one waits, 118124): a side's adult or the board;
+  `LadderResultConfirm` the OTHER side (118120) or the 48 hours (`LadderDeadlinesRun` 'confirm'); `LadderResultDispute` (a reason,
+  118121) stops the clock and tells the president and the secretary (`ladder_disputed`, never the disputer); `LadderDisputeDecide`
+  upheld / replaced (a new `MatchResults` row) / void (118125). `LadderResultFinish` is the one end of a played challenge.
+- **The deadlines: `LadderDeadlinesRun(asOf, 'all' | 'confirm')`** -- the daily step `ladder` (07:00) and the hourly `ladder-confirm`;
+  ACTIVE clubs with the feature; IDEMPOTENT (twice = once: each part changes a status or stamps a row): expired (`expiryOutcome`),
+  lapsed (`lapses`), confirmed by timeout (`confirmsByTimeout`), the reminders `ladder_deadline` once each (`AnswerRemindedAt`,
+  `PlayRemindedAt`), the drop for inactivity (`dropDue`, `LastDropAt`). "As of" a day: `POST /admin/jobs/run { Step: 'ladder', AsOf }`.
+- **Alerts** (`notify.fanOut`, pushed): `ladder_challenged`, `ladder_answered`, `ladder_deadline`, `ladder_result`, `ladder_disputed`,
+  `ladder_decided` (RefID = the challenge), `ladder_moved` (RefID = the ladder); to a side = the player's own account and every full
+  guardian, never the actor.
+- Routes: `/ladders/mine`, `/ladders/:id` (+ `/join`, `/moves`), `/ladder-players/:id` (+ `/leave`, `/move`), `/ladder/challenges`
+  (+ `/:id`, `/answer`, `/pick`, `/withdraw`, `/booking`, `/result`, `/confirm`, `/dispute`, `/decide`), `/clubs/:id/ladders` (GET,
+  POST). Names, places and results only: `bin/CheckMemberResponses.sh` walks them (pools LadderID, PlayerID, ChallengeID; the demo's
+  one withdrawn challenge gives the last its id).
+- Export `ladderPlaces`, `ladderChallenges`, `ladderResults`, `ladderMoves`, `laddersYouKept`. Erase: the player's rows become "Bivši
+  korisnik", off the places (the rest move up, a move `erase`), their live challenges void, a dispute's reason they wrote blanked;
+  the names of who entered, confirmed, decided or moved become "Bivši korisnik".
+
+## Tournaments (PLAN §4.21; task 74)
+
+Tables (DB v26): `Tournaments` (a racket section, the days, `MatchMinutes` a match holds a court, draft / published / finished /
+cancelled), `TournamentEvents` (singles / doubles; knockout, roundrobin or groups_knockout with `GroupCount` / `Advance`; who may enter --
+all or `TournamentEventGroups` --, born from / to, `MaxEntries`, `EntryDeadline`, `FeeCents`; open / closed / drawn / finished /
+cancelled), `TournamentEntries` (a member or a guest by name, the partner the same, the partner's answer, the seed, the charges,
+withdrawn with who and why), `TournamentDraws` (every draw kept: version, random seed, size; a new one marks the old replaced),
+`TournamentMatches` (stage, group, round, slot, the two entries or a bye, the court and the time or `NotBefore`, `BlockID`, the result,
+the winner, the next match's link); `CourtBlocks.TournamentMatchID`, `MatchResults.Context`. Procs in `mysql/proc/Tournaments/` (27),
+the rules in `tournaments/tournamentRules.ts` (`tournaments.spec.ts` reads the SQL, `tournaments.db.spec.ts` runs it; the app's
+`tournamentView.ts` copies the names and its test imports the file). The feature `tournaments` (racket kind, built: task 0).
+
+- **Who**: `TournamentAccessGet` -- SEE: any club role, or whoever acts for a current member record of the club (own, a FULL guardian's
+  child) once published (a draft is the staff's); **a helper sees nothing**; no public route reads a tournament (the names are the
+  members' only). `my.CanEdit` = the president and the secretary (the tournament, events, entries for others and guests, seeds, the
+  draw, the order of play, withdrawals with a reason); `my.Referee` = the board or a coach (a result from the court side). ACT for a
+  player (enter, answer as a partner, withdraw in time, enter / confirm / dispute a result): own or a FULL guardian, never a helper.
+  Every writer: the access, then `ClubWriteCheck`, then `ClubFeatureCheck(…, 'tournaments')`; what tells members `ClubSendCheck`.
+- **Entries** (`TournamentEnter`, `TournamentEligibleFill`): the field's limit under the event's row lock, the deadline, the groups and
+  the birth dates; a doubles partner from the own family or, with `MembersSeeList`, any adult, who confirms (`TournamentPartnerAnswer`)
+  unless the board entered the pair. **THE FEE: `TournamentChargeMake` is the one insert** (income type `event_fee`, no fee plan, P3 from
+  `CourtPlanNoNext`, due in 8 days, the credit applied, its slip), per member player, a guest never; `CourtChargeDrop` takes it back
+  (a withdrawal while open; later only with `_Waive`; a cancelled event). After the draw nobody withdraws: a walkover.
+- **THE DRAW IS MADE IN TYPESCRIPT, CHECKED BY THE PROC**: `makeDraw` (ITF seed places, byes to the top seeds, the rest by mulberry32 of
+  a random seed that is kept; round-robin by the circle; groups in a snake) gives round 1 (or the groups' matches), `TournamentDrawSave`
+  checks it against the event (every entry once, the seeds on their lines, the byes, the size) and `TournamentKnockoutBuild` adds the
+  later rounds and links them (the byes on at once). A new draw only while no match has a result (the old one kept as replaced). After
+  the groups, the board's Ždrijeb završnice (`makeKnockoutFromGroups`: the winners on the top lines, no first-round rematch).
+- **The order of play** (`TournamentMatchSchedule`): a court and a 15-minute time within the days, or `NotBefore`; **the match holds the
+  court through a `CourtBlocks` row** ("Turnir: <event>"; `CourtBlockRemove` refuses it, 118146: it goes with its match); an event, a
+  lesson or another block in the way 118148; members' bookings in the way are answered as `bookingClashes` (Scheduled 0), and the
+  controller cancels them with the fee waived when `CancelBookings 1` comes. Both sides' adults get `tournament_match` and a push.
+- **Results** on task 73's `MatchResults` (`Context 'tournament'`, `MatchScoreCheck`): a side enters, the other confirms in 48 hours
+  (the hourly `tournament-confirm` = `TournamentResultsRun`, idempotent) or disputes (the board told); the referee's result is
+  confirmed at once and replaces a waiting or disputed one. **`TournamentMatchFinish` / `TournamentMatchAdvance` are the one place the
+  bracket moves.** A group's table: wins, then set difference, then game difference, then the draw's order (worked out in
+  `tournamentRules.ts` from the procs' rows).
+- **Alerts** (`notify.fanOut`, pushed): `tournament_partner`, `tournament_entry`, `tournament_draw`, `tournament_match`,
+  `tournament_result`, `tournament_disputed`; to a side = the player's own account and every full guardian, never the actor.
+- Routes: `/tournaments/mine`, `/tournaments/:id` (+ `/order-of-play/pdf?Day=`, `/events`), `/tournament-events/:id` (+ `/draw/pdf`,
+  `/entries`, `/status`, `/seeds`, `/draw`, `/knockout`), `/tournament-entries/:id/answer | withdraw`, `/tournament-matches/:id` (+
+  `/result`, `/confirm`, `/dispute`, `/schedule`), `/clubs/:id/tournaments` (GET, POST, PUT `/:id`). Audited `tournament.*`. Names only:
+  `bin/CheckMemberResponses.sh` walks them (pools TournamentID, TournamentEventID, EntryID, MatchID).
+- Export `tournamentEntriesOfYou`, `tournamentMatchesOfYou`, `tournamentResultsByYou`, `tournamentsKeptByYou`. Erase: THE DRAW AND ITS
+  RESULTS ARE THE CLUB'S -- an erased player's entries stay as "Bivši korisnik" without the id; who made, scheduled or answered loses the id.
+
 ## Import (PLAN §4.1 step 3, §5.4, §5.12; task 09)
 
 The console's "Članovi → Uvoz": **upload → dry run → apply**, the president or the secretary
@@ -1598,7 +1860,7 @@ club's own OIB is public register data and is stored in the clear.
 `common/jobs/jobs.service.ts` (iZgrada's `common/dailyJob` with naRedu's minute lane): minute jobs
 (`registerMinute`, locked by `JobLocks`) and daily steps (`register`, once a day from an hour in
 Zagreb, `JobRuns`). Registered now: `reminders`, `member-invites`, `slip-mails`, `dunning-messages`, `chat-roster-notify`, `announcement-mails` and `club-exports` (task 26: a club's ZIP, one at a time; a request also kicks it at once) (minute), **`rsvp-reminders` (hourly: a minute job with
-`everySeconds`, task 16)**, `s3-sweep`, `mail-log-prune`, `import-files-prune`, `guardians-age18`, `charge-run` (05:00), `dunning` (09:00, `DUNNING_HOUR`), `medical` (07:00), `background` (07:00, task 21), `obligations` (06:00, task 25), `chat-roster` and `chat-kept-purge` (04:00) (daily).
+`everySeconds`, task 16)**, `s3-sweep`, `mail-log-prune`, `import-files-prune`, `guardians-age18`, `charge-run` (05:00), `dunning` (09:00, `DUNNING_HOUR`), `medical` (07:00), `background` (07:00, task 21), `ladder` (07:00, task 73: the ladder's deadlines; its 48 hours also hourly as `ladder-confirm`), `obligations` (06:00, task 25), `chat-roster` and `chat-kept-purge` (04:00) (daily).
 `JOBS=0` turns the timer off; `GET /admin/jobs`, `POST /admin/jobs/run { Step }`.
 `ReminderQueue` (UTC `FireAt`): write with `ReminderQueueAdd`, withdraw with `ReminderQueueCancel`;
 `ReminderQueueClaim` re-checks at fire time. A task that adds a kind appends it to the enum and
@@ -1641,6 +1903,11 @@ adds its re-check there (`rsvp`: `EventRsvpReminderRecheck`). Channel `email` is
 | **42186–42195**, **117961–117989** | Glas kluba: polls (117961–117975) and the register of decisions (117976–117989) (403: 117961, 117962, 117966, 117967, 117976, 117977, 117978, 117987; 117979 = never edited) |
 | **42196–42199**, **117991–117996** | Home / Danas DTOs and the obligations list (403: 117991 not the board, 117992 no such line for your role; 117993 a sensitive line takes a reason and no note, 117994 the state, 117995 a dismissal needs a why) |
 | **42200–42202**, **118001–118021** | data rights and the club's exit (403: 118001 not the president, 118003 no such export for you, 118011 not the president; 118002 one is being made, 118008 the requester is no longer the president, 118015 the closing export is not ready, 118021 the support view refused) |
+| **42204–42209**, **118031–118049** | sports and features (118035 no such feature, 118036 not offered, 118037 not on) |
+| **42210–42215**, **118051–118076** | courts and booking (403: 118062 not yours to book for, 118065 no such booking for you, 118071 no such period; 118058 taken, 118066 too late to cancel) |
+| **42216–42218**, **118077–118082** | court prices (403: 118081 no such rule; 118078 names the rule met) |
+| **42219–42224**, **118083–118103** | private lessons (403: 118090 no such slot, 118096 no such lesson, 118101 no such pack, 118103 not yours to book for; 118083 the court is a lesson's, 118094 a minor with this coach -- neutral words) |
+| **42225–42229**, **118104–118125** | the ladder (403: 118106 not yours to act for -- a helper, another family --, 118109 no such ladder for you, 118116 no such challenge for you; 118113 out of range, 118114 a live challenge, 118115 safe days, 118119 not a tennis score, 118120 the other side confirms) |
 | 118601–118603 | the jobs worker |
 
 ## The demo data (code profile only)
@@ -1651,7 +1918,16 @@ record, a bank account) with a president, a treasurer, a secretary, two coaches,
 a grandmother (helper); Ema and Filip Kovač, whose parents are each tied to both; Nika Babić with
 one parent; Dino Marić, 16, with an own account; "KK Primjer" (in setup) where the Kovač father is
 the treasurer and whose checklist is open; the RNO register filled from the sample file; one waiting
-club request ("RK Uzorak", asked by the Babić mother as its secretary). All `@naterenu.test`. The passwords are printed once and stored nowhere.
+club request ("RK Uzorak", asked by the Babić mother as its secretary; since task 69 for Rukomet). **"TK Primjer"** (task 69,
+`demoTennis.sql`): active, a Tenis section (so the six racket features are offered), Tea Tenisić its president, Toni Reketić its coach, the
+groups Teniska škola U10 and Odrasli, members, Lana Servić Mia's guardian, Boris Lobić an adult player; **its courts** (task 70,
+`demoCourts.sql`): Teren 1–3 (clay), the hours Zima / Ljeto, U10's series on Teren 2 on weekdays 16–18, the board's block on Teren 3 on Mondays
+07–09, Boris's booking the day after tomorrow 19–20 and Mia's tomorrow 17–18 (tomorrow 18–19 on Teren 1 stays free); **its lessons** (task 72,
+`demoLessons.sql`): Toni gives lessons (no criminal-record check, so a lesson for Mia is refused: 118094), his "Privatni sat 60 min" (25 €)
+with a pack of 5 for 110 €, the club's "Sat u paru 60 min", Thursdays 10–12 WITHOUT A COURT (the courts' demo and specs keep every court
+free) for four weeks, Boris's single lesson; the club bills after the lesson; **its ladder** (task 73, `demoLadder.sql`): "Seniori - singl"
+with the task's rules and six players -- 1 Ivan Forić, 2 Marko Bekić, 3 Tea, 4 Petar Gemić, 5 Boris, 6 Nika Ritić (four members without an
+account, put on by `LadderPlaceSet`) -- and one withdrawn challenge (Tea to Marko), no live one. All `@naterenu.test`. The passwords are printed once and stored nowhere.
 **NK Primjer's members** (`mysql/defaultData/demoMembers.sql`, loaded by the same script, also into
 an older demo database): 39 records, numbers 1–9 tied to the demo persons (the board and Ana Horvat
 as adults, the five children), 10–39 without a person, ten per group; 12 have no OIB, some no birth

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { addDays, isoDay, mondayOf, useEventsService, type MyEventRow } from '@library/services/eventsService';
+import { useBookingsService, type MyBookingRow } from '@library/services/bookingsService';
+import { useLessonsService, type MyLessonRow } from '@library/services/lessonsService';
 
 import { AppFooterNav } from '../../components/AppFooterNav';
 import { AppHeaderNav, type HeaderNavAction } from '../../components/AppHeaderNav';
@@ -24,6 +26,8 @@ import { useRealtimeStore } from '../../stores/useRealtimeStore';
 import { useScheduleStore } from '../../stores/useScheduleStore';
 import { spacing, type AppColors, type ThemeMode } from '../../stylesheets/shared';
 import { FONTS } from '../../stylesheets/sizes';
+import { bookingPicked, bookingRow } from '../../utils/bookingView';
+import { lessonPicked, lessonRow } from '../../utils/lessonView';
 import { dayHeading, personColor } from '../../utils/events';
 import { personPickView, pickNoteKey } from '../../utils/homeTiles';
 import { linkColor } from '../../utils/tone';
@@ -49,11 +53,13 @@ const capital = (w: string) => w.charAt(0).toLocaleUpperCase() + w.slice(1);
  * The rows come from stores/useScheduleStore (GET /events/mine: the API's rows decide whose occurrences I see, P, H, PL, M),
  * re-read on the socket; a week outside its window is read here. No medical read.
  */
-export default function ScheduleScreen({ activeTab, onTabPress, onOpenAlerts, onOpenHelp, onOpenEvent, onOpenWhatIs, onOpenPersonPick }: ScreenNavigationProps) {
+export default function ScheduleScreen({ activeTab, onTabPress, onOpenAlerts, onOpenHelp, onOpenEvent, onOpenWhatIs, onOpenPersonPick, onOpenBooking, onOpenLesson }: ScreenNavigationProps) {
     const { t } = useTranslation('app');
     const styles = useThemedStyles(makeStyles);
     const sizes = useSizes();
     const svc = useEventsService();
+    const bookingsSvc = useBookingsService();
+    const lessonsSvc = useLessonsService();
     const { loadSchedule } = useSchedule();
     const stored = useScheduleStore((s) => s.rows);
     const storeFrom = useScheduleStore((s) => s.from);
@@ -74,6 +80,10 @@ export default function ScheduleScreen({ activeTab, onTabPress, onOpenAlerts, on
     const [firstFailed, setFirstFailed] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const reason = useRsvpReason();
+    // Task 70: my court bookings and my people's beside the events, read for the window shown (a week, or Popis' 60 days).
+    const [bookings, setBookings] = useState<MyBookingRow[]>([]);
+    // Task 72: my private lessons and my children's (a guardian's, never a helper's), and the ones I give as a coach.
+    const [lessons, setLessons] = useState<MyLessonRow[]>([]);
 
     const order = useMemo(() => [...(me ? [me.PersonID] : []), ...children.map((c) => c.PersonID)], [me, children]);
     const inStore = (w: string) => !!storeFrom && w >= storeFrom && addDays(w, 6) <= storeTo;
@@ -92,11 +102,21 @@ export default function ScheduleScreen({ activeTab, onTabPress, onOpenAlerts, on
     useEffect(() => { if (!loadedAt) void readStore(); }, [loadedAt, readStore]);
     useEffect(() => { void readStore(); }, [bump, readStore]);
     useEffect(() => { if (view === 'week') void loadWeek(week); }, [view, week, loadWeek, bump]);
+    const loadBookings = useCallback(async () => {
+        const from = view === 'week' ? week : today;
+        const [r, l] = await Promise.all([bookingsSvc.mine(from, addDays(from, view === 'week' ? 6 : 60)), lessonsSvc.mine(from, addDays(from, view === 'week' ? 6 : 60))]);
+        if (r.success && r.data) setBookings(r.data.bookings ?? []);
+        if (l.success && l.data) setLessons(l.data.lessons ?? []);
+        // bookingsSvc and lessonsSvc are fresh objects every render; the window is the input
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [view, week, today]);
+    useEffect(() => { void loadBookings(); }, [loadBookings, bump]);
 
     const refresh = async () => {
         setRefreshing(true);
         await readStore();
         if (view === 'week') await loadWeek(week);
+        await loadBookings();
         setRefreshing(false);
     };
     const retryFirst = () => { setFirstFailed(false); void readStore(); };
@@ -108,9 +128,13 @@ export default function ScheduleScreen({ activeTab, onTabPress, onOpenAlerts, on
     const weekReady = !outside || extra?.week === week;
     const source = view === 'week' && extra && extra.week === week ? extra.rows : stored;
     const rows = source.filter(picked);
+    const myBookings = bookings.filter((b) => bookingPicked(b, selected, me?.PersonID ?? null));
+    const myLessons = lessons.filter((l) => lessonPicked(l, selected, me?.PersonID ?? null));
     const days = view === 'week'
         ? [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(week, i))
-        : [...new Set(rows.filter((r) => r.OccurDate >= today).map((r) => r.StartLocal.slice(0, 10)))].sort();
+        : [...new Set([...rows.filter((r) => r.OccurDate >= today).map((r) => r.StartLocal.slice(0, 10)),
+            ...myBookings.filter((b) => b.Day >= today).map((b) => b.Day),
+            ...myLessons.filter((l) => l.StartLocal.slice(0, 10) >= today).map((l) => l.StartLocal.slice(0, 10))])].sort();
 
     // Za koga (as Početna's).
     const pickView = personPickView(children);
@@ -182,16 +206,32 @@ export default function ScheduleScreen({ activeTab, onTabPress, onOpenAlerts, on
 
                 {loadedAt && weekReady ? days.map((d) => {
                     const list = rows.filter((r) => r.StartLocal.slice(0, 10) === d);
-                    if (view === 'list' && list.length === 0) return null;
+                    const dayBookings = myBookings.filter((b) => b.Day === d);
+                    const dayLessons = myLessons.filter((l) => l.StartLocal.slice(0, 10) === d);
+                    if (view === 'list' && list.length === 0 && dayBookings.length === 0 && dayLessons.length === 0) return null;
                     return (
                         <View key={d} style={[styles.group, { gap: sizes.gap }]} testID={`schedule-day-${d}`}>
                             <Text style={[styles.day, d === today && styles.today]} accessibilityRole="header">
                                 {capital(dayHeading(d))}{d === today ? ` · ${t('schedule.today')}` : ''}
                             </Text>
-                            {list.length === 0 ? <Text style={styles.none}>—</Text> : list.map((r) => (
+                            {list.length === 0 && dayBookings.length === 0 && dayLessons.length === 0 ? <Text style={styles.none}>—</Text> : list.map((r) => (
                                 <EventCard key={`${String(r.EventID)}-${r.OccurDate}-${String(r.MemberID)}`} row={r} color={personColor(r.PersonID, order)}
                                     onOpen={() => onOpenEvent(r.EventID, r.OccurDate)} onAnswered={answered} onAskReason={reason.open} />
                             ))}
+                            {dayBookings.map((b) => {
+                                const v = bookingRow(b, t);
+                                return (
+                                    <Row key={`booking-${String(b.BookingID)}`} icon="🎾" title={v.title} line={v.line} value={v.value} valueTone={v.tone}
+                                        onPress={() => onOpenBooking(b.BookingID)} testID={`schedule-booking-${String(b.BookingID)}`} />
+                                );
+                            })}
+                            {dayLessons.map((l) => {
+                                const v = lessonRow(l, t);
+                                return (
+                                    <Row key={`lesson-${String(l.LessonID)}-${l.Role}-${String(l.MemberID ?? 0)}`} icon="🧑‍🏫" title={v.title} line={v.line} value={v.value} valueTone={v.tone}
+                                        onPress={() => onOpenLesson(l.LessonID)} testID={`schedule-lesson-${String(l.LessonID)}`} />
+                                );
+                            })}
                         </View>
                     );
                 }) : null}

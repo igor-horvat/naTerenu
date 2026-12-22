@@ -2,7 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { DatabaseService } from '../../../common/database';
 import { ReturnData } from '../../../common/database/mysql.db.return';
-import { AdminContractDto, AdminCreateClubDto, BankAccountDto, ClubRequestDto, PlaceDto, SectionDto, UpdateClubDto } from './dto';
+import {
+    AdminContractDto, AdminCreateClubDto, AdminSportDto, BankAccountDto, ClubRequestDto, PlaceDto, SectionDto, UpdateClubDto, sportsJson,
+} from './dto';
 import { RnoRow } from './rnoCsv';
 
 /**
@@ -73,12 +75,14 @@ export class ClubsService {
     inviteRevoke(r: string, actorID: number, inviteID: number, viaConsole: 0 | 1) { return this.call(r, 'InviteRevoke', [actorID, inviteID, viaConsole]); }
 
     // ---- our admin
-    adminList(r: string, adminID: number, search: string, status: string) { return this.call(r, 'AdminClubsList', [adminID, search, status]); }
+    adminList(r: string, adminID: number, search: string, status: string, sportID = 0) {
+        return this.call(r, 'AdminClubsList', [adminID, search, status, sportID]);
+    }
     adminDetail(r: string, adminID: number, clubID: number) { return this.call(r, 'AdminClubDetail', [adminID, clubID]); }
     adminCreate(r: string, adminID: number, c: AdminCreateClubDto, slug: string) {
         return this.call(r, 'AdminClubCreate', [
             adminID, c.Oib, c.LegalName, c.ShortName, slug, c.Address ?? '', c.PostalCode ?? '', c.City ?? '',
-            c.LegalForm ?? 'udruga', c.InVat ?? 0, c.ProfitTaxPayer ?? 0, c.Bookkeeping ?? 'single',
+            c.LegalForm ?? 'udruga', c.InVat ?? 0, c.ProfitTaxPayer ?? 0, c.Bookkeeping ?? 'single', sportsJson(c.Sports),
         ]);
     }
     adminStatusSet(r: string, adminID: number, clubID: number, status: string) { return this.call(r, 'AdminClubStatusSet', [adminID, clubID, status]); }
@@ -95,13 +99,22 @@ export class ClubsService {
 
     // ---- onboarding (task 07): the club's sports, places, safeguarding contact, checklist, "go active"
     sectionSave(r: string, userID: number, clubID: number, sectionID: number, s: SectionDto) {
-        return this.call(r, 'ClubSectionSave', [userID, clubID, sectionID, s.Sport, s.MedicalMonths, s.Active ?? 1]);
+        return this.call(r, 'ClubSectionSave', [userID, clubID, sectionID, s.SportID ?? 0, s.Sport ?? '', s.MedicalMonths ?? 0, s.Active ?? 1]);
     }
     placeSave(r: string, userID: number, clubID: number, placeID: number, p: PlaceDto) {
         return this.call(r, 'ClubPlaceSave', [userID, clubID, placeID, p.Name, p.Address ?? '', p.Kind, p.Active ?? 1]);
     }
     safeguardingSet(r: string, userID: number, clubID: number, targetUserID: number) {
         return this.call(r, 'ClubSafeguardingSet', [userID, clubID, targetUserID]);
+    }
+    // ---- sports and what they switch on (task 69)
+    sports(r: string) { return this.call(r, 'SportsList', []); }
+    adminSports(r: string, adminID: number) { return this.call(r, 'AdminSportsList', [adminID]); }
+    adminSportSave(r: string, adminID: number, sportID: number, d: AdminSportDto) {
+        return this.call(r, 'AdminSportSave', [adminID, sportID, d.Code, d.NameHr, d.NameEn, d.Kind, d.MedicalMonths, d.Aliases ?? '', d.SortOrder ?? null, d.Active ?? 1]);
+    }
+    featureSet(r: string, userID: number, clubID: number, feature: string, enabled: 0 | 1) {
+        return this.call(r, 'ClubFeatureSet', [userID, clubID, feature, enabled]);
     }
     checklist(r: string, userID: number, clubID: number, viaConsole: 0 | 1) { return this.call(r, 'ClubChecklistGet', [userID, clubID, viaConsole]); }
     goActive(r: string, userID: number, clubID: number) { return this.call(r, 'ClubGoActive', [userID, clubID]); }
@@ -113,6 +126,7 @@ export class ClubsService {
             userID, q.Oib, q.LegalName, shortName, slug, q.Address ?? '', q.PostalCode ?? '', q.City ?? '', q.RnoNumber ?? '',
             q.LegalForm, q.InVat, q.ProfitTaxPayer, q.Bookkeeping, q.FoundedYear, q.RoleClaimed,
             q.RoleClaimed === 'president' ? '' : q.PresidentEmail ?? '', q.RoleClaimed === 'president' ? '' : q.PresidentName ?? '', q.Note ?? '',
+            sportsJson(q.Sports),
         ]);
     }
     requestsMine(r: string, userID: number) { return this.call(r, 'ClubRequestsMine', [userID]); }

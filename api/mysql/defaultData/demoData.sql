@@ -20,6 +20,9 @@
 --     parents -- Marko Kovač, the siblings' father -- is the treasurer; its own president,
 --     season, section and one group
 --
+-- Task 69 added: every section points at its sport of the list (Nogomet, Košarka); RK Uzorak's request asks for
+-- Rukomet. The tennis club "TK Primjer" is demoTennis.sql (loaded by bin/seedDemo.sh after the rest).
+--
 -- Task 07 added: two places for NK Primjer and one for KK Primjer; the RNO register filled from the
 -- SAMPLE file (16 made-up organisations); one club request that waits ("RK Uzorak", asked by Sanja
 -- Babić as its secretary). KK Primjer is the club to try the onboarding checklist on: in setup, with
@@ -123,9 +126,10 @@ INSERT INTO `ClubContracts` (`ClubID`, `Kind`, `Status`, `SignedOn`, `SignedByNa
 INSERT INTO `Seasons` (`ClubID`, `Name`, `StartDate`, `EndDate`, `IsCurrent`)
     SELECT @c_nk, '2026/27', '2026-08-01', '2027-07-31', 1 FROM DUAL WHERE @demo_ok
     UNION ALL SELECT @c_kk, '2026/27', '2026-09-01', '2027-06-30', 1 FROM DUAL WHERE @demo_ok;
-INSERT INTO `Sections` (`ClubID`, `Sport`, `MedicalMonths`)
-    SELECT @c_nk, 'Nogomet', 12 FROM DUAL WHERE @demo_ok
-    UNION ALL SELECT @c_kk, 'Košarka', 12 FROM DUAL WHERE @demo_ok;
+-- A section points at its sport of the list (Sports, task 69) and shows its Croatian name.
+INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`, `MedicalMonths`)
+    SELECT @c_nk, sp.`SportID`, sp.`NameHr`, sp.`MedicalMonths` FROM `Sports` sp WHERE @demo_ok AND sp.`Code` = 'nogomet'
+    UNION ALL SELECT @c_kk, sp.`SportID`, sp.`NameHr`, sp.`MedicalMonths` FROM `Sports` sp WHERE @demo_ok AND sp.`Code` = 'kosarka';
 SET @s_nk   = (SELECT `SeasonID`  FROM `Seasons`  WHERE `ClubID` = @c_nk AND `Name` = '2026/27');
 SET @s_kk   = (SELECT `SeasonID`  FROM `Seasons`  WHERE `ClubID` = @c_kk AND `Name` = '2026/27');
 SET @sec_nk = (SELECT `SectionID` FROM `Sections` WHERE `ClubID` = @c_nk AND `Sport` = 'Nogomet');
@@ -207,6 +211,10 @@ INSERT INTO `ClubRequests` (`ClubID`, `UserID`, `Oib`, `LegalName`, `ShortName`,
            '900102', 'udruga', 0, 0, 'single', 2004, 'secretary', 'predsjednik.rk@naterenu.test', 'Robert Rukometić',
            'Tajnica sam kluba od 2022.; predsjednik je upisan u Registru udruga.', 1
     FROM DUAL WHERE @demo_ok;
+-- ... asking for Rukomet ("Koji sport?", task 69): the approval makes the section.
+INSERT INTO `ClubRequestSports` (`RequestID`, `SportID`, `Name`)
+    SELECT q.`RequestID`, sp.`SportID`, '' FROM `ClubRequests` q INNER JOIN `Sports` sp ON sp.`Code` = 'rukomet'
+    WHERE @demo_ok AND q.`Oib` = '99000001749' AND q.`Status` = 'open';
 
 -- The board opens "Klub" mode in its club.
 UPDATE `UserSettings` SET `ActiveClubID` = @c_nk WHERE @demo_ok AND `UserID` IN (@u_pres, @u_treas, @u_sec, @u_coach1, @u_coach2);

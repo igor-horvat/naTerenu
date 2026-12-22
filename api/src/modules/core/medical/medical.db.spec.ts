@@ -72,8 +72,8 @@ describeWithMysql('medical certificates on the real database: the status, who se
         clubID = await ins('INSERT INTO `Clubs` (`Oib`, `LegalName`, `ShortName`, `Slug`, `Status`) VALUES (?, ?, ?, ?, ?)',
             [stamp.slice(-11).padStart(11, '8'), `Medical spec ${stamp}`, `Med spec ${stamp}`, `med-spec-${stamp}`, 'active']);
         const season = await ins('INSERT INTO `Seasons` (`ClubID`, `Name`, `StartDate`, `EndDate`, `IsCurrent`) VALUES (?, ?, ?, ?, 1)', [clubID, 'Spec', addDays(today, -200), addDays(today, 165)]);
-        const s24 = await ins("INSERT INTO `Sections` (`ClubID`, `Sport`, `MedicalMonths`) VALUES (?, 'Šah', 24)", [clubID]);
-        const s12 = await ins("INSERT INTO `Sections` (`ClubID`, `Sport`, `MedicalMonths`) VALUES (?, 'Nogomet', 12)", [clubID]);
+        const s24 = await ins("INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`, `MedicalMonths`) VALUES (?, (SELECT `SportID` FROM `Sports` WHERE `Code` = 'ostalo'), 'Šah', 24)", [clubID]);
+        const s12 = await ins("INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`, `MedicalMonths`) VALUES (?, (SELECT `SportID` FROM `Sports` WHERE `Code` = 'nogomet'), 'Nogomet', 12)", [clubID]);
         g24 = await ins("INSERT INTO `ClubGroups` (`ClubID`, `SeasonID`, `SectionID`, `Name`) VALUES (?, ?, ?, 'G24')", [clubID, season, s24]);
         g12 = await ins("INSERT INTO `ClubGroups` (`ClubID`, `SeasonID`, `SectionID`, `Name`) VALUES (?, ?, ?, 'G12')", [clubID, season, s12]);
         for (let i = 1; i <= 40; i++) {

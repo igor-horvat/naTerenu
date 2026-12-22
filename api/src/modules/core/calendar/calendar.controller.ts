@@ -113,14 +113,15 @@ export class CalendarController {
     @Post('/clubs/:ClubID/events')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ EventID, ClubID, clashes [{ OccurDate, StartLocal, EndLocal, Place, OtherEventID, OtherOccurDate, OtherStart, OtherEnd, OtherKind, OtherTitle, OtherGroups }] }' })
+    @ApiOkResponse({ description: '{ EventID, ClubID, clashes [{ OccurDate, StartLocal, EndLocal, Place, OtherEventID, OtherOccurDate, OtherStart, OtherEnd, OtherKind, OtherTitle, OtherGroups }], bookingClashes [{ BookingID, PlaceID, Court, StartLocal, EndLocal, ForName, BookedByName, Source }] (task 70: members\' bookings under it at a court) }' })
     @ApiNotAcceptableResponse({ description: 'The DTO (42131), a group (117703), the place (117704), the times (117705), the series (117706), the deadline or meeting time (117717), closed (117003), paused (117004).' })
     async create(@RequestID() requestID: string, @Param() param: ClubIdParam, @Body() body: EventDataDto, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router POST clubs/:id/events => validationOK' });
         const ret = await this.calendar.create(requestID, uid(res), param.ClubID, fieldsOf(body));
         await this.notices.after(requestID, ret);
         const ev = pickRow(ret['data'], 'event') ?? {};
-        res.status(HttpStatus.CREATED).json({ EventID: ev['EventID'] ?? null, ClubID: ev['ClubID'] ?? null, clashes: pickSet(ret['data'], 'clashes') });
+        res.status(HttpStatus.CREATED).json({ EventID: ev['EventID'] ?? null, ClubID: ev['ClubID'] ?? null, clashes: pickSet(ret['data'], 'clashes'),
+            bookingClashes: pickSet(ret['data'], 'bookingClashes') });
     }
 
     // ================================================================================================================
@@ -146,14 +147,15 @@ export class CalendarController {
     @Put('/events/:EventID')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ EventID (the new one for "following"), ClubID, Scope, clashes, Told, Mailed }' })
+    @ApiOkResponse({ description: '{ EventID (the new one for "following"), ClubID, Scope, clashes, bookingClashes, Told, Mailed }' })
     @ApiNotAcceptableResponse({ description: 'The DTO (42131 / 42133), not a day of the series (117707), moved more than 7 days (117715), 117703-117706, 117717, closed (117003), paused (117004).' })
     async update(@RequestID() requestID: string, @Param() param: EventIdParam, @Body() body: EventUpdateDto, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router PUT events/:id => validationOK' });
         const ret = await this.calendar.update(requestID, uid(res), param.EventID, body.Scope, body.Scope === 'all' ? null : (body.Date ?? null), fieldsOf(body));
         const out = await this.notices.after(requestID, ret);
         const ev = pickRow(ret['data'], 'event') ?? {};
-        res.json({ EventID: ev['EventID'] ?? null, ClubID: ev['ClubID'] ?? null, Scope: ev['Scope'] ?? null, clashes: pickSet(ret['data'], 'clashes'), ...out });
+        res.json({ EventID: ev['EventID'] ?? null, ClubID: ev['ClubID'] ?? null, Scope: ev['Scope'] ?? null, clashes: pickSet(ret['data'], 'clashes'),
+            bookingClashes: pickSet(ret['data'], 'bookingClashes'), ...out });
     }
 
     /** "Trening otkazan" with one tap: one occurrence, this and the following, or the whole event. */

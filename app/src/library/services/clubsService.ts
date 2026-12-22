@@ -65,6 +65,57 @@ export const taxSwitches = (
     return { plainCase, offersBooks: (t.Bookkeeping ?? 'single') === 'single', fiscalNotice: !plainCase };
 };
 
+/**
+ * SPORTS AND WHAT THEY SWITCH ON (task 69, PLAN §4.17; the API's clubRules.ts CLUB_FEATURES / clubFeatures and the
+ * proc ClubFeaturesFill -- the same list, held together by the API's clubFeatures.spec.ts and the app's
+ * clubRequestView.test.ts). A sport of the list has a KIND; a club is OFFERED a feature when it has an active section
+ * of a kind that offers it, and the feature is ON when offered, built (task 0) and not switched off by the president
+ * (Postavke kluba › Moduli). A feature still to come names its task ("dolazi sa zadatkom N").
+ */
+export type SportKind = 'team' | 'racket' | 'individual' | 'other';
+export const SPORT_KINDS: readonly SportKind[] = ['team', 'racket', 'individual', 'other'];
+export type ClubFeatureKey = 'courts' | 'booking' | 'courtPrices' | 'lessons' | 'ladder' | 'tournaments';
+export const CLUB_FEATURES: readonly { readonly key: ClubFeatureKey; readonly kinds: readonly SportKind[]; readonly task: number }[] = [
+    { key: 'courts', kinds: ['racket'], task: 0 },
+    { key: 'booking', kinds: ['racket'], task: 0 },
+    { key: 'courtPrices', kinds: ['racket'], task: 0 },
+    { key: 'lessons', kinds: ['racket'], task: 0 },
+    { key: 'ladder', kinds: ['racket'], task: 0 },
+    { key: 'tournaments', kinds: ['racket'], task: 0 },
+];
+export interface ClubFeatureState { key: ClubFeatureKey; task: number; offered: boolean; built: boolean; enabled: boolean; on: boolean }
+/** Every feature for one club: the kinds of its active sections, the features the president switched off. */
+export const clubFeatures = (input: { kinds: readonly string[]; off?: readonly string[] }): ClubFeatureState[] => {
+    const kinds = new Set(input.kinds);
+    const off = new Set(input.off ?? []);
+    return CLUB_FEATURES.map((f) => {
+        const offered = f.kinds.some((k) => kinds.has(k));
+        const built = f.task === 0;
+        const enabled = !off.has(f.key);
+        return { key: f.key, task: f.task, offered, built, enabled, on: offered && built && enabled };
+    });
+};
+/** The features the chosen sports' kinds would offer (Prijava kluba's live line), in the list's order. */
+export const offeredBy = (kinds: readonly string[]): ClubFeatureKey[] => clubFeatures({ kinds }).filter((f) => f.offered).map((f) => f.key);
+
+/** A sport of the list (GET /clubs/sports). */
+export interface Sport { SportID: number; Code: string; NameHr: string; NameEn: string; Kind: SportKind; MedicalMonths: number; SortOrder: number }
+/** A sport in the reader's language; Ostalo's typed name stays as typed (Name, or a section's Sport). */
+export const sportName = (s: { NameHr?: string | null; NameEn?: string | null; Kind?: string | null; Name?: string | null; Sport?: string | null }, lang: string): string => {
+    const listed = (lang === 'en' ? s.NameEn : s.NameHr) ?? '';
+    if (s.Kind === 'other') return (s.Name ?? '').trim() || (s.Sport ?? '').trim() || listed;
+    return listed || (s.Sport ?? '') || (s.Name ?? '');
+};
+/** A feature as the API sends it for one club (GET /clubs/:id `features`, GET /clubs `features` with ClubID). */
+export interface ClubFeatureRow { ClubID?: number; Feature: ClubFeatureKey; Task: number; Offered?: number; Enabled: number; IsOn: number }
+/** A sport of one of my clubs (GET /clubs `sports`). */
+export interface MyClubSport { ClubID: number; SportID: number; Code: string; Kind: SportKind; NameHr: string; NameEn: string; Name: string }
+/** Is the feature on in the club (GET /clubs' rows)? */
+export const featureOn = (features: readonly ClubFeatureRow[] | undefined, clubID: number | null | undefined, key: string): boolean =>
+    !!clubID && (features ?? []).some((f) => Number(f.ClubID) === Number(clubID) && f.Feature === key && Number(f.IsOn) === 1);
+/** A request's sports as sent ("Koji sport?"): a sport of the list, Ostalo with its name. */
+export interface SportPick { SportID: number; Name?: string }
+
 /** The role the asker of a club request holds: a board role. */
 export const REQUEST_ROLES: readonly ClubRole[] = ['president', 'treasurer', 'secretary'];
 export type PlaceKind = 'field' | 'hall' | 'other';
@@ -112,6 +163,9 @@ export interface MyClubs {
     clubs: MyClub[];
     roles: MyClubRole[];
     ActiveClubID: number | null;
+    /** Task 69: the sports and the offered features of every club of mine (a role's, and a member record's). */
+    sports?: MyClubSport[];
+    features?: ClubFeatureRow[];
 }
 
 /** Does this person sit on the club's board (the console's club part)? */
@@ -178,7 +232,11 @@ export interface ClubBankAccount {
 }
 
 export interface ClubSeason { SeasonID: number; Name: string; StartDate: string; EndDate: string; IsCurrent: number }
-export interface ClubSection { SectionID: number; Sport: string; MedicalMonths: number; Active: number }
+export interface ClubSection {
+    SectionID: number; Sport: string; MedicalMonths: number; Active: number;
+    /** Task 69: the sport of the list (Sport is its Croatian name, or Ostalo's typed name). */
+    SportID?: number; SportCode?: string; SportKind?: SportKind; SportNameHr?: string; SportNameEn?: string; SportMedicalMonths?: number;
+}
 /**
  * A group as GET /clubs/:id lists it: EVERY season's groups, with `IsCurrent` 1 for the current season's -- a screen
  * that offers groups (a coach's role, a member's group) shows those. The groups with their coaches and member counts
@@ -193,7 +251,8 @@ export interface ClubGroup {
     IsCurrent: number;
 }
 
-export interface ClubPlace { PlaceID: number; Name: string; Address: string | null; Kind: PlaceKind; Active: number }
+/** A club's place. `court` (task 70) is a court: listed here (the calendar's Gdje?), edited only in Tereni (`bookingsService`). */
+export interface ClubPlace { PlaceID: number; Name: string; Address: string | null; Kind: PlaceKind | 'court'; Active: number }
 /** What the tax profile switches, as the API worked it out (the board only). */
 export interface ClubTax { PlainCase: number; OffersBooks: number; FiscalNotice: number }
 
@@ -221,7 +280,8 @@ export interface ClubChecklist {
     MayGoActive: number;
 }
 
-export interface SectionInput { Sport: string; MedicalMonths: number; Active?: 0 | 1 }
+/** Task 69: by the sport of the list (Sport only Ostalo's name); MedicalMonths absent = the sport's default. */
+export interface SectionInput { SportID?: number; Sport?: string; MedicalMonths?: number; Active?: 0 | 1 }
 export interface PlaceInput { Name: string; Address?: string; Kind: PlaceKind; Active?: 0 | 1 }
 
 export interface ClubGetReturn {
@@ -235,6 +295,8 @@ export interface ClubGetReturn {
     sections: ClubSection[];
     /** A coach sees their own. */
     groups: ClubGroup[];
+    /** Task 69: the features the club's sports offer, with the president's switch (Postavke kluba › Moduli). */
+    features?: ClubFeatureRow[];
 }
 
 /** PUT /clubs/:id: only the fields sent change. The OIB, the slug and the status are our admin's. */
@@ -389,6 +451,11 @@ export const useClubsService = () => {
     /** "Go active": the president, only when every ● line that can be checked is green (117025 otherwise). */
     const goActive = (clubID: number): Promise<ApiResponse<{ ClubID: number; Status: ClubStatus }>> => api.post(`/api/v1/clubs/${clubID}/go-active`, {});
     /** A sport with its medical interval: the president or the secretary. */
+    /** Task 69: the sports list (Prijava kluba's "Koji sport?", the sections' picker) and what each kind switches on. */
+    const sports = (): Promise<ApiResponse<{ sports: Sport[] }>> => api.get<{ sports: Sport[] }>('/api/v1/clubs/sports');
+    /** Postavke kluba › Moduli: the president switches an offered feature off, or on again. */
+    const featureSet = (clubID: number, feature: ClubFeatureKey, Enabled: 0 | 1): Promise<ApiResponse<ClubFeatureRow>> =>
+        api.put(`/api/v1/clubs/${clubID}/features/${feature}`, { Enabled });
     const sectionSave = (clubID: number, sectionID: number, body: SectionInput): Promise<ApiResponse<{ SectionID: number }>> =>
         sectionID > 0 ? api.put(`/api/v1/clubs/${clubID}/sections/${sectionID}`, body) : api.post(`/api/v1/clubs/${clubID}/sections`, body);
     const placeSave = (clubID: number, placeID: number, body: PlaceInput): Promise<ApiResponse<{ PlaceID: number }>> =>
@@ -399,6 +466,6 @@ export const useClubsService = () => {
 
     return {
         mine, setActive, get, update, plan, bankAccountAdd, bankAccountUpdate, roles, roleInvite, roleGroups, roleRemove, inviteRevoke,
-        checklist, goActive, sectionSave, placeSave, safeguardingSet,
+        checklist, goActive, sectionSave, placeSave, safeguardingSet, sports, featureSet,
     };
 };

@@ -521,4 +521,3 @@ DROP PROCEDURE IF EXISTS `naTerenu_code`.`UserUpdateProfile`;
 DROP PROCEDURE IF EXISTS `naTerenu_code`.`UserUpdateSettings`;
 DROP PROCEDURE IF EXISTS `naTerenu_code`.`UserVerifyEmailToken`;
 DROP PROCEDURE IF EXISTS `naTerenu_code`.`VersionAppGet`;
-DROP PROCEDURE IF EXISTS `naTerenu_code`.`VersionDBGet`;

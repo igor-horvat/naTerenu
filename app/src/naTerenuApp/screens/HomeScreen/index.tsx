@@ -48,6 +48,7 @@ import { annWhen } from '../../utils/announcements';
 import { MEDICAL_STATUS_KEY, medicalLine } from '../../utils/medical';
 import { dateLocale } from '../../utils/dateLocale';
 import { clubInviteTile } from '../../utils/clubsView';
+import { matchTileContext, matchTileValue } from '../../utils/tournamentView';
 import type { Toned, ToneKind } from '../../utils/tone';
 import {
     MAX_ANNOUNCEMENTS, MAX_POLLS, OCCURRENCE_STATE_KEY, clockOf, dayWord, homeTiles, nextOccurrences, occurrenceState, personPickView,
@@ -111,7 +112,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
  */
 export default function HomeScreen({
     activeTab, onTabPress, onOpenAlerts, onOpenHelp, onOpenWhatIs, onOpenClubs, onOpenMode, onOpenChildren, onOpenMembership,
-    onOpenClaim, onOpenConsents, onOpenFees, onOpenEvent, onOpenAnnouncement, onOpenPoll, onOpenPersonPick,
+    onOpenClaim, onOpenConsents, onOpenFees, onOpenEvent, onOpenAnnouncement, onOpenPoll, onOpenPersonPick, onOpenBooking, onOpenTournamentMatch,
 }: ScreenNavigationProps) {
     const { t, i18n } = useTranslation('app');
     const styles = useThemedStyles(makeStyles);
@@ -231,6 +232,10 @@ export default function HomeScreen({
     const annForPick = forPick(home?.announcements ?? [], selected, myPID);
     const pollsForPick = forPick(home?.polls ?? [], selected, myPID);
     const warnings = forPick(home?.warnings ?? [], selected, myPID);
+    // task 70: the pick's court bookings today, still to end (the API's: an answer cached before task 70 has none)
+    const todayBookings = forPick(home?.bookings ?? [], selected, myPID);
+    // task 74: the pick's tournament matches today (Meč danas; the API's: an answer cached before task 74 has none)
+    const todayMatches = forPick(home?.tournamentMatches ?? [], selected, myPID);
     const noClub = selected === 'all' ? t('home.noClubAll') : selected === 'me' ? t('home.noClubMe') : t('home.noClubChild', { name: pickedChild?.Name ?? '' });
 
     const view = homeTiles({
@@ -240,6 +245,8 @@ export default function HomeScreen({
         clubInvites: clubInvites.map((i) => i.InviteID),
         childInvites: received.length,
         events: next.length,
+        bookings: todayBookings.length,
+        matches: todayMatches.length,
         fees: feeRows,
         warnings: warnings.length,
         klub: mineKlub.length > 0,
@@ -348,6 +355,26 @@ export default function HomeScreen({
                 return { key, label: t('home.invitesTitle'), value: String(x.n), context: t('home.invitesBody', { n: x.n }), onPress: () => onOpenChildren(), testID: 'home-invites' };
             case 'event':
                 return null;
+            case 'booking': {
+                const b = todayBookings[0];
+                if (!b) return null;
+                const more = todayBookings.length > 1 ? ` · ${t('home.tile.bookingMore', { n: todayBookings.length - 1 })}` : '';
+                return {
+                    key, label: t('home.tile.booking'), value: `${b.StartLocal.slice(11, 16)}–${b.EndLocal.slice(11, 16)}`,
+                    context: `🎾 ${[b.Court, b.ForName, b.ClubName].filter(Boolean).join(' · ')}${more}`,
+                    onPress: () => onOpenBooking(b.BookingID), testID: 'home-booking',
+                };
+            }
+            case 'match': {
+                const m = todayMatches[0];
+                if (!m) return null;
+                const more = todayMatches.length > 1 ? ` · ${t('home.tile.matchMore', { n: todayMatches.length - 1 })}` : '';
+                return {
+                    key, label: t('home.tile.match'), value: matchTileValue(m, t),
+                    context: `🏆 ${matchTileContext(m)}${more}`,
+                    onPress: () => onOpenTournamentMatch(m.MatchID), testID: 'home-tournament-match',
+                };
+            }
             case 'fees': {
                 const f = feeRows.find((r) => r.MemberID === x.memberID);
                 if (!f) return null;

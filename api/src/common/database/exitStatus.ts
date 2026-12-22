@@ -18,6 +18,13 @@ import { HttpStatus } from '@nestjs/common';
  *   117525  no such import of a club of yours (task 09)
  *   117601, 117606, 117608, 117609, 117616  no such fee plan / charge run / run line / charge / fee rule of a club of yours (task 12)
  *   117701, 117702, 117712  the calendar (task 16): not your groups' events, no such event, not yours to answer for
+ *   118062, 118065, 118071  courts and booking (task 70): not yours to book for (a helper, another family), no such booking
+ *                    for you, no such period or block of a club of yours
+ *   118081          court prices (task 71): no such price rule of a club of yours
+ *   118090, 118096, 118101, 118103  private lessons (task 72): no such slot, lesson or pack for you; not yours to book for
+ *   118106, 118109, 118116  the ladder (task 73): not yours to act for (a helper, another family), no such ladder or challenge for you
+ *   118128, 118130, 118134, 118138, 118147  tournaments (task 74): no such tournament / event / match for you, not yours to enter or
+ *                    to answer for (a helper, another family)
  *   117871 … 117882  medical data (task 20): a role without medical rights, a helper, no such exam, the log is the
  *                    president's, no such group / event of yours
  *   117891 … 117909  the coach register and criminal-record data (task 21): 117891 "not found" to every role but the
@@ -61,7 +68,17 @@ export const FORBIDDEN_EXIT_CODES: ReadonlySet<number> = new Set([117001, 117002
     117991, 117992,
     // task 26, data rights and the club's exit: only a president exports or closes a club; no such export of a club of yours
     118001, 118003, 118011,
-    115674]);
+    115674,
+    // task 70: not yours to book for; no such booking for you; no such period or block of a club of yours
+    118062, 118065, 118071,
+    // task 71: no such price rule of a club of yours
+    118081,
+    // task 72: no such slot / lesson / pack for you; not yours to book a lesson for (a helper, another family)
+    118090, 118096, 118101, 118103,
+    // task 73: not yours to act for on a ladder (a helper, another family); no such ladder / challenge for you
+    118106, 118109, 118116,
+    // task 74: no such tournament / event / match for you; not yours to enter or to answer a partner's entry for
+    118128, 118130, 118134, 118138, 118147]);
 
 export const exitCodeStatus = (code: number): HttpStatus =>
     FORBIDDEN_EXIT_CODES.has(Number(code)) ? HttpStatus.FORBIDDEN : HttpStatus.NOT_ACCEPTABLE;

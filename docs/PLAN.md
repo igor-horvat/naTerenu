@@ -190,7 +190,12 @@ Static files go to `/var/www/<host>`; Apache proxies the API hosts to 127.0.0.1:
 |---|---|---|---|
 | club | klub | `Club` | the legal person: an udruga in nearly every case (also s.d.d., d.o.o., obrt, ustanova). OIB, RNO number, tax profile, bank accounts |
 | tax profile | porezni profil | `Club` columns | legal form, in VAT or not, profit-tax payer or not, single- or double-entry books. Decides what the app may generate (§3.1) |
-| section | sekcija | `Section` | one sport inside a club with several (nogomet, futsal). A one-sport club has one |
+| section | sekcija | `Section` | one sport inside a club with several (nogomet, futsal). A one-sport club has one. Since task 69 its sport is a row of the sports list (`Sections.SportID`); Ostalo keeps the typed name |
+| sport | sport | `Sport` | a row of our sports list (task 69, §4.17): the code, the name in hr and en, the kind, the default medical interval in months, the order, active. Our admin adds sports and changes the names |
+| sport kind | vrsta sporta | `Sport.Kind` | team (momčadski), racket (reketaški), individual (pojedinačni), other (ostalo). **The kind decides which features a club is offered** (§4.17) |
+| feature | modul | `CLUB_FEATURES`, `ClubFeatureSwitch` | a set of screens a sport switches on (courts, booking, court prices, lessons, ladder, tournaments: the racket kind, tasks 70–74). Offered when the club has an active section of a kind that offers it; on when offered, built and not switched off by the president (§4.17) |
+| court | teren | `Place` of kind `court` | a place members book (task 70, §4.18): the sports it serves, the surface, indoor or outdoor, lights, bookable; its hours in periods. Kept in Tereni |
+| booking | rezervacija | `Booking` | a court from–to for a member or a typed name, with up to three players; booked or cancelled (who, why). Never two on one court at one time (§4.18) |
 | group | grupa, selekcija | `Group` | a team or training group in a season: U11, seniori, škola nogometa. Has coaches and members |
 | season | sezona | `Season` | the club's year (2026/27). Groups, fee plans and attendance belong to a season |
 | member | član | `ClubMember` | **the club's record of a person**: the statutory fields, category, group. Exists with or without an account |
@@ -347,6 +352,9 @@ Srednja · Veća) scales them, and at every step no target is under 44 pt and no
   | "Klub", team manager | Termini, Dolasci, Popis grupe, Obavijesti kluba, Ankete, Moj profil trenera | Odluke, Zaštita djece |
 
   Zaštita djece shows to every club role, as before; the API answers only the safeguarding contact and the president.
+  **A feature's rows (task 70, §4.17 step 6) come only while their feature is on**: Rezerviraj teren in "Moje" after Moji
+  klubovi (for a person with a club that has booking on), Tereni in "Klub" after Dolasci for the president, the treasurer (its
+  first row), the secretary and the coach (never the team manager), for the active club with booking on.
   "Obavijesti kluba" are the club's announcements (so no two rows are called Obavijesti). Each row has its web address
   (its `path` in `appTabs.ts`, §2.4).
 - **"Moje" mode** (everyone): all my people in all clubs.
@@ -510,9 +518,10 @@ One console; the menu depends on the roles.
 - **The board:** Pregled (today, what is waiting), Članovi, Grupe i sezone, Upisi, Članarine
   (plans, charges, slips), Izvadci i uplate, Dužnici i opomene, Blagajna (entries, the books),
   Uprava (medical certificates, coaches, criminal-record certificates, obligations), Obavijesti,
-  Ankete i odluke, Postavke kluba. Each item appears only for the roles of §2.1.
-- **Our admin:** Klubovi (with the onboarding checklist), Zahtjevi klubova, RNO registar,
-  Ugovori i paketi, plus weAndMe's console (Users, UserDetail, DeletionRequests, Notifications,
+  Ankete i odluke, Postavke kluba (since task 69 with Sportovi and Moduli, §4.17). Each item appears only for the roles
+  of §2.1, and an item that belongs to a feature only while that feature is on (§4.17 step 6).
+- **Our admin:** Klubovi (with the onboarding checklist; since task 69 the sports and a filter by sport), Zahtjevi klubova,
+  RNO registar, Ugovori i paketi, Sportovi (task 69: the sports list), plus weAndMe's console (Users, UserDetail, DeletionRequests, Notifications,
   MailLog, Audit, System, Config, Announcements, Logs, Database, S3Sweep, Reference, I18n).
 - Every change goes through the API's audited routes. Changing the club's IBAN, the president, or
   the criminal-record data needs the step-up re-authentication. **So does every grant of money or sensitive data**
@@ -545,8 +554,12 @@ Who does each step, and where. srv shows the steps as a checklist per club; the 
    club): the fields are typed by hand and our admin checks them. A club that already exists in Na
    Terenu is refused, with "ask your president for an invitation". Since task 60 the app asks one question per screen: OIB kluba
    (with the asker's requests under it) → the register's data, each field a row typed on its page → Pravni oblik → U sustavu PDV-a?
-   → Obveznik poreza na dobit? → Knjigovodstvo (each with the live note of what it switches) → Godina osnivanja (required) → Vaša
-   uloga (none preselected) → the president's e-mail and name when the asker is not the president → Napomena → Pošalji zahtjev.
+   → Obveznik poreza na dobit? → Knjigovodstvo (each with the live note of what it switches) → Godina osnivanja (required) → **Koji
+   sport?** (task 69, §4.17: chosen rows, one or more, at most 10; Ostalo opens a typed name; under it the live line of what each
+   sport switches on, "Tenis: tereni i rezervacije, privatni sati, rang-lista i turniri") → Vaša uloga (none preselected) → the
+   president's e-mail and name when the asker is not the president → Napomena → Pošalji zahtjev. The request stores the sports
+   (`ClubRequestSports`); our admin sees them on the request, and **the approval makes one section per sport** with the sport's
+   default medical interval. Our admin's own new club in srv asks the same question.
 2. **The tax profile** (the same form; ●). Legal form (udruga / s.d.d. / d.o.o. / obrt /
    ustanova); in VAT or not; profit-tax payer or not (with Porezna's rješenje); single- or
    double-entry bookkeeping; the founding year. What it switches:
@@ -757,7 +770,8 @@ be electronic, with those six fields (RESEARCH §4.2, §5.2).
    amount, the rhythm (monthly with the months it runs, per season, per term, one-off), the due
    day, and the **income type**: `membership` (članarina: the same for every member of a
    category), `training` (trenarina, škola sporta: a service), `camp` / `event fee` (kotizacija),
-   `other`. srv explains the difference in one paragraph and links the two opinions (PU
+   `other`; and **`court`** (Najam terena, task 71: the type of a court booking's charge, §4.18 step 13 -- no plan takes it,
+   the treasury's codebook has it as an income of source `plan`). srv explains the difference in one paragraph and links the two opinions (PU
    20.5.2026 and 19.6.2026).
 2. **Who pays what:** a plan applies to every member of its groups. Per member the treasurer can
    set a discount (percent or amount, with a reason: sibling, social, scholarship, other), an
@@ -1002,7 +1016,9 @@ members' contact details are hidden from each other by default (IDEA §8, RESEAR
 **Steps**
 1. **The interval** comes from the sport: each section has a medical class, 24 months (class IA)
    or 12 months (IB–IIIC); the club can set a shorter one if its federation does (Pravilnik NN
-   27/2026 čl. 6).
+   27/2026 čl. 6). **Since task 69 the sports list carries each sport's default** (`Sports.MedicalMonths`, the class in the
+   seed's comments, §4.17): a new section's months are prefilled from its sport and stay editable (1–24). Every sport of the
+   seed is 12 months (no seeded sport is class IA); Futsal and Ostalo have no confirmed class and take 12.
 2. **A new member** has one month from the joining date ("potrebna do …").
 3. **Recording a check:** the date of the exam; "fit until" is worked out and can be shortened.
    **No diagnosis, no restriction text, no scan.** For a minor, a tick that the guardian's
@@ -1156,6 +1172,306 @@ as a PDF and the audit chain; §6 leaves room for them.
     from about March 2028.
 - **Rule:** the reminders of IDEA §3 and §4 (RESEARCH §4.1, §4.2, §4.6).
 
+### 4.17 Sports and what they switch (task 69)
+The owner, 2026-12-21: Na Terenu is for tennis clubs too, and **the club's sport decides what it is offered, per sport, from a
+list**, so a club with football and tennis sections gets both sets of features.
+
+**Steps**
+1. **The sports list** (`Sports`, a seeded reference table): a code, the name in hr and en, the kind (team / racket / individual /
+   other), the default medical interval in months, the order, active. The seed: team Nogomet, Futsal, Rukomet, Košarka, Odbojka,
+   Vaterpolo; racket Tenis, Padel, Stolni tenis, Badminton, Squash; individual Atletika, Plivanje, Gimnastika, Judo, Karate; other
+   Ostalo (last). The intervals come from the Pravilnik (NN 27/2026, čl. 6; the class of each sport in the seed's comments):
+   every seeded sport is 12 months; Futsal and Ostalo have no confirmed class and take 12. **Our admin** (srv › Sportovi) adds a
+   sport and changes the names, the kind, the interval and the order; a sport is switched off, never deleted; Ostalo stays.
+2. **A section is a sport of the list** (`Sections.SportID`; the typed name is kept for Ostalo, `Sections.Sport` = the name
+   shown). One active section per sport and club (117028; Ostalo once per name). The months are prefilled from the sport and stay
+   editable (1–24). The transform (DB 21) maps today's typed names by `foldText` (and a few other names, `Sports.Aliases`) and
+   puts anything else under Ostalo with its text.
+3. **Features** (`CLUB_FEATURES` in `clubRules.ts`, the library's twin, the proc `ClubFeaturesGet`): courts and booking (task
+   70), court prices (71), lessons (72), ladder (73), tournaments (74), each offered by the racket kind. A feature is **offered**
+   when the club has an active section of a kind that offers it; it is **on** when offered, built (task 0) and not switched off.
+4. **Moduli** (srv › Postavke kluba): the offered features, each on by default, one line on what it does, "dolazi sa zadatkom N"
+   while not built. Only the president switches one off or on again, audited (`club.feature`). `GET /clubs/:id` and `ClubsMine`
+   carry the features.
+5. **Koji sport?** in the club's request (§3.1 step 1) and in our admin's new club: the approval makes the sections.
+6. **Menus follow features**: an entry of srv's `MENU` and of the app's `KLUB_MENU` / `MOJE_MENU` may name a `feature`; it shows
+   only while that feature is on (in "Moje": for a club of the person), and the guards do the same. Task 70 added the first
+   (§4.18: srv's Tereni on `courts` and Rezervacije on `booking`, the app's Rezerviraj teren and Klub › Tereni on `booking`);
+   task 72 srv's Privatni sati and the app's Moje › Privatni sati and Klub › Privatni sati on `lessons` (§4.19); task 73 srv's
+   Rang-liste and the app's Moje › Rang-lista and Klub › Rang-liste on `ladder` (§4.20); task 74 srv's Turniri and the app's
+   Moje › Turniri and Klub › Turniri on `tournaments` (§4.21).
+7. **The sports are shown in the reader's language**: on the site's club page, in Moji klubovi, in our admin's Klubovi (with a
+   filter by sport) and on the club's page there.
+
+**Who:** our admin keeps the list; the president and the secretary keep the club's sections; only the president switches a
+feature. **Rule:** Pravilnik o načinu utvrđivanja zdravstvene sposobnosti sportaša (NN 27/2026) čl. 6 (the classes and their
+intervals).
+
+### 4.18 Courts and booking (tasks 70, 71)
+The owner, 2026-12-21: §7 Phase 5's booking by members, built now for racket clubs. Members book a court (task 70); **since task
+71 a booking with a price is a charge on the member's account**, paid by its HUB-3A slip or in cash at the club -- card payment
+is not built (Phase 2). The features `courts`, `booking` and `courtPrices` are on only for a club with a racket sport (§4.17).
+
+**Steps**
+1. **Courts** (srv › Tereni; the president or the secretary): a `Place` of kind **`court`** with the sports it serves (the club's
+   sections, `CourtSections`), the surface (zemlja, tvrda, trava, umjetna trava, tepih, ostalo), indoor or outdoor, lights, whether
+   it can be booked, active. Courts are kept only there (the places' panel leaves them out and `ClubPlaceSave` refuses them,
+   117019); the calendar picks a court like any other place.
+2. **Opening hours** in periods (`CourtPeriods`: Zima, Ljeto, balon …, from–to, for every court or one court) with the hours per
+   weekday (`CourtHours`; a weekday not named is closed). On a day, a court's own period wins over the club's; of two, the one
+   that started later. No period that day is closed. One proc reads them (`CourtHoursFill`).
+3. **Rules** (`CourtRules`, one row per club; no row = the defaults): the slot, 30 or 60 minutes (60); the shortest and the longest
+   booking (60, 120); how many days ahead (7); how many open bookings a member may hold (2); the cancel window in hours (24);
+   whether members see names (**off**: members see "zauzeto", staff see names).
+4. **Blocks.** A club event on a court takes its time by itself (one occurrence or a series; a cancelled occurrence frees it). The
+   board (the president, the treasurer, the secretary) adds blocks with a reason (`CourtBlocks`: one court or all, one-off or weekly
+   on chosen days until a date). An event or a block saved over bookings answers them (`bookingClashes`): the clash warning shows
+   them, and the board may cancel them with a reason; the bookers (and the member's own account) get the alert
+   `booking_cancelled` and a push. They stay until somebody cancels them.
+5. **A booking** (`Bookings`, `BookingPlayers`): the court, the start and the end (Zagreb's wall clock, on the slot's grid, within
+   one day and the court's hours), who booked it, for whom (a member's record, or a typed name when staff book for somebody who is
+   not a member), up to three other players (a member, or a guest's name), the source (member or staff), the status (booked, or
+   cancelled with who, when and why). **Never two bookings on one court at one time**: `BookingCreate` locks the court's row before
+   it looks, and `courts.db.spec.ts` races parallel calls at it.
+6. **Who books**: a member with an account for their own record; a guardian for their child; **never a helper (pratnja)**; the
+   club's staff (the president, the treasurer, the secretary, a coach) on anyone's behalf, not held to the days ahead, the open
+   bookings or the longest booking. Only while the club is active, the feature is on and the court can be booked. Other players
+   are picked from the members' list only where `Clubs.MembersSeeList` lets members see it (staff always); otherwise a player is a
+   typed name. **No phone or e-mail of another member appears anywhere** (the answers carry names only;
+   `bin/CheckMemberResponses.sh` walks the new routes).
+7. **Cancelling**: the booker, the member and their guardian until the cancel window (after it the booking's page shows the
+   club's contact); staff any booking not over yet, with a reason (the bookers are told).
+8. **The app, "Moje"**: ☰ › **Rezerviraj teren** -- the club (when several), for whom, the day (`DateStep byDay`), the free times
+   per court as Rows, the length, the players, a summary, then **Rezerviraj**; the bookings in **Raspored** beside the events;
+   each booking has its page, with **Otkaži rezervaciju** until the window and the club's contact after it; a Početna tile
+   (**Teren danas**) while a booking is today.
+9. **The app, "Klub"** (☰ › **Tereni**, the board and the coaches): the day's sheet per court, **Rezerviraj za nekoga**, cancel
+   with a reason, **Dodaj blokadu** (the board).
+10. **srv**: **Tereni** (the courts, Radno vrijeme, Pravila rezervacija, Blokade; the president and the secretary write, the
+    treasurer adds blocks, the other roles read) and **Rezervacije** (a day and a week grid, the list with a CSV export, cancel
+    with a reason).
+
+**Prices on the member's account (task 71; the feature `courtPrices`)**
+11. **Price rules** (srv › Tereni › Cijene terena; **the president or the treasurer**, `CourtPriceRules`): every court or one
+    court, the weekdays, a window of the day on the half hour (to 24:00), a period (from–to, open on either side: summer,
+    winter), **the member's price an hour (may be 0)**, **the guest's price an hour** (the whole booking, when any player is a
+    guest or staff book for somebody who is not a member), an optional **lights surcharge an hour** (only on a court with
+    lights). **Rules of one scope never overlap**: the API refuses and names the rule it meets (118078); a court's own rule wins
+    over the club's for its minutes. **No rule = free.** A rule changed or deleted leaves what was booked as it was.
+12. **The price is worked out in ONE place** -- `courtPrice` (`api/.../courts/courtPriceRules.ts`), the library's twin
+    (`bookingsService.ts`) and the proc `CourtPriceFill`, held together by specs on random input: the booking cut at the rules'
+    edges, each piece's price an hour + lights, the cents `floor((Σ cents-an-hour × minutes + 30) / 60)`. It is **frozen on the
+    booking** (`Priced`, `PriceCents`, `PriceGuest`, `PriceLines`), shown on Rezerviraj teren's summary before **Rezerviraj** and
+    on the booking's page. A booking made before any price is free for good.
+13. **Billing** (a club setting, `CourtPriceSettings`; no row = per booking, 8 days): **a charge per booking**, due in N days
+    (0–90), made with the booking; or **once a month**: the charge run sums a member's finished month into one charge
+    ("Tereni, studeni 2026: 6 h") from the club's charge-run day (the daily step `charge-run`, or srv's **Obračunaj terene**; a
+    second run adds nothing). A court charge is a `Charge` like any other (income type `court`, its HR01 reference with plan
+    numbers 9000 for a month and 9001–9999 for a booking's own, its slip, the reminders), never a fee plan's: plans stop at 8999.
+    A booking for a typed name (not a member) is priced but charged to nobody: it is paid at the club.
+14. **Cancelling and no-shows**: cancelled in time (before the cancel window), the booking's charge goes (or its part of the
+    month); later only the staff cancel it, by **the club's rule** -- nothing, half or the whole price -- unless they waive it
+    (a booking the club cancels for its own event or block never owes). A **no-show** marked by staff once the booking started
+    ("nije došao") keeps its price and may add the club's **no-show fee** (its own charge). A cancelled or written-off charge
+    keeps its reason (task 12's rule).
+15. **Cash at the club**: staff take the money in **Naplata u gotovini** (task 14) like any charge; a guest paying cash is booked
+    on the member who brought them (the guest's price is that booking's).
+16. **The overdue stop** (a club setting, **off by default**): no new booking of a member's own (or a guardian's for their
+    child) while the member's overdue charges are above an amount; the booking page says why in words, with the amount. Staff
+    still book for them. **The tax profile**: a club in VAT, a profit-tax payer or not an udruga sees the fiscal notice on the
+    price screens (§3.1 step 2); the accountant's questions are `docs/ACCOUNTANT-questions.md` H.
+
+**Who:** above. **Still later** (§7 Phase 5): the public booking link, card payment, the court-owner edition, lights and doors.
+
+### 4.19 Private lessons with a coach (task 72)
+The owner, 2026-12-21: a coach and 1–4 players on a court, one lesson at a time or as a pack, with the money on the member's
+account (§4.18's charges) and the safeguarding rules of §4.9 and §4.13. The feature `lessons` is on only for a club with a racket sport
+(§4.17).
+
+**Steps**
+1. **Who gives lessons**: a coach of the club whom the president or the secretary marks **Daje privatne sate** (srv › Privatni
+   sati › Treneri; `LessonCoaches`). **A lesson with a minor** (a player under 18 on the lesson's day, or with no birth date) is
+   refused while the coach is banned or the criminal-record check is missing or out of date (§4.13, tasks 21 and 25:
+   `LessonCoachMinorsOk`); the member reads a neutral sentence (118094), **the coach's own page says why** (zabrana, nema potvrde,
+   potvrda je istekla), the board sees Da / Ne only. Switching a coach off leaves the lessons booked.
+2. **Types** (`LessonTypes`, `LessonPackOffers`): a name, a length (15–240 min, by 15), 1–4 players, a price per player (0 =
+   free; up to 1 000,00 €), and up to five **packs** (2–50 lessons, a price up to 10 000,00 €, valid 1–104 weeks from the
+   purchase). A coach keeps their own (the app's Klub › Privatni sati); the board keeps any coach's and **the club's** (no coach:
+   every coach who gives lessons offers it; srv). A pack left off the list is no longer sold; a change never touches what was
+   booked or bought (a lesson freezes the type's name, length, seats and price; a pack its lessons, price and date). Audited.
+3. **Free times** (`LessonSlots`): the coach opens a span once or **weekly until a day** (at most 14 weeks on, 200 slots at a
+   time, up to 180 days ahead, on 15 minutes), cut into lessons of one length, **on a court or without one**. **A slot on a court
+   holds the court** (the view `LessonSlotsHolding`, read by `CourtBusyFill` as the kind `lesson`, so Rezerviraj teren, the day's
+   sheet and Rezervacije show it taken and `BookingCreate` refuses it, 118083, after an event, a block and a booking); a slot over
+   a taken or closed court is refused (118088), two free times of one coach never overlap (118089). A free slot is removed, with
+   the rest of its series if asked; a booked one only once its lesson is cancelled (118091).
+4. **Booking** ("Moje" ☰ › **Privatni sati** › Rezerviraj sat): the club (when several), the coach, the type, for whom (**myself,
+   or my child as a full guardian; never a helper**, 118103), a free time (the next four weeks), how it is paid (a pack I have, a
+   single lesson, or a pack to buy with it), the summary with the price or **"Iz paketa, ostalo 4"**, then **Rezerviraj**. One
+   slot is one lesson: its row is locked, the first player makes the lesson, a type for 2–4 players takes the next players of the
+   same type until it is full (118092). The coach gets the alert `lesson_booked` and a push. The lesson shows in **both
+   Rasporeds** (the coach's and the player's), and in every guardian's for a child. **The member cancels until the club's time**
+   (the cancel window, 24 h by default; after it the page shows the club's contact); **the coach and the board cancel any time
+   before the end, with a reason**, and the players (and every guardian of a child) get `lesson_cancelled`.
+5. **Money** (`LessonSettings`, the president or the treasurer; no row = the defaults): a single lesson is **a charge** (income
+   type `training`, the reference's P3 from the courts' numbers 9001–9999), **at booking or after it took place** (the club's
+   setting), due in N days (8). **A pack is one charge when bought** ("Paket 5 × Privatni sat 60 min"); each lesson from it uses
+   one, a pack lesson cancelled in time comes back. A late cancel (only the staff, then) follows the club's rule -- nothing, half
+   or the whole price, unless waived; a lesson the coach or the board cancels never owes. A no-show keeps its price and may add
+   the club's no-show fee. A pack with no lesson used is cancelled by the president or the treasurer with a reason (its charge
+   goes; what was paid is the member's credit).
+6. **After the lesson**: one tap per player, **Održan** or **Nije došao** (the same tap again takes it back), for the coach and the
+   president or the secretary once it started; the medical certificate's dot is on the lesson's page for the coach and the board
+   (one logged look per opening, the context `lesson`). **Coach hours** per coach and month (held lessons and their minutes, the
+   players, no-shows, unmarked, cancelled): the coach's month on their page, the board's in srv with a CSV (`ClubLessonHours`).
+7. **Safeguarding** (§4.9): **no private chat between an adult and a minor**. A message about a lesson goes through the existing
+   three-way conversation of the player (the coach, the player 16+ and every guardian; `ConversationForMemberEnsure`): the
+   lesson's page offers only **Poruka igraču i roditeljima**, to the coach and the board.
+8. **srv › Privatni sati** (the board): Treneri (the switch, Da / Ne for minors, free and upcoming), Vrste sati i paketi, Naplata,
+   Satovi (a period, a coach, the players and marks, the CSV), Sati trenera (a month, the CSV), Kupljeni paketi (cancel one).
+9. **The app, "Klub"** (☰ › **Privatni sati**, the coaches): whether I may take minors and why not, my month, my free times and
+   booked lessons, **Otvori termine** one question per page (the day, from, to, the length, the court, weekly, until, the summary
+   with the count), my types (one question per page, a pack's three questions only with a pack).
+
+**Who:** above. **Rule:** a posebno uvjerenje before anyone works with children (§4.13: ZPPOKER čl. 14(2), Zakon o sportu
+čl. 111); an adult can't message a minor privately (§4.9); the money as §4.18's (the accountant's question 21). **Still later:** paying a lesson by card (Phase 2), a lesson booked by a coach for a group's players at once.
+
+---
+### 4.20 The ladder and challenges (task 73)
+The owner, 2026-12-21: a racket club's internal ladder (rang-lista) -- an order of players who challenge the ones above them; the
+results move the order. Singles only (doubles and the tournaments' brackets are §4.21's, task 74). The feature `ladder` is on only for a
+club with a racket sport (§4.17). **A challenge has no chat** (§4.9 rule 1): its times and answers are its own fields.
+
+**Steps**
+1. **Ladders** (srv › Rang-liste; the app's "Klub" › Rang-liste; the president and the secretary, audited `ladder.add` / `ladder.change`; a coach
+   and the treasurer read): a name ("Muški singl", "Juniori do 14", 2–60 characters), the sport (an active racket section), **who
+   may join** (every member, or chosen groups of that section: 1–20), open or closed, and the rules with the task's defaults --
+   **how many places up** a player may challenge (3; 1–10), **the days to answer** (7; 1–30, the last day inclusive, Zagreb's),
+   **the days to play** (14; 1–60), **what an unanswered challenge counts as** (a loss: the challenger takes the place; or
+   nothing), **the days a player who defended is safe from the same challenger** (7; 0–60), and **the drop for inactivity**
+   (N places after N days without a match: off by default, 0–10 places, 7–365 days).
+2. **Joining** ("Moje" ☰ › **Rang-lista** › Pridruži se): the member themself, or a FULL guardian for their child -- **never a
+   helper** (118106); with chosen groups only a member in one of them now (118107). **The join page says it plainly first: the
+   name, the place and the results are shown to the club's members on this ladder.** The new player goes to **the bottom**.
+   Leaving (Napusti rang-listu) takes the player off the places (the ones below move up one); the history stays, and joining
+   again comes back on the same row, at the bottom.
+3. **Who sees a ladder** (`LadderAccessGet`): anyone with a club role, and anyone who acts for a current member of the club (their
+   own record, a player 16+, or a child's as a full guardian). **A helper (pratnja) does not** (118109): §2.1 gives pratnja the
+   schedule, RSVP, attendance and announcements. The API sends names, places and results only, never a contact.
+4. **A challenge** (Koga možete izazvati › Izazovi): a player challenges someone **1 to RangeUp places above** (118113), neither
+   in a live challenge (one at a time, 118114), not one who defended against them within the safe days (118115). The challenged
+   side (the player's own account and every full guardian) gets the alert `ladder_challenged` and a push, and answers
+   **Prihvaćam** with one to three proposed times (later than now, by the last day to play; 118118) or **Odbijam** -- **a decline
+   counts as the ladder's rule for no answer** (a loss moves the challenger up at once, `nothing` no move). The challenger picks
+   one of the times. **From an accepted challenge, Rezerviraj teren opens §4.18's booking with both players filled in** (either
+   side books; the opponent is let in even when the club's list is closed or the opponent a minor of another
+   family: `BookingCreate`'s one exception), and the booking is tied to the challenge. **For a child, the guardians act and see
+   everything** (both full guardians; the first to act wins). The challenger may withdraw a challenge until it is answered.
+5. **The deadlines run by themselves** (§5.11, the daily step `ladder` at 07:00, idempotent; `LadderDeadlinesRun`): an open
+   challenge past its last day to answer **expires** under the ladder's rule; an accepted one past its last day to play with no
+   result **lapses** (nobody moves); the 48 hours of a result (step 6) are also checked every hour (`ladder-confirm`). Reminders
+   (`ladder_deadline`, once each): the challenged on the last day to answer, both sides two days before the last day to play. The
+   drop for inactivity, when on: a player in no live challenge whose last match (or joining) is older than the days drops the
+   places (`ladder_moved`).
+6. **The result** (Upiši rezultat): **sets as tennis writes them** -- best of three, each set 6:0–6:4, 7:5 or 7:6, the third a set
+   or **a super tie-break** to 10, two clear (6:4 3:6 10:8) --, a **walkover** (w.o.), or **retired** (the sets so far and who gave
+   up). One player's side enters it; **the other confirms within 48 hours** (Potvrđujem; **no answer = confirmed**) or **disputes**
+   it with a reason (Ne slažem se, 3–300 characters). **A dispute goes to the board** (srv › Rang-liste › Sporovi; the app's Klub ›
+   Rang-liste), who decide -- the result stands, a corrected result, or the match void -- with a note both sides see (audited
+   `ladder.decide`).
+7. **THE ONE MOVE RULE**: the challenger who wins **takes the challenged's place, and everyone between moves down one**; the
+   challenged winning moves nobody. Every move is logged (`LadderMove`: who, from, to, why -- joined, challenge, no answer,
+   declined, by hand, inactivity, left, erased -- the challenge, by whom). **The board moves a player by hand** (Pomakni ručno: a
+   place and a reason, 3–300; logged and audited `ladder.move`; the players between shift by one).
+8. **The app, "Moje"** (☰ › Rang-lista): the ladder with **my place on top**, **the players I may challenge** (and why not the
+   others: in a challenge, safe until a day, out of range), my challenges with **what each waits for** (my answer, theirs, a
+   time, the result, a confirmation, the board), a player's results; a challenge's page with its actions (Prihvaćam · Odbijam,
+   Odaberite termin, Rezerviraj teren, Upiši rezultat, Potvrđujem · Ne slažem se, Povuci izazov). **"Klub"** (☰ › Rang-liste, the
+   president, the secretary and the coach): the ladders, **the disputes to decide**, the moves by hand, Nova rang-lista one
+   question per page.
+9. **Push and alerts**: `ladder_challenged`, `ladder_answered` (accepted, declined, withdrawn), `ladder_deadline` (a deadline
+   near), `ladder_result` (a result to confirm; confirmed), `ladder_disputed` (to the president and the secretary), `ladder_decided`,
+   `ladder_moved` (a move by hand or for inactivity). Nothing reaches members while the club is in `setup`.
+10. **`MatchResult` is kept apart from the ladder** (§6): one result of two sides, with its sets, kind, winner, who entered and
+    confirmed it, a dispute and the board's decision; a ladder's challenge points at it, and task 74's tournaments will too.
+
+**Who:** above. **Rule:** none of the law's; the names on a ladder are the players' own choice (step 2), a minor's by a full
+guardian (§2.1), and no private chat between an adult and a minor (§4.9). **Still later:** doubles, a ladder across clubs,
+rankings by points; tournaments are §4.21 (task 74).
+
+### 4.21 Club tournaments (task 74)
+The owner, 2026-12-21: a racket club runs its own tournaments -- the club championship, a juniors' day, mixed doubles -- on its
+own courts: the entries, the draw, the order of play, the results and the bracket, in the app and the console. The feature
+`tournaments` is on only for a club with a racket sport (§4.17). It reuses the courts and their blocks (§4.18), money on the
+member's account (§4.18 steps 11–16) and the result form (§4.20 step 6). **A tournament has no chat** (§4.9 rule 1).
+
+**Steps**
+1. **A tournament** (srv › Turniri; the president and the secretary, audited `tournament.save`; the treasurer reads): a name
+   (2–80), the sport (an active racket section), its days (at most 31, not over for a new one), **a match's minutes on the
+   court** (90; 30–240 by 15: how long a match holds its court), a note. A **draft** until **Objavi turnir**: then the club's
+   members see it and enter; **Završi** keeps it with its results; **Otkaži turnir** cancels every event still to play (the
+   fees back, the courts freed, the entrants told). **Its events** ("Muški singl", "Mješoviti parovi", "Juniori do 12"; 2–60
+   characters): singles or doubles; **who may enter** -- every member, or the members of 1–20 chosen groups --, **an age limit by
+   the date of birth** (born from / until, either or both); **the largest field** (2–64); **the entry deadline** (by the last
+   day); **the entry fee** (0–1000 €; 0 = none); **the format**: a knockout, a round robin (3–8), or groups then a knockout (2–8
+   groups of 3–8, the first one or two going on). The kind does not change once somebody entered, the format once the draw is
+   made.
+2. **Entries** ("Moje" ☰ › **Turniri** › a tournament › an event › **Prijavi se**): the member themself, or a FULL guardian for
+   their child -- never a helper, never another family (118134); a current member, in a chosen group, born within the limit
+   (118135); nobody twice (118136); not over the field (118133, counted under the event's lock); while the tournament is
+   published, the event open and the deadline not passed (118132). **A doubles entry names the partner** -- from the member's own
+   family, or, while the club shows its members' list (§4.2), any adult who may play -- and **the partner confirms** (Igram u
+   paru · Ne mogu; `tournament_partner` to the partner's adults); a pair entered by the board, a guest partner, or one adult acting
+   for both is entered at once. **The board adds an entry** (srv's Dodaj prijavu) for any member who may play, also once the
+   entries are closed and until the draw, and **a guest by name** (no account, no contact). **The fee**: once an entry is
+   `entered`, one charge per member player (income type `event_fee`, its HR01 reference and slip, due in 8 days; a guest is not
+   charged; §4.3). **Withdrawing**: a player's adult while the entries are open (the fee back); the board with a reason until the
+   draw (the fee back while open, after that only when given back); after the draw nobody withdraws -- the board enters a
+   walkover. The board sees every entry with who entered it, the fee and a withdrawal's reason; members see the entered names.
+3. **The draw** (srv › Ždrijeb; the president and the secretary): **made by the API** (`tournamentRules.ts makeDraw`), checked by
+   the procedure against the event (every entered entry once, nothing else: 118143), **once the entries are closed** (the board
+   closed them, or the deadline passed), with **its random seed kept** with its input. **A knockout**: seeds from the ladder (§4.20,
+   singles: the entered members in its order) or by hand, 1..k with k at most half the field; seeds 1 and 2 at the two ends, 3–4
+   in the other quarters, 5–8 in the eighths; **byes up to the next power of two**, given to the top seeds, so a bye is never
+   against a bye. **A round robin**: one group, everyone once against everyone (the circle method). **Groups then a knockout**:
+   the entries spread over the groups (seeds first, one to a group); when every group match is played, **Ždrijeb završnice**
+   makes the knockout from the tables (a group's first against another group's second). **It can be made again until the first
+   match has a result** (118142): the earlier draw stays `replaced` with its input, its matches go and the courts they held are
+   freed. The entrants' adults get `tournament_draw`.
+4. **The order of play** (srv › an event's match › Raspored): the board puts a match on **a court and a time** (Zagreb's wall
+   clock, the 15-minute grid, within the tournament's days), or **"ne prije 10:00"** (after the court's earlier match, not before
+   that time), or a time without a court. **The match holds the court through §4.18's blocks** (one block of its own for the
+   match's minutes, "Turnir: <disciplina>", moved with the match). **A court taken by a club event, a lesson or another block is
+   refused** (118148); **members' bookings under the span are offered for cancelling** -- nothing is written until the board says
+   Otkaži rezervacije i stavi meč: the bookings are cancelled with the reason "Teren je potreban za meč turnira kluba.", the fee
+   waived, the bookers told (§4.18) --, then the match is put on. The players' adults get `tournament_match` and a push.
+5. **Results** use §4.20's form: **sets as tennis writes them** (a super tie-break), **a walkover**, **retired**. One side's adult
+   enters it and **the other side confirms within 48 hours** (Potvrđujem; no answer = confirmed, the hourly step
+   `tournament-confirm`) or **disputes** it with a reason (to the board: `tournament_disputed`); **the board, or a coach from the
+   court side, enters a result that holds at once** (and replaces a waiting or disputed one); the board confirms a disputed one as
+   entered. **The winner moves on by itself** (into the next round's slot; a bye's winner at once when the draw is made); the
+   final's winner is the event's. **A group's table** counts the confirmed matches: **wins, then the set difference, then the
+   game difference**, then the draw's order. `tournament_result` tells the other side a result waits, and both sides it holds.
+6. **The app, "Moje"** (☰ › **Turniri**): my clubs' tournaments, **the doubles partner's question** (Igram u paru · Ne mogu), the
+   results waiting for my confirmation, **my next matches** (the next 14 days; **on Početna too, on the day**: the tile "Meč
+   danas"); a tournament's events with Prijavi se / Prijavi dijete; **the draw as a list, round by round** (Grupa A, …,
+   Četvrtfinale, Polufinale, Finale -- never a wide bracket), each match's sides ("Ivan Horvat (1)", "slobodan prolaz", "A1
+   (čeka)"), its court and time, its result, and a group's table; a match's page with Upiši rezultat, Potvrđujem · Ne slažem se.
+   **"Klub"** (☰ › Turniri; the president, the secretary and the coach): the club's tournaments, **the day's order of play per
+   court**, and a match's result from the court side. **srv** (› Turniri): the whole tournament -- steps 1–5 -- and **a PDF of
+   the draw** (an event, round by round) **and of the order of play** (a day, or every day), in Croatian.
+7. **Who sees the names**: a tournament, its draw and its results are shown to **the club's members in the app** (anyone with a
+   club role, anyone who acts for a current member of the club; not a helper, as §4.20 step 3) and in the console, **never on
+   the site** (no public route; the public draw is later). The API sends names, seeds and results only, never a contact.
+8. **Push and alerts**: `tournament_partner`, `tournament_entry` (an entry withdrawn, an event cancelled), `tournament_draw`,
+   `tournament_match` (a court and a time), `tournament_result` (a result to confirm; it holds), `tournament_disputed` (to the
+   president and the secretary). Nothing reaches members while the club is in `setup` or the tournament is a draft.
+
+**Who:** above. **Rule:** none of the law's; the entry fee is a charge as any other (§4.3: no invoice), a minor is entered by a
+full guardian (§2.1), and no private chat between an adult and a minor (§4.9). **Still later** (§7): the public draw on the
+site, Americano and Mexicano for padel, results from tournamentsoftware for HTS (Hrvatski teniski savez) tournaments, the entry
+fee paid by card (Phase 2), consolation draws, a tournament across clubs.
+
 ---
 
 ## 5. Backend
@@ -1306,7 +1622,7 @@ hash is what "one person, one vote" needs (Phase 3).
 ### 5.11 The jobs
 One daily job with a lock, in steps (iZgrada's pattern): the charge run (on the club's day),
 dunning, medical and licence reminders, criminal-record reminders, obligations, RSVP reminders
-(hourly step), mail-log pruning, the S3 sweep. Each step is idempotent and skips clubs in `setup`.
+(hourly step), the ladder's deadlines (task 73: `ladder`, and its 48 hours hourly), mail-log pruning, the S3 sweep. Each step is idempotent and skips clubs in `setup`.
 
 ### 5.12 Safety rules for money and personal data
 - An issued charge with a payment is never edited; a numbered cash entry and a numbered decision
@@ -1344,7 +1660,10 @@ Person (name, surname, date of birth, sex, UserID? — NULL for a child without 
 
 -- Clubs
 RnoRegistry (OIB, RNO number, name, address, legal form, status, loaded at) — the public register
+Sport (code, name hr + en, kind: team / racket / individual / other, default medical months, order,
+       active, other names to match a typed sport) — our list, seeded (task 69, §4.17)
 ClubRequest (OIB, typed data, asked by, role claimed, status: open / approved / refused, by)
+ └─ ClubRequestSport (sport, the typed name for Ostalo, order) — what Koji sport? answered (task 69)
 Club (OIB, legal name (as at the bank), short name, slug, address, legal form: udruga / s.d.d. /
       d.o.o. / obrt / ustanova, RNO number, Registar udruga number, activity code, founded,
       InVat, ProfitTaxPayer, Bookkeeping: single / double,
@@ -1358,8 +1677,65 @@ Club (OIB, legal name (as at the bank), short name, slug, address, legal form: u
  ├─ Invite (club, e-mail, role + groups | member to claim, token, expires (14 days), status)
  ├─ ClubContract (our admin: DPA PDF, signed on, plan terms, status)
  ├─ Season (name 2026/27, from–to, current)
- ├─ Section (sport, medical interval months: 12 / 24 / shorter)
- ├─ Place (name, address, kind: field / hall / other) — later the booking calendar's resource
+ ├─ Section (SportID (task 69), the name shown — the typed one for Ostalo —, medical interval months:
+ │           prefilled from the sport, 1–24) — one active per sport
+ ├─ ClubFeatureSwitch (feature, enabled, by, at) — only a feature the president switched (task 69;
+ │                     no row = on while offered)
+ ├─ Place (name, address, kind: field / hall / other / court; a court's surface, indoor, lights, bookable: task 70)
+ │   ├─ CourtSection (court, section) — the sports a court serves
+ │   └─ Booking (court, start–end in Zagreb's wall clock, for member or a typed name, booked by, source member /
+ │       │       staff, status booked / cancelled, cancelled by, when, why) — never two on one court at one time;
+ │       │       task 71: priced?, the price frozen (cents, guest's?, its pieces), what it owes now, its charge, cancelled
+ │       │       late?, no-show by / at, the no-show fee's charge
+ │       └─ BookingPlayer (booking, member or a guest's name) — up to three
+ ├─ CourtPeriod (name: Zima / Ljeto / balon, from–to, every court or one) └─ CourtHours (weekday, opens, closes)
+ ├─ CourtRules (slot 30 / 60, shortest and longest, days ahead, open bookings, cancel window, members see names) — one
+ │              per club, no row = the defaults (task 70)
+ ├─ CourtBlock (court or all, reason, start–end, weekly days, until, by) — the board's; a club event blocks by itself
+ ├─ CourtPriceRule (court or all, label, weekdays, from–to on the half hour, date from–to, member's / guest's / lights'
+ │                  cents an hour, by) — never two of one scope at one time; no rule = free (task 71; the plan's PriceRule)
+ ├─ CourtPriceSettings (billing: per booking / monthly, due days, late cancel: none / half / all, no-show fee, the
+ │                      overdue stop's amount) — one per club, no row = the defaults (task 71)
+ ├─ LessonCoach (coach, gives lessons, set by, at) — "Daje privatne sate" (task 72, §4.19)
+ ├─ LessonType (coach or the club's, the coach's name, name, minutes, players 1–4, price per player, active)
+ │   └─ LessonPackOffer (lessons, price, valid weeks, active) — up to five on sale per type
+ ├─ LessonPack (member, type, offer, name, lessons, used, price, valid until, status active / cancelled, its charge,
+ │              bought by, at; cancelled by, why) — bought within a booking
+ ├─ LessonSlot (coach, court?, start–end in Zagreb's wall clock, series, status open / removed, by) — a slot on a court holds
+ │   │         it (the view LessonSlotsHolding, read with the bookings, events and blocks)
+ │   └─ Lesson (slot, coach and the coach's name, type, its name, minutes, seats and price frozen, court, start–end,
+ │       │      status booked / cancelled, cancelled by, when, why) — one per slot
+ │       └─ LessonPlayer (lesson, member, booked by, source member / staff, pack?, price, what it owes, its charge,
+ │                        status, cancelled late?, outcome held / no_show, marked by, at, the no-show fee's charge)
+ ├─ LessonSettings (bill at booking / after it took place, due days, cancel window, late cancel: none / half / all,
+ │                  no-show fee) — one per club, no row = the defaults (task 72)
+ ├─ Ladder (section, name, who may join: all / groups (its LadderGroups), open / closed, the rules: places up, days to answer,
+ │   │     days to play, unanswered = loss / nothing, safe days, the drop's places and days, by) — singles (task 73, §4.20)
+ │   ├─ LadderPlayer (member, the name shown, place (unique while active), active / left, joined by, last match, last drop)
+ │   ├─ Challenge (challenger, challenged, their places then, status open / accepted / declined / expired / played / lapsed /
+ │   │   │         withdrawn / void, live, answer by, play by, up to three times, the one picked, its booking, its result,
+ │   │   │         the outcome and whether it moved, reminders sent, by whom, when) — at most one live per player; no chat
+ │   │   └─ (MatchResult, below)
+ │   └─ LadderMove (player, from, to, why: join / challenge / no_answer / declined / hand / inactive / leave / erase, the main
+ │                  move of a challenge, the challenge, by, note, when) — append-only
+ ├─ MatchResult (two sides, kind sets / walkover / retired, the sets from side 1's view, the line shown, winner, retired side,
+ │               status pending / confirmed / disputed / replaced / void, entered by and side, confirm by (48 h), confirmed how:
+ │               player / timeout / board, disputed by and why, the board's decision and note) — KEPT APART FROM THE LADDER:
+ │               a challenge or a tournament match points at it (`Context` ladder / tournament; tasks 73, 74)
+ ├─ Tournament (section, name, first and last day, a match's minutes, note, status draft / published / finished / cancelled,
+ │   │         by) — task 74, §4.21; never on the site
+ │   └─ TournamentEvent (name, singles / doubles, who may enter: all / groups (its TournamentEventGroups), born from–to, the
+ │       │              largest field, the entry deadline, the fee in cents, the format knockout / roundrobin / groups_knockout,
+ │       │              groups and how many go on, status open / closed / drawn / finished / cancelled, the winner, by)
+ │       ├─ Entry (member or a guest's name, the partner (member or guest) for doubles, status partner / entered / declined /
+ │       │         withdrawn, seed, the fee frozen and each member player's charge, source member / board, entered by, the
+ │       │         partner's answer, withdrawn by, when, why) — nobody twice in an event
+ │       ├─ Draw (version, format, size (a power of two), groups, how many go on, THE RANDOM SEED and the input -- the entries
+ │       │        with their seeds, the groups --, status current / replaced, made by, at; the knockout after the groups, by, at)
+ │       └─ TournamentMatch (draw, stage group / knockout, group, round, slot, the two entries or a label ("A1"), the next match
+ │                           and its side, status waiting / ready / played / bye / void, the winner, court?, start in Zagreb's
+ │                           wall clock, "not before", scheduled by, its MatchResult) — a match on a court holds it through a
+ │                           CourtBlock (`TournamentMatchID`)
  └─ Group (season, section, name, group key across seasons, born from–to, place, takes new
            members, has minors (derived))
      └─ GroupCoach (club role, main / assistant)
@@ -1389,7 +1765,8 @@ FeePlan (club, season, number in club, name, income type: membership / training 
 MemberFeeRule (member, plan?, discount % or amount, reason, exempt from–to, other plan)
 ChargeRun (club, period, status: draft / issued, by, at)
 Charge (club, member, plan, run?, period YYYYMM, amount, due, model HR01, reference,
-        status: open / partly / paid / cancelled / written off, paid amount, reason, by)
+        status: open / partly / paid / cancelled / written off, paid amount, reason, by; income type --
+        a plan's, or `court` for a court booking's: plan number 9000 the month's, 9001–9999 a booking's own, task 71)
  └─ Slip (charge, payer, token, sent at, mail id, replaced by)
 MemberCredit — not a table: SUM of unallocated payment amounts (a ledger, never a stored balance)
 BankStatement (club, account, file (S3), format: camt053 / csv, number, from–to, opening and
@@ -1471,7 +1848,8 @@ Phase 3: DecisionType (body, binding / advisory, quorum basis, majority, turnout
 Phase 4: TicketType, Ticket, Gate, Scan (Event is already the match) · FanMembership,
          ClubFollower · Sponsor, SponsorPackage, SponsorDelivery · Campaign, Donation · Product,
          Order · FiscalCertificate, FiscalPoint, Receipt (from mojaRunda)
-Phase 5: Resource (a Place with slots), PriceRule, Booking, BookingPayment, AccessDevice
+Phase 5: BookingPayment (by card), AccessDevice; the court as a Place, its hours, blocks and Booking are built (task 70,
+         racket clubs), and PriceRule as CourtPriceRule with the booking's price on the account (task 71)
 Phase 6: Stream, Clip · ClubSite · Federation (many clubs under one payer)
 ```
 
@@ -1514,6 +1892,24 @@ click; reminders sent to the right people only; the calendar and attendance used
 every week; the group chats in use; the medical list filled; the two books generated and checked
 by its accountant. Before that, the outside steps for go-live (§10) are done.
 
+### Racket clubs (tasks 69–74)
+The owner, 2026-12-21: Na Terenu is for tennis clubs too. Built after the first version and before Phases 2–6, so a tennis
+club (and padel, squash, badminton, table tennis) gets what it lives on: courts booked by its members, prices on the member's
+account (slips and cash, no card until Phase 2), private lessons, an internal ladder and its own tournaments. Each is a
+**feature a sport switches on** (§4.17): a football club sees none of it, a club with football and tennis sections both.
+This brings a part of Phase 5 (booking) forward for the racket kind only; the court-owner edition, payment by card and
+lights and doors stay where they are.
+- 69: the sports list, sections by sport, the features and the Moduli panel, Koji sport? in the club's request (§4.17).
+- 70: courts and the booking calendar: members book a court, the club's training blocks its slots (`courts`, `booking`).
+  **Built 2026-12-21** (§4.18).
+- 71: court prices on the member's account, paid by slip or in cash (`courtPrices`). **Built 2026-12-21** (§4.18 steps 11–16).
+- 72: private lessons with a coach, on the courts, with the safeguarding rules (`lessons`). **Built 2026-12-21** (§4.19).
+- 73: the ladder and challenges (`ladder`). **Built 2026-12-22** (§4.20).
+- 74: club tournaments: entries, the draw, the order of play, results (`tournaments`). **Built 2026-12-22** (§4.21).
+- **Still later for racket clubs**: the public draw on the site, Americano and Mexicano for padel, results from tournamentsoftware
+  for HTS tournaments, the entry fee and court prices paid by card (Phase 2), the public booking link (Phase 5), doubles on the
+  ladder, a ladder or a tournament across clubs.
+
 ### Phase 2 — Paying by card, and closing the year
 - Card payments and KEKS Pay (and Aircash, if wanted) behind one payment-provider interface, from
   mojaRunda; the club is the merchant; no surcharge.
@@ -1540,8 +1936,12 @@ by its accountant. Before that, the outside steps for go-live (§10) are done.
 - Fans: following a club, fan membership, fan polls. Sponsors with the report. Donations. Shop.
 
 ### Phase 5 — Booking (IDEA step 4)
-- Courts, pitches and halls: the calendar, prices, payment, cancellation; the court-owner edition
-  with fiscalization; lights and doors.
+- **Booking by members is built** for racket clubs (task 70, §4.18): courts with their hours, the rules, the blocks, the
+  club's events blocking by themselves, members and guardians booking and cancelling, staff on anyone's behalf.
+- **Members' prices on the account are built** (task 71, §4.18 steps 11–16): price rules, a charge per booking or a month,
+  late cancels and no-shows by the club's rule, the overdue stop.
+- Still later: the public booking link, payment by card, the court-owner edition with fiscalization, lights and doors;
+  pitches and halls for the other sports.
 
 ### Phase 6 — Video and growth (IDEA step 5)
 - Streaming and clips (youth streams private by default); predictions and fantasy; the club
@@ -1840,6 +2240,23 @@ they get refined when their time comes. The last column names the outside steps 
 Then you run the server steps (outside step 15), the pilot club goes through §3.1, and the first
 version is in use.
 
+**The numbers below are the plan's own, not task numbers.** The queue in `tasks/` used 28–68 for other work after the
+first version was built (the plumbing in line with weAndMe, 28–45; the one-hand redesign, 46–66; 67–68): a task file's
+number is the queue's, and the phases below take queue numbers when their tasks are written.
+
+### Racket clubs (tasks 69–74)
+
+These ARE queue numbers (`tasks/`, written 2026-12-21; §7 "Racket clubs", §4.17).
+
+| # | Task | Delivers | Outside step first |
+|---|---|---|---|
+| 69 | **The sports list, and what each sport switches on** | `Sports` seeded with kinds and the Pravilnik's intervals, our admin's Sportovi; `Sections.SportID` with the transform (by `foldText`, else Ostalo); `clubFeatures()` and its twins, `ClubFeaturesGet`, the Moduli panel (the president's switch, audited); Koji sport? in the club's request and our admin's new club, the approval makes the sections; menus and guards follow features; sports shown in the reader's language; the demo TK Primjer (§4.17) | — |
+| 70 | **Courts and the booking calendar** | a `Place` of kind `court` (sports, surface, indoor, lights, bookable), hours in periods, the club's rules, the board's blocks; a club event blocks by itself and its clash warning lists the bookings under it (cancel with a reason: alert and push); `BookingCreate` locks the court (never two at one time, raced in a test); members, guardians and staff book (never a helper); the app's Rezerviraj teren, the booking in Raspored and on its page, Klub › Tereni; srv's Tereni and Rezervacije (grid, list, CSV); the demo's courts at TK Primjer (§4.18). **Built 2026-12-21** | — |
+| 71 | **Court prices on the member's account** | price rules per court, weekday, time and period for members and guests (+ lights), never overlapping; the price in one place (function, library twin, proc) frozen on the booking and shown before Rezerviraj; a charge per booking or one a month by the charge run (income type `court`, its reference, slip and reminders); cancel in time / late by the club's rule / no-show with its fee; cash at the club; the optional overdue stop; the fiscal notice; the accountant's questions H (§4.18 steps 11–16). **Built 2026-12-21** | — (the accountant: H) |
+| 72 | **Private lessons with a coach** | the coaches who give lessons (the minors' rule: no ban, a current check), types with up to five packs, free times once or weekly on a court or without (a slot on a court holds it), Moje › Privatni sati (for whom, never a helper; a pack's count on the summary), both Rasporeds, cancels (the member until the window, the coach and the board with a reason), a lesson or a pack as a charge (income type `training`, at booking or after it), late cancels and no-shows by the club's rule, Održan / Nije došao with the medical dot, coach hours with a CSV, only the three-way message; srv's Privatni sati (§4.19). **Built 2026-12-21** | — (the accountant: 21) |
+| 73 | **The ladder and challenges** | ladders per racket section with their rules (places up, days to answer and to play, no answer = a loss or nothing, safe days, the drop for inactivity off), joining at the bottom (a member or a full guardian, never a helper; the join page names who sees it), a challenge within the range answered Prihvaćam with up to three times or Odbijam, the deadlines by the daily step (twice = once), Rezerviraj teren from it with both players, no chat; the result in tennis sets (a super tie-break, w.o., retired) confirmed in 48 hours or disputed to the board; the one move rule, every move logged, the board's move by hand audited; Moje › Rang-lista, Klub › Rang-liste, srv's Rang-liste; seven alerts; `MatchResult` apart for task 74 (§4.20). **Built 2026-12-22** | — |
+| 74 | **Club tournaments** | tournaments per racket section with their events (singles / doubles, who may enter by groups and the date of birth, the field, the deadline, an `event_fee` charge or none, knockout / round robin / groups then knockout); entering in the app (a full guardian for a child, never a helper; the doubles partner confirms), the board's entries and guests, withdrawals with a reason; the draw made by the API with its random seed kept (seeds from the ladder or by hand, ITF places, byes to the top seeds up to the next power of two), again until the first result; the order of play on a court and a time or "ne prije", the match holding the court through task 70's blocks (a booked court's bookings offered for cancelling, the rest refused); results with task 73's form (one side enters, the other confirms in 48 hours or disputes; the board or a coach at once), the winner moving on, the groups' tables; Moje › Turniri (my next match, on Početna on the day; the draw round by round), Klub › Turniri (the day per court), srv's Turniri with the PDFs of the draw and the order of play; six alerts; names never on the site (§4.21). **Built 2026-12-22**. Still later: the public draw, Americano for padel, results from tournamentsoftware for HTS, card payment, the public booking link | — |
+
 ### Phase 2 — Paying by card, and closing the year
 
 | # | Task | Delivers | Outside step first |
@@ -1884,8 +2301,8 @@ version is in use.
 
 | # | Task | Delivers | Outside step first |
 |---|---|---|---|
-| 53 | The booking calendar | places with slots, recurring blocks from the club's own events, the public link | — |
-| 54 | Prices, payment and cancellation | price rules, online payment, cancellations, no-shows, the waitlist | 8 |
+| 53 | The booking calendar | places with slots, recurring blocks from the club's own events, the public link (task 70 built the courts, the blocks and booking by members for racket clubs, §4.18: left are the public link and the other sports' pitches and halls) | — |
+| 54 | Prices, payment and cancellation | price rules, online payment, cancellations, no-shows, the waitlist (task 71 built the price rules, cancellations and no-shows on the member's account for racket clubs, §4.18: left are online payment and the waitlist) | 8 |
 | 55 | The court-owner edition | d.o.o. and obrt with fiscalization and VAT, many courts, staff | 9 |
 | 56 | Lights and doors | relays and locks switched by a paid booking | — |
 

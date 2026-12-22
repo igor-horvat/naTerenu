@@ -85,6 +85,10 @@ const LEFT: Array<{ ctl: Ctl; method: string; why: string }> = [
     { ctl: ClubsOnboardingAdminController, method: 'rnoDryRun', why: 'the public RNO register, counted, nothing written' },
     { ctl: ClubsOnboardingAdminController, method: 'rnoApply', why: 'the public RNO register: reference data, nobody gets anything' },
     { ctl: ClubsOnboardingAdminController, method: 'refuse', why: 'says no: gives nothing' },
+    // task 69
+    { ctl: ClubsOnboardingAdminController, method: 'sportAdd', why: 'a sport of the reference list: nobody gets money or data' },
+    { ctl: ClubsOnboardingAdminController, method: 'sportUpdate', why: 'the same list: names, kind, the default interval (audited)' },
+    { ctl: ClubsController, method: 'featureSet', why: 'the president switches a module the club\'s sports offer: no money, no data (audited)' },
     { ctl: ClubsController, method: 'roleGroups', why: 'a coach\'s / team manager\'s groups: the roles that do not ask (STEP_UP_ROLES)' },
     { ctl: ClubsController, method: 'roleRemove', why: 'takes a role away; a president\'s asks through the proc (46901)' },
     { ctl: ClubsController, method: 'goActive', why: 'the club\'s OWN president, from setup, only with the checklist green: our admin\'s switch is the one that asks' },

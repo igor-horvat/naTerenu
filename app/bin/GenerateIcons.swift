@@ -3,11 +3,17 @@ import Foundation
 
 // Na Terenu icon set.
 //
-// PLACEHOLDER (task 03; the app's icons from task 05): the letters "NT" on a pitch-green
-// tile -- "Na Terenu" spelt out on the splash, the one slot wide enough for it. For the
-// owner's real mark, change BRAND and textMark() below and run this again (or replace the
-// PNGs in src/naTerenuApp/assets/), then `npx expo prebuild`. The house drawing ported from
-// weAndMe (houseLockup / houseWide) is kept for reference and no longer used.
+// THE MARK IS ONE COURT OF FOUR SPORTS (2026-12-22, the owner's choice: Na Terenu is for every
+// sport a club has, not only football; until then a placeholder, "NT" on a pitch-green tile,
+// task 03). A court with rounded corners in four quarters, each its own surface and lines --
+// football on grass, tennis on clay, basketball on parquet, a pool's lanes -- held together by
+// the halfway line, the long axis, the frame and the centre circle in white (courtMark). The
+// app icon and Android's adaptive icon put it on the brand tile (courtTile); the favicons are
+// the court alone, and under 64 px only its surfaces, cross and circle; Android's one-colour
+// notification icon its white lines alone; the splash the icon's tile with "Na Terenu" under it.
+// Change the drawing below and run this again, then `npx expo prebuild`. The "NT" text mark
+// (textMark) and the house drawing ported from weAndMe (houseLockup / houseWide) are kept for
+// reference and no longer used.
 //
 // Every mark is positioned by its INK, never by NSAttributedString.size(). The
 // typographic box carries left side bearing, the descender of "y" and the trailing
@@ -239,58 +245,242 @@ func houseWide() -> () -> Void {
     }
 }
 
+// ---- The mark: one court, four sports -------------------------------------------------
+
+func hex(_ h: UInt32, _ a: CGFloat = 1) -> NSColor {
+    NSColor(srgbRed: CGFloat((h >> 16) & 0xFF) / 255, green: CGFloat((h >> 8) & 0xFF) / 255,
+            blue: CGFloat(h & 0xFF) / 255, alpha: a)
+}
+
+let GRASS = hex(0x2FA862)   // football
+let CLAY  = hex(0xC8653A)   // tennis
+let WOOD  = hex(0xD9A066)   // basketball
+let WOOD_KEY = hex(0xC4874D)
+let WATER = hex(0x2B8FD6)   // the pool
+let WATER_LANE = hex(0x1B5F9E)
+let FLOAT_RED = hex(0xE5483B)
+
+/// The mark in the square `r`: a court with rounded corners in four quarters, each its own
+/// surface with its own lines, as if four courts met at the centre spot -- football on grass
+/// (top left: the penalty area and the goal), tennis on clay (top right: half a court, the
+/// net on the halfway line), basketball on parquet (bottom left: the key, the hoop, the
+/// three-point line), a pool (bottom right: lanes and lane ropes). The halfway line, the long
+/// axis, the frame and the centre circle in white hold them together. `detail` false keeps
+/// the surfaces, the cross, the circle and the frame: under 64 px the rest is a smudge.
+func courtMark(in r: NSRect, detail: Bool, shadow: Bool) {
+    let a = r.width, h = a / 2
+    let x0 = r.minX, y0 = r.minY, x1 = r.maxX, y1 = r.maxY, cx = r.midX, cy = r.midY
+    let radius = a * 0.08
+    let lw = detail ? a * 0.021 : a * 0.05
+    let court = NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius)
+    if shadow {
+        NSGraphicsContext.saveGraphicsState()
+        let sh = NSShadow()
+        sh.shadowColor = NSColor(white: 0, alpha: 0.35); sh.shadowBlurRadius = a * 0.035
+        sh.shadowOffset = NSSize(width: 0, height: -a * 0.014); sh.set()
+        GRASS.setFill(); court.fill()
+        NSGraphicsContext.restoreGraphicsState()
+    }
+    func fill(_ c: NSColor, _ rect: NSRect) { c.setFill(); NSBezierPath(rect: rect).fill() }
+    func stroke(_ p: NSBezierPath, _ c: NSColor = .white, _ w: CGFloat = lw) {
+        c.setStroke(); p.lineWidth = w; p.lineCapStyle = .round; p.lineJoinStyle = .round; p.stroke()
+    }
+    func path(_ pts: [(CGFloat, CGFloat)]) -> NSBezierPath {
+        let p = NSBezierPath(); p.move(to: NSPoint(x: pts[0].0, y: pts[0].1))
+        for q in pts.dropFirst() { p.line(to: NSPoint(x: q.0, y: q.1)) }
+        return p
+    }
+
+    NSGraphicsContext.saveGraphicsState()
+    court.addClip()
+    // the four surfaces, with the grain each has: mown stripes, parquet boards, the water's light
+    fill(GRASS, NSRect(x: x0, y: cy, width: h, height: h))
+    for i in stride(from: 1, to: 6, by: 2) { fill(NSColor(white: 0, alpha: 0.07), NSRect(x: x0, y: cy + CGFloat(i) * h / 6, width: h, height: h / 6)) }
+    fill(CLAY, NSRect(x: cx, y: cy, width: h, height: h))
+    fill(WOOD, NSRect(x: x0, y: y0, width: h, height: h))
+    for i in stride(from: 1, to: 9, by: 2) { fill(NSColor(white: 0, alpha: 0.05), NSRect(x: x0 + CGFloat(i) * h / 9, y: y0, width: h / 9, height: h)) }
+    fill(WATER, NSRect(x: cx, y: y0, width: h, height: h))
+    NSGradient(colors: [NSColor(white: 1, alpha: 0.18), NSColor(white: 1, alpha: 0)])!
+        .draw(in: NSRect(x: cx, y: y0, width: h, height: h), relativeCenterPosition: NSPoint(x: -0.5, y: 0.5))
+
+    if detail {
+        // football: the penalty area, the goal area, the spot and the arc, the goal on the top edge
+        let fx = x0 + h / 2, u = h * 0.66 / 40.32          // the penalty area is 40.32 m wide
+        stroke(path([(fx - 20.16 * u, y1), (fx - 20.16 * u, y1 - 16.5 * u), (fx + 20.16 * u, y1 - 16.5 * u), (fx + 20.16 * u, y1)]))
+        stroke(path([(fx - 9.16 * u, y1), (fx - 9.16 * u, y1 - 5.5 * u), (fx + 9.16 * u, y1 - 5.5 * u), (fx + 9.16 * u, y1)]))
+        let spot = NSPoint(x: fx, y: y1 - 11 * u)
+        NSColor.white.setFill()
+        NSBezierPath(ovalIn: NSRect(x: spot.x - lw * 0.7, y: spot.y - lw * 0.7, width: lw * 1.4, height: lw * 1.4)).fill()
+        let arc = NSBezierPath()
+        arc.appendArc(withCenter: spot, radius: 9.15 * u, startAngle: 216.95, endAngle: 323.05)
+        stroke(arc)
+
+        // tennis: half a court from the net (the halfway line) to the baseline (the top edge)
+        let tw = h / 10.97, tl = h / 11.885                  // doubles width, half length
+        let s0 = cx + 1.37 * tw, s1 = x1 - 1.37 * tw, service = cy + 6.4 * tl
+        // the net along the halfway line: its shadow on the clay, under the lines
+        fill(NSColor(white: 0, alpha: 0.22), NSRect(x: cx, y: cy + lw * 0.5, width: h, height: lw * 0.9))
+        stroke(path([(s0, cy), (s0, y1)])); stroke(path([(s1, cy), (s1, y1)]))
+        stroke(path([(s0, service), (s1, service)]))
+        stroke(path([(cx + h / 2, cy), (cx + h / 2, service)]))
+        stroke(path([(cx + h / 2, y1), (cx + h / 2, y1 - 0.4 * tl)]))
+
+        // basketball: the key (painted), the free-throw circle, the backboard and hoop, the three-point line
+        let bx = x0 + h / 2, bu = h / 15                    // the court is 15 m wide
+        let key = NSRect(x: bx - 2.45 * bu, y: y0, width: 4.9 * bu, height: 5.8 * bu)
+        fill(WOOD_KEY, key)
+        stroke(NSBezierPath(rect: key))
+        let ft = NSBezierPath()
+        ft.appendArc(withCenter: NSPoint(x: bx, y: y0 + 5.8 * bu), radius: 1.8 * bu, startAngle: 0, endAngle: 180)
+        stroke(ft)
+        let hoop = NSPoint(x: bx, y: y0 + 1.575 * bu)
+        stroke(path([(bx - 0.9 * bu, y0 + 1.2 * bu), (bx + 0.9 * bu, y0 + 1.2 * bu)]))
+        stroke(NSBezierPath(ovalIn: NSRect(x: hoop.x - 0.3 * bu, y: hoop.y - 0.3 * bu + 0.15 * bu, width: 0.6 * bu, height: 0.6 * bu)), hex(0xE8742C), lw * 0.8)
+        let a3 = asin(6.6 / 6.75) * 180 / .pi
+        let three = path([(bx - 6.6 * bu, y0), (bx - 6.6 * bu, hoop.y + (6.75 * 6.75 - 6.6 * 6.6).squareRoot() * bu)])
+        three.appendArc(withCenter: hoop, radius: 6.75 * bu, startAngle: 90 + a3, endAngle: 90 - a3, clockwise: true)
+        three.line(to: NSPoint(x: bx + 6.6 * bu, y: y0))
+        stroke(three)
+
+        // the pool: a dark line on the bottom of each lane with its T, lane ropes of red and white floats
+        let lanes = 4, lane = h / CGFloat(lanes)
+        for i in 0..<lanes {
+            let y = y0 + (CGFloat(i) + 0.5) * lane, e0 = cx + h * 0.16, e1 = x1 - h * 0.16
+            stroke(path([(e0, y), (e1, y)]), WATER_LANE, lw * 0.9)
+            stroke(path([(e0, y - lane * 0.18), (e0, y + lane * 0.18)]), WATER_LANE, lw * 0.9)
+            stroke(path([(e1, y - lane * 0.18), (e1, y + lane * 0.18)]), WATER_LANE, lw * 0.9)
+        }
+        for i in 1..<lanes {
+            let y = y0 + CGFloat(i) * lane, d = lw * 1.25
+            var x = cx + d * 0.6, n = 0
+            while x < x1 {
+                (n % 4 < 2 ? FLOAT_RED : NSColor.white).setFill()
+                NSBezierPath(ovalIn: NSRect(x: x - d / 2, y: y - d / 2, width: d, height: d)).fill()
+                x += d * 1.1; n += 1
+            }
+        }
+    }
+    // what holds them together: the halfway line and the long axis (inside the clip, so their ends
+    // stop at the frame), the centre circle and spot, the frame
+    let cross = path([(x0, cy), (x1, cy)]); cross.append(path([(cx, y0), (cx, y1)]))
+    stroke(cross, .white, lw * 1.25)
+    NSGraphicsContext.restoreGraphicsState()
+
+    let cr = a * (detail ? 0.13 : 0.17)
+    stroke(NSBezierPath(ovalIn: NSRect(x: cx - cr, y: cy - cr, width: 2 * cr, height: 2 * cr)), .white, lw * 1.25)
+    if detail {
+        NSColor.white.setFill()
+        NSBezierPath(ovalIn: NSRect(x: cx - lw * 1.1, y: cy - lw * 1.1, width: lw * 2.2, height: lw * 2.2)).fill()
+    }
+    let inset = lw * 0.625
+    stroke(NSBezierPath(roundedRect: r.insetBy(dx: inset, dy: inset), xRadius: radius - inset, yRadius: radius - inset), .white, lw * 1.25)
+}
+
+/// A square picture: the brand tile, the court on it `margin` from each edge. Opaque.
+func courtTile(_ size: Int, margin: CGFloat) -> NSBitmapImageRep {
+    let S = CGFloat(size * 2)                     // drawn at twice the size, scaled down once
+    let big = newRep(size * 2, size * 2)
+    into(big) {
+        NSGradient(starting: BRAND_TOP, ending: BRAND_BOT)!.draw(in: NSRect(x: 0, y: 0, width: S, height: S), angle: -90)
+        courtMark(in: NSRect(x: S * margin, y: S * margin, width: S * (1 - 2 * margin), height: S * (1 - 2 * margin)),
+                  detail: true, shadow: true)
+    }
+    let out = newRep(size, size)
+    into(out) { big.draw(in: NSRect(x: 0, y: 0, width: size, height: size)) }
+    return out
+}
+
+/// A rounded tile (the splash's icon) clipped from `art`.
+func tile(_ art: NSBitmapImageRep, in r: NSRect, radius: CGFloat) {
+    NSGraphicsContext.saveGraphicsState()
+    NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius).addClip()
+    art.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false,
+             hints: [.interpolation: NSImageInterpolation.high])
+    NSGraphicsContext.restoreGraphicsState()
+}
+
+/// `text` in the brand type at the largest size that fits the scratch canvas, with its ink.
+func wordInk(_ text: String, _ color: NSColor) -> (NSBitmapImageRep, NSRect) {
+    var size: CGFloat = 600
+    while NSAttributedString(string: text, attributes: attrs(size, color)).size().width > SCRATCH - 500 { size -= 20 }
+    return inkOf(text, attrs(size, color))
+}
+
 let dir = CommandLine.arguments[1]
 
-// ---- icon.png : full-bleed brand tile, no alpha. iOS rounds the corners itself, so
-// the artwork is square and the mark keeps a wide margin to survive the mask.
-save(centredMark(1024, fraction: 0.62, textMark("NT", .white)),
-     "\(dir)/icon.png", background: BRAND)
+// ---- icon.png : full-bleed and opaque (the App Store rejects alpha). iOS rounds the corners
+// itself; the court keeps clear of the mask on the brand tile.
+let ICON_ART = courtTile(1024, margin: 0.12)
+save(ICON_ART, "\(dir)/icon.png", background: BRAND)
 
-// ---- adaptive-icon.png : Android foreground only. Any launcher may mask the outer
-// third to a circle, squircle or teardrop, so the mark stays well inside the safe
-// zone and the tile colour moves to adaptiveIcon.backgroundColor in app.json.
-save(centredMark(1024, fraction: 0.46, textMark("NT", .white)),
-     "\(dir)/adaptive-icon.png", background: nil)
+// ---- adaptive-icon.png : Android's foreground, full-bleed. A launcher may show only the
+// middle 66% of it, as a circle: the court sits inside that circle, the brand tile around it.
+// (adaptiveIcon.backgroundColor shows only while it loads.)
+save(courtTile(1024, margin: 0.265), "\(dir)/adaptive-icon.png", background: BRAND)
 
-// ---- splash.png : drawn on white (splash.backgroundColor) with resizeMode contain,
-// which is the one slot with room for the wide lockup.
-save(centredMark(1024, fraction: 0.80, textMark("Na Terenu", BRAND)), "\(dir)/splash.png", background: nil)
-
-// ---- favicon.png : a browser tab reads this at 16px, where "&Me" is a smudge.
-// The house with "We" only.
-save(centredMark(64, fraction: 0.80, textMark("NT", .white)),
-     "\(dir)/favicon.png", background: BRAND)
-
-// ---- notification-icon.png : Android flattens every non-transparent pixel to a
-// single colour and throws the artwork's own colours away, so this has to be a
-// silhouette on transparent -- "We" is cut out of the house, not painted on it.
-save(centredMark(96, fraction: 0.80, textMark("NT", .white)),
-     "\(dir)/notification-icon.png", background: nil)
-
-// ---- fav-<n>.png : the sizes a browser asks for, assembled into favicon.ico by
-// the shell wrapper.
-let favMark = newRep(Int(SCRATCH), Int(SCRATCH))
-into(favMark) { textMark("NT", .white)() }
-let favInk = inkBounds(favMark)
-
-// A favicon is displayed square with no OS rounding, so the tile is drawn here.
-// Below 32px the corner radius is rounded away to nothing anyway; keep it small.
-for size in [16, 32, 48, 64, 128, 256] {
-    let s = CGFloat(size)
-    let out = newRep(size, size)
-    into(out) {
-        let r = NSRect(x: 0, y: 0, width: s, height: s)
-        let path = NSBezierPath(roundedRect: r, xRadius: s * 0.18, yRadius: s * 0.18)
-        path.addClip()
-        NSGradient(starting: BRAND_TOP, ending: BRAND_BOT)!.draw(in: r, angle: -90)
-        let frac: CGFloat = size <= 16 ? 0.86 : 0.78
-        let scale = min(s * frac / favInk.width, s * frac / favInk.height)
-        let dest = NSRect(x: (s - favInk.width * scale) / 2, y: (s - favInk.height * scale) / 2,
-                          width: favInk.width * scale, height: favInk.height * scale)
-        favMark.draw(in: dest, from: favInk, operation: .sourceOver, fraction: 1,
-                   respectFlipped: false, hints: [.interpolation: NSImageInterpolation.high])
+// ---- splash.png : on white (splash.backgroundColor), resizeMode contain, shown 100 dp wide:
+// the icon's tile and "Na Terenu" under it. (Until 2026-12-22 the word ran off the scratch
+// canvas and the splash read "Na Te".)
+do {
+    let S: CGFloat = 1024
+    let side = S * 0.50, gap = S * 0.06, wordH = S * 0.105
+    let word = wordInk(BESIDE_HOUSE, BRAND)
+    let wordW = word.1.width * wordH / word.1.height
+    let y0 = (S - (side + gap + wordH)) / 2
+    let rep = newRep(Int(S), Int(S))
+    into(rep) {
+        let r = NSRect(x: (S - side) / 2, y: y0 + wordH + gap, width: side, height: side)
+        NSGraphicsContext.saveGraphicsState()
+        let sh = NSShadow()
+        sh.shadowColor = NSColor(white: 0, alpha: 0.22); sh.shadowBlurRadius = S * 0.03
+        sh.shadowOffset = NSSize(width: 0, height: -S * 0.012); sh.set()
+        NSColor.white.setFill()
+        NSBezierPath(roundedRect: r, xRadius: side * 0.2237, yRadius: side * 0.2237).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        tile(ICON_ART, in: r, radius: side * 0.2237)
+        placeInk(word, in: NSRect(x: (S - wordW) / 2, y: y0, width: wordW, height: wordH))
     }
-    try! out.representation(using: .png, properties: [:])!
+    save(rep, "\(dir)/splash.png", background: nil)
+}
+
+// ---- notification-icon.png : Android flattens every non-transparent pixel to one colour,
+// so this is the court's lines alone in white on transparent: the frame, the cross, the circle.
+do {
+    let S: CGFloat = 96 * 4
+    let big = newRep(Int(S), Int(S))
+    into(big) {
+        let a = S * 0.80, r = NSRect(x: (S - a) / 2, y: (S - a) / 2, width: a, height: a), lw = a * 0.075
+        NSColor.white.setStroke()
+        let frame = NSBezierPath(roundedRect: r.insetBy(dx: lw / 2, dy: lw / 2), xRadius: a * 0.1, yRadius: a * 0.1)
+        let cross = NSBezierPath()
+        cross.move(to: NSPoint(x: r.minX, y: r.midY)); cross.line(to: NSPoint(x: r.maxX, y: r.midY))
+        cross.move(to: NSPoint(x: r.midX, y: r.minY)); cross.line(to: NSPoint(x: r.midX, y: r.maxY))
+        let c = NSBezierPath(ovalIn: NSRect(x: r.midX - a * 0.18, y: r.midY - a * 0.18, width: a * 0.36, height: a * 0.36))
+        for p in [frame, cross, c] { p.lineWidth = lw; p.stroke() }
+    }
+    let out = newRep(96, 96)
+    into(out) { big.draw(in: NSRect(x: 0, y: 0, width: 96, height: 96)) }
+    save(out, "\(dir)/notification-icon.png", background: nil)
+}
+
+// ---- the favicons: the court itself, its rounded corners drawn here (a browser does not
+// round them), no brand tile around it. Under 64 px the surfaces, the cross and the circle only.
+func favicon(_ size: Int) -> NSBitmapImageRep {
+    let S = CGFloat(size * 4)
+    let big = newRep(size * 4, size * 4)
+    into(big) { courtMark(in: NSRect(x: 0, y: 0, width: S, height: S), detail: size >= 64, shadow: false) }
+    let out = newRep(size, size)
+    into(out) { big.draw(in: NSRect(x: 0, y: 0, width: size, height: size)) }
+    return out
+}
+
+// ---- favicon.png : the app's web build (app.json web.favicon).
+save(favicon(64), "\(dir)/favicon.png", background: nil)
+
+// ---- fav-<n>.png : the sizes a browser asks for, assembled into favicon.ico by the shell
+// wrapper (the site and the console).
+for size in [16, 32, 48, 64, 128, 256] {
+    try! favicon(size).representation(using: .png, properties: [:])!
         .write(to: URL(fileURLWithPath: "\(dir)/fav-\(size).png"))
     print("wrote fav-\(size).png  \(size)x\(size)")
 }

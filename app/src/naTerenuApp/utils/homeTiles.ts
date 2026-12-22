@@ -10,7 +10,8 @@
  *   the notices, first, only while needed   Uvjeti (documents to accept), Obavijest (our announcement), Nova verzija (a
  *                                           phone with a newer version announced), Poziv kluba (one per club invitation),
  *                                           Čeka vas poziv (an adult's invitation to a child)
- *   the everyday tiles                      the next occurrence (at most two tiles; a third is a row), Za platiti (one per
+ *   the everyday tiles                      the next occurrence (at most two tiles; a third is a row), Teren danas (task 70: a
+ *                                           court booked for today, still to end: one tile, the first), Za platiti (one per
  *                                           member with something open), Treba vas (the warnings: one tile), Klub (a club
  *                                           role), Imam kod za povezivanje (the pick has no club)
  *   at most five (R1)                       what does not fit: an occurrence becomes a row of the occurrences, anything else
@@ -34,6 +35,8 @@ export type HomeTile =
     | { kind: 'clubInvite'; inviteID: number }
     | { kind: 'childInvites'; n: number }
     | { kind: 'event'; index: number }
+    | { kind: 'booking' }
+    | { kind: 'match' }
     | { kind: 'fees'; memberID: number }
     | { kind: 'warnings'; n: number }
     | { kind: 'klub' }
@@ -57,6 +60,10 @@ export interface HomeTilesInput {
     childInvites: number;
     /** The pick's next occurrences (`nextOccurrences`), at most MAX_NEXT. */
     events: number;
+    /** Task 70: the pick's court bookings today, still to end (Teren danas: one tile for the first). */
+    bookings?: number;
+    /** Task 74: the pick's tournament matches today (Meč danas: one tile for the first). */
+    matches?: number;
     /** The pick's fee rows, as the API sent them. */
     fees: readonly FeeLike[];
     /** The pick's warnings (medical, consents). */
@@ -94,6 +101,8 @@ export function homeTiles(input: HomeTilesInput): HomeTilesView {
     if (input.childInvites > 0) all.push({ kind: 'childInvites', n: input.childInvites });
     const next = Math.min(Math.max(0, input.events), MAX_NEXT);
     for (let i = 0; i < Math.min(next, MAX_EVENT_TILES); i++) all.push({ kind: 'event', index: i });
+    if ((input.bookings ?? 0) > 0) all.push({ kind: 'booking' });
+    if ((input.matches ?? 0) > 0) all.push({ kind: 'match' });
     for (const f of input.fees) if (hasOpenFees(f)) all.push({ kind: 'fees', memberID: f.MemberID });
     if (input.warnings > 0) all.push({ kind: 'warnings', n: input.warnings });
     if (input.klub) all.push({ kind: 'klub' });

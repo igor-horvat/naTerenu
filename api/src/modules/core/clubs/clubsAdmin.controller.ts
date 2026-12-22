@@ -58,11 +58,15 @@ export class ClubsAdminController {
     @ApiBearerAuth()
     @ApiQuery({ name: 'q', required: false, description: 'A name, the slug, the OIB or the city.' })
     @ApiQuery({ name: 'status', required: false, description: 'requested | setup | active | paused | closed' })
-    @ApiOkResponse({ description: '{ rows: [{ ClubID, ShortName, LegalName, Oib, Slug, City, Status, StatusAt, PlanID, Roles, Presidents, HasDpa, CreatedAt }] }' })
-    async list(@RequestID() requestID: string, @Res() res: Response, @Query('q') q?: string, @Query('status') status?: string): Promise<void> {
+    @ApiQuery({ name: 'sport', required: false, description: 'A SportID (task 69): the clubs with an active section of that sport.' })
+    @ApiOkResponse({ description: '{ rows: [{ ClubID, ShortName, LegalName, Oib, Slug, City, Status, StatusAt, PlanID, Roles, Presidents, HasDpa, CreatedAt, SportIDs, SportsHr, SportsEn }] }' })
+    async list(
+        @RequestID() requestID: string, @Res() res: Response, @Query('q') q?: string, @Query('status') status?: string, @Query('sport') sport?: string,
+    ): Promise<void> {
         this.logger.log({ requestID, message: '|router GET clubs/admin/list => validationOK' });
+        const sportID = /^\d{1,9}$/.test(sport ?? '') ? Number(sport) : 0;
         const ret = await this.clubs.adminList(requestID, uid(res), (q ?? '').trim().slice(0, 100),
-            (CLUB_STATUSES as readonly string[]).includes(status ?? '') ? String(status) : '');
+            (CLUB_STATUSES as readonly string[]).includes(status ?? '') ? String(status) : '', sportID);
         res.json({ rows: pickSet(ret['data'], 'clubs') });
     }
 
@@ -77,7 +81,7 @@ export class ClubsAdminController {
     @RequireReauth({ action: 'club.create', targetType: 'club' })
     @ApiBearerAuth()
     @ApiOkResponse({ description: '{ ClubID, Slug, Status, President: { Result: added | invited, UserID, InviteID, ExpiresAt } | null }' })
-    @ApiNotAcceptableResponse({ description: 'Not our admin (115203), the step-up (46901-46903), the OIB\'s checksum (117011 / 42034), a club with that OIB exists (117013), the slug is taken (117014), a bad field (42010-42016, 42035).' })
+    @ApiNotAcceptableResponse({ description: 'Not our admin (115203), the step-up (46901-46903), the OIB\'s checksum (117011 / 42034), a club with that OIB exists (117013), the slug is taken (117014), a bad field (42010-42016, 42035), the sports (42205, 118031-118033).' })
     async create(@RequestID() requestID: string, @Body() body: AdminCreateClubDto, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router POST clubs/admin => validationOK' });
         const actor = uid(res);
@@ -86,7 +90,10 @@ export class ClubsAdminController {
         const club = await this.audit.runAudited(requestID,
             { actorUserID: actor, action: 'club.create', targetType: 'club', targetID: 0 },
             async () => pickRow((await this.clubs.adminCreate(requestID, actor, body, slug))['data'], 'club') ?? {},
-            (r) => ({ summary: `Created club #${cellText(r['ClubID']) || '?'} (${slug}) in setup`, details: { clubID: r['ClubID'] ?? null, slug } }));
+            (r) => ({
+                summary: `Created club #${cellText(r['ClubID']) || '?'} (${slug}) in setup`,
+                details: { clubID: r['ClubID'] ?? null, slug, sports: (body.Sports ?? []).map((x) => x.SportID) },
+            }));
         const clubID = Number(club['ClubID'] ?? 0);
         let president: Record<string, unknown> | null = null;
         try {
@@ -94,13 +101,13 @@ export class ClubsAdminController {
         } catch (err) {
             this.logger.warn({ requestID, message: `|club ${String(clubID)} created, the president's invitation failed: ${err instanceof Error ? err.message : String(err)}` });
         }
-        res.json({ ClubID: clubID, Slug: club['Slug'], Status: club['Status'], President: president });
+        res.json({ ClubID: clubID, Slug: club['Slug'], Status: club['Status'], Sections: Number(club['Sections'] ?? 0), President: president });
     }
 
     @Get('/:ClubID')
     @Roles('admin')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ club, roles, invites, contracts, EffectivePlanID } -- never a member\'s data.' })
+    @ApiOkResponse({ description: '{ club, roles, invites, contracts, EffectivePlanID, sections (with their sports), features (the offered ones) } -- never a member\'s data.' })
     @ApiNotAcceptableResponse({ description: 'Not our admin (115203).' })
     async detail(@RequestID() requestID: string, @Param() param: ClubIdParam, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET clubs/admin/:id => validationOK' });
@@ -113,6 +120,7 @@ export class ClubsAdminController {
         res.json({
             club: pickRow(d, 'club'), roles: pickSet(d, 'roles'), invites: pickSet(d, 'invites'), contracts: pickSet(d, 'contracts'),
             EffectivePlanID: pickRow(d, 'plan')?.['EffectivePlanID'] ?? null,
+            sections: pickSet(d, 'sections'), features: pickSet(d, 'features'),
         });
     }
 

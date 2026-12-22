@@ -13,7 +13,8 @@ MyProc:BEGIN
     -- slug nobody has are the same "not found" (117561), so nobody learns which clubs are in.
     -- Sets: club { ShortName, LegalName, City, Slug, HasLogo, FormOpen, ShowSports, ShowGroups,
     --              ShowContact, ContactEmail, ContactPhone, Website, Address, PostalCode },
-    --       sports [{ Sport }], groups [{ Name, Sport, BornFrom, BornTo }].
+    --       sports [{ Sport, NameEn, Kind }] (task 69: Sport the Croatian name, NameEn the English one; Ostalo's typed name
+    --       in both), groups [{ Name, Sport, BornFrom, BornTo }].
     DECLARE myclub INT UNSIGNED DEFAULT 0;
     DECLARE mylogo, mysports, mygroups, mycontact, myopen TINYINT UNSIGNED DEFAULT 0;
     SELECT c.`ClubID`, IFNULL(f.`PageLogo`, 1), IFNULL(f.`PageSports`, 1), IFNULL(f.`PageGroups`, 1), IFNULL(f.`PageContact`, 1), IFNULL(f.`Open`, 0)
@@ -30,8 +31,9 @@ MyProc:BEGIN
         IF(mycontact = 1, c.`Website`, '') AS `Website`, IF(mycontact = 1, c.`Address`, '') AS `Address`,
         IF(mycontact = 1, c.`PostalCode`, '') AS `PostalCode`
         FROM `Clubs` c WHERE c.`ClubID` = myclub;
-    SELECT 'sports' AS _set, sc.`Sport` FROM `Sections` sc
-        WHERE mysports = 1 AND sc.`ClubID` = myclub AND sc.`Active` = 1 ORDER BY sc.`Sport`;
+    SELECT 'sports' AS _set, sc.`Sport`, IF(sp.`Kind` = 'other', sc.`Sport`, sp.`NameEn`) AS `NameEn`, sp.`Kind`
+        FROM `Sections` sc INNER JOIN `Sports` sp ON sp.`SportID` = sc.`SportID`
+        WHERE mysports = 1 AND sc.`ClubID` = myclub AND sc.`Active` = 1 ORDER BY sp.`SortOrder`, sc.`Sport`;
     SELECT 'groups' AS _set, g.`Name`, sc.`Sport`, g.`BornFrom`, g.`BornTo`
         FROM `ClubGroups` g
         INNER JOIN `Seasons` s ON s.`SeasonID` = g.`SeasonID` AND s.`IsCurrent` = 1

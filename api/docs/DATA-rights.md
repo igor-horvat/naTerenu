@@ -64,12 +64,15 @@ the same change, with its row in `UserDataExportGet` and `AdminUserErase` (`bin/
 | `ClubRoles` | U | `clubRoles` | THE ROLE ENDS (rows deleted); `GivenByUserID` cleared; the last president of a club that is not closed is REFUSED (115647) | PLAN §2.5: a club always has its zastupnik | |
 | `GroupCoaches` | U | with `clubRoles` | deleted with the role | the groups a coach's role covers (the UserID is on the role) | |
 | `ClubRequests` | U A T | `clubRequests` | an open one withdrawn and its empty club row deleted; a decided one kept without the person and the note; a president named by their address: blanked | the club's history | |
+| `ClubRequestSports` | — | in `clubRequests` (its `Sports` column: the names) | — (goes with its request: ON DELETE CASCADE) | the sports a club asked for (task 69); Ostalo's typed name is a sport's, not a person's | |
 | `Invites` | U A | `invitesForYou`, `invitesSent` | addressed to them: deleted; sent by them: unattributed | | |
 | `ClubContracts` | P | not exported (our contracts) | KEPT (staff); `SignedByName` is the club's signatory on the paper | our contract record | |
 | `ClubBankAccounts` | — | — | — | the club's accounts (the holder is the club) | |
 | `ClubPlans` | — | — | — | | |
 | `Seasons` | — | — | — | | |
+| `Sports` | — | — | — | the sports list (task 69): a codebook our admin keeps | |
 | `Sections` | — | — | — | | |
+| `ClubFeatureSwitches` | — | — | — | a club's modules switched on or off (task 69); who switched is in the audit | |
 | `Places` | — | — | — | a place's address, not a person's | |
 | `ClubGroups` | — | — | — | | |
 | `RnoRegistry` | — | — | — | the public register of organisations | |
@@ -133,6 +136,46 @@ the same change, with its row in `UserDataExportGet` and `AdminUserErase` (`bin/
 | `EventRsvpReminders` | U | `rsvpRemindersToYou` | deleted | theirs only | |
 | `Attendance` | U P | `attendanceOfYou` (theirs and their children's), `attendanceMarkedByYou`, `attendanceAsCoach` | KEPT; ids cleared; who marked: "Bivši korisnik"; THE COACH PRESENT (`CoachName`) STAYS | the later proof for grants (the grant rules' 7 years: question 19) | L |
 | `AttendanceChanges` | U | `attendanceChangesByYou` | id cleared, name "Bivši korisnik" | | |
+
+## Courts and booking (task 70), their prices (task 71)
+
+| Table | Holds | Export | Erase | Why | L |
+|---|---|---|---|---|---|
+| `CourtSections` | — | — | — | the sports a court serves | |
+| `CourtPeriods` | — | — | — | the club's opening hours in periods | |
+| `CourtHours` | — | — | — | the hours of a period per weekday | |
+| `CourtRules` | — | — | — | the club's booking rules | |
+| `CourtBlocks` | U T | `courtBlocksByYou` (staff) | KEPT; ids cleared | the board's blocks of a court (the reason is the board's text) | |
+| `Bookings` | U P T | `bookingsByYou`, `bookingsForYou` (their own record's and their children's, with the price and what it owes since task 71), `bookingsCancelledByYou` (staff), `bookingsNoShowByYou` (staff, task 71) | KEPT (the court, the times, for whom, the frozen price and its charge: the club's books); `BookedByUserID` / `CancelledByUserID` / `NoShowByUserID` cleared, the names "Bivši korisnik"; a booking still to come stays booked | the club's record of who had the court and what it cost | |
+| `BookingPlayers` | P | `bookingsYouPlayIn` | KEPT (a member record or a guest's typed name: the club's) | | |
+| `CourtPriceRules` | — | — | — | the club's price list of its courts (task 71) | |
+| `CourtPriceSettings` | — | — | — | how the club bills its courts (task 71) | |
+
+## Private lessons with a coach (task 72)
+
+| Table | Holds | Export | Erase | Why | L |
+|---|---|---|---|---|---|
+| `LessonCoaches` | U | `lessonCoachMarks` (about them, and the marks they set as staff) | the coach's row DELETED (an erased account gives no lessons); `SetByUserID` cleared | the board's mark "Daje privatne sate" | |
+| `LessonTypes` | U P | `lessonTypesYours` | KEPT, made inactive when it was the coach's own; `CoachUserID` / `CreatedByUserID` / `UpdatedByUserID` cleared, `CoachName` kept (the club's record, as the coach present) | the club's price list of lessons (a lesson freezes its own copy) | |
+| `LessonPackOffers` | — | — | — | the packs a type sells | |
+| `LessonPacks` | U P | `lessonPacks` (their own record's and their children's packs, with the price and what is left) | KEPT (the club's books: its charge); `BoughtByUserID` / `CancelledByUserID` cleared, the names "Bivši korisnik" | a member's pack of lessons and its one charge | |
+| `LessonSlots` | U | `lessonSlotsYours` (a coach's free times) | the coach's free times still to come REMOVED; the ids cleared; a booked lesson's slot kept | a coach's free times, holding a court | |
+| `Lessons` | U P | `lessonsAsCoach` (the lessons they gave) | KEPT (the club's record and the coach hours); `CoachUserID` / `CancelledByUserID` cleared, `CancelledByName` "Bivši korisnik", `CoachName` kept (who gave the lesson is the club's record, as the coach present) | the lesson: when, where, which type, the coach | |
+| `LessonPlayers` | U P T | `lessonsByYou`, `lessonsForYou` (their own record's and their children's, with the price and the outcome), `lessonsCancelledOrMarkedByYou` (staff) | KEPT (for whom, the frozen price, the charge: the club's books); `BookedByUserID` / `CancelledByUserID` / `MarkedByUserID` cleared, the names "Bivši korisnik" | who played, what it cost, Održan / Nije došao; a cancel's reason is the canceller's text | |
+| `LessonSettings` | — | — | — | how the club bills its lessons | |
+| `LessonSlotsHolding` (view) | — | — | — | the free times that hold a court now (CourtBusyFill, BookingCreate) | |
+| `Ladders` | U | `laddersYouKept` (staff: the ladders they made or last changed) | KEPT (the club's); `CreatedByUserID` / `UpdatedByUserID` cleared | a ladder of a racket section and its rules (task 73) | |
+| `LadderGroups` | — | — | — | the groups that may join a ladder | |
+| `LadderPlayers` | U P | `ladderPlaces` (their own record's and their children's places, joined, left) | AN ERASED PLAYER LEAVES EVERY LADDER: their live challenge void, they come off (everyone below up one, the move logged), the row stays as "Bivši korisnik" without the member record, so the others' results name nobody; `JoinedByUserID` / `LeftByUserID` cleared, the names "Bivši korisnik" | a player's place on a ladder; shown to the club's members on that ladder (the join page says so) | L |
+| `MatchResults` | U P T | `ladderResults` (their players' matches; what they entered, confirmed, disputed with their reason, decided), `tournamentMatchesOfYou` / `tournamentResultsByYou` (task 74: a tournament's) | KEPT (the match is the other player's too); the ids cleared, the names "Bivši korisnik", THEIR DISPUTE'S REASON BLANKED; the board's note kept (the club's record) | a match's score as tennis writes it, who entered and confirmed it, a dispute and the board's decision (task 74's tournaments too) | L |
+| `LadderChallenges` | U P | `ladderChallenges` (their players' challenges with the times and deadlines; what they made or answered) | KEPT (the other player's history); a live one of an erased player void; the ids cleared, the names "Bivši korisnik" | a challenge: who challenged whom, the answer and up to three proposed times, the deadlines, the court and the result | |
+| `LadderMoves` | U P T | `ladderMoves` (their players' moves; the hand moves they made as the board, with the reason) | KEPT (the ladder's audit); `ByUserID` cleared, `ByName` "Bivši korisnik"; the board's reason kept | every place that changed, why, the match or the board member and their reason | |
+| `Tournaments` | U | `tournamentsKeptByYou` (staff: the tournaments they made or last changed) | KEPT (the club's); `CreatedByUserID` / `UpdatedByUserID` cleared | a club tournament: name, section, dates, a match's minutes, a note, its state (task 74) | |
+| `TournamentEvents` | U | `tournamentsKeptByYou` (the events they made or last changed) | KEPT (the club's); the ids cleared | an event of a tournament: singles or doubles, who may enter (groups, the age limit), the field, the deadline, the entry fee, the format, the winner | |
+| `TournamentEventGroups` | — | — | — | the groups whose members may enter an event | |
+| `TournamentEntries` | U P | `tournamentEntriesOfYou` (their own record's and their children's entries, as the player or the partner: the state, the seed, the fee, who entered, the partner's answer, a withdrawal and its reason); `tournamentsKeptByYou` (what they entered, answered or withdrew for others) | KEPT (the draw and its results are the club's and the other players'): an erased player's entry stays as "Bivši korisnik" without the member record, a doubles entry waiting for them as the partner is declined; who entered, answered or withdrew: the id cleared, the name "Bivši korisnik"; the board's reason kept | an entry: the player (a member, or a guest by name only), the doubles partner and their answer, the state, the seed, the fee and its charges, a withdrawal with who and why; the names shown to the club's members in the app, never on the site | L |
+| `TournamentDraws` | U | `tournamentsKeptByYou` (the draws they made) | KEPT (how the draw was made: its input and random seed); `MadeByUserID` / `KnockoutByUserID` cleared, the names "Bivši korisnik" | a draw as it was made: the entries with their seeds, the random seed, the groups, who made it and when; a replaced one kept | |
+| `TournamentMatches` | U | `tournamentMatchesOfYou` (their entries' matches: the round, the opponent, the court and time, the result); `tournamentsKeptByYou` (the matches they put on the order of play) | KEPT (the bracket); `ScheduledByUserID` cleared, `ScheduledByName` "Bivši korisnik" | a match of a draw: the round and place, the two entries, the next match, the court and time (its court block), the winner and the result | |
 
 ## The chat (Svlačionica)
 

@@ -10,7 +10,7 @@ MyProc:BEGIN
     -- PLAYER -- never a private chat (rule 1), but a conversation of the coach, the player (with an own account, 16+) and
     -- the player's FULL guardians (rule 2: added by ChatRosterSync as 'auto', not removable; for a player under 16 the
     -- guardians alone: "Poruka roditeljima"). Who: the president, the secretary, or a coach / team manager of a group the
-    -- member is in now (117829, a 403). One per (player, staff member): SystemKey 'player:<MemberID>:<UserID>'; asked again it
+    -- member is in now, or (task 72) the coach of a private lesson with the member, booked, from 30 days ago on (117829, a 403). One per (player, staff member): SystemKey 'player:<MemberID>:<UserID>'; asked again it
     -- reopens. A player of full age is written to directly (117843: the app opens the direct chat); nobody to write to --
     -- no account and no guardian with one -- is 117830. Codes also 117003 / 117004 / 117009 (setup: nothing to parents).
     -- Set 'conversation' { ConversationID, Created }.
@@ -44,6 +44,13 @@ MyProc:BEGIN
         INNER JOIN `GroupCoaches` gc ON gc.`GroupID` = mg.`GroupID`
         INNER JOIN `ClubRoles` r ON r.`ClubRoleID` = gc.`ClubRoleID` AND r.`UserID` = _UserID AND r.`Active` = 1 AND r.`ClubID` = myclub
         WHERE mg.`MemberID` = _MemberID AND mg.`ToDate` IS NULL;
+    IF mymine = 0 AND mycoach = 1 THEN
+        -- task 72 (PLAN §4.19 step 7): the coach of a private lesson with this member -- booked, not cancelled, from 30 days ago on:
+        -- a message about a lesson with a minor goes to the coach and every guardian (rule 2), never a private chat (rule 1)
+        SELECT COUNT(*) INTO mymine FROM `LessonPlayers` lp INNER JOIN `Lessons` l ON l.`LessonID` = lp.`LessonID`
+            WHERE lp.`MemberID` = _MemberID AND lp.`Live` = 1 AND l.`Status` = 'booked' AND l.`CoachUserID` = _UserID AND l.`ClubID` = myclub
+              AND l.`EndLocal` >= CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', 'Europe/Zagreb') - INTERVAL 30 DAY;
+    END IF;
     IF myrole = 0 OR (mypres = 0 AND mysec = 0 AND mymine = 0) THEN
         SELECT 117829 AS exit_code; LEAVE MyProc;
     END IF;

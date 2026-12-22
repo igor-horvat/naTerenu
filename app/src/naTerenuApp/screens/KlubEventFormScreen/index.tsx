@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
-    EVENT_KINDS, isoDay, useEventsService, type ClubEventsAnswer, type EventClash, type EventDetail, type EventScope,
+    EVENT_KINDS, isoDay, useEventsService, type ClubEventsAnswer, type EventBookingClash, type EventClash, type EventDetail, type EventScope,
 } from '@library/services/eventsService';
 
 import { Ask } from '../../components/Ask';
 import { BottomButton } from '../../components/BottomButton';
 import { Choice } from '../../components/Choice';
+import { BookingClashes } from '../../components/BookingClashes';
 import { DateStep } from '../../components/DateStep';
 import { Facts } from '../../components/Facts';
 import { KlubBar } from '../../components/KlubBar';
@@ -92,7 +93,7 @@ export default function KlubEventFormScreen({ eventID, date, onClose, onOpenWhat
     const [endDraft, setEndDraft] = useState('');
     const [busy, setBusy] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
-    const [saved, setSaved] = useState<{ clashes: EventClash[]; told: number } | null>(null);
+    const [saved, setSaved] = useState<{ clashes: EventClash[]; told: number; bookingClashes: EventBookingClash[] } | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true); setLoadError(null);
@@ -171,7 +172,7 @@ export default function KlubEventFormScreen({ eventID, date, onClose, onOpenWhat
         setScope(target.scope === 'one' ? 'one' : 'all');
         setSavedOnce(true);
         setFirst(form);
-        setSaved({ clashes: r.data.clashes ?? [], told: r.data.Told ?? 0 });
+        setSaved({ clashes: r.data.clashes ?? [], told: r.data.Told ?? 0, bookingClashes: r.data.bookingClashes ?? [] });
         setStack(['saved']);
     };
     // Spremljeno › Promijeni vrijeme ili mjesto: the summary again, saving the same event (never a second new one).
@@ -493,7 +494,9 @@ export default function KlubEventFormScreen({ eventID, date, onClose, onOpenWhat
                         <Text style={styles.hint}>{t('events.form.clashHint')}</Text>
                     </View>
                 ) : null}
-                {c.shown.length > 0 ? <Row title={t('events.form.changeAgain')} onPress={changeAgain} testID="klub-event-form-change" /> : null}
+                {/* Task 70: the court bookings the event now takes; the board may cancel them with a reason (the bookers are told). */}
+                <BookingClashes clubID={clubID} clashes={saved.bookingClashes} testID="klub-event-booking-clashes" />
+                {c.shown.length > 0 || saved.bookingClashes.length > 0 ? <Row title={t('events.form.changeAgain')} onPress={changeAgain} testID="klub-event-form-change" /> : null}
             </Page>
         );
     };

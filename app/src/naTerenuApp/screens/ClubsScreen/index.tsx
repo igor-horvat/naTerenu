@@ -22,7 +22,7 @@ import { useMembershipsStore } from '../../stores/useMembershipsStore';
 import { useMemberships } from '../../hooks/useMemberships';
 import { usePersons } from '../../hooks/usePersons';
 import { useOnTopAgain } from '../../hooks/useOnTopAgain';
-import { clubTile, clubsOffReasons, clubsWhatIs, joinSlug, membershipRow, membershipsByClub, signupRequestRow } from '../../utils/clubsView';
+import { clubTile, clubsOffReasons, clubsWhatIs, joinSlug, membershipRow, membershipsByClub, signupRequestRow, clubSportsLine } from '../../utils/clubsView';
 import { toneColors } from '../../utils/tone';
 import type { WhatIsParams } from '../../utils/whatIsView';
 import { makeStyles } from './styles';
@@ -76,12 +76,13 @@ type Level =
 export default function ClubsScreen({
     onClose, onOpenMode, onOpenSignupForm, onOpenMembership, onOpenClaim, onOpenClubRequest, onOpenWhatIs, onOpenHelp,
 }: ClubsScreenProps) {
-    const { t } = useTranslation('app');
+    const { t, i18n } = useTranslation('app');
     const styles = useThemedStyles(makeStyles);
     const { colors } = useTheme();
     const sizes = useSizes();
     const clubs = useClubsStore((s) => s.clubs);
     const activeClubID = useClubsStore((s) => s.activeClubID);
+    const clubSports = useClubsStore((s) => s.sports);
     const isOffline = useOfflineModeStore((s) => s.isOffline);
     const { loadMine, switchClub } = useClubs();
     const memberships = useMembershipsStore((s) => s.memberships);
@@ -156,7 +157,7 @@ export default function ClubsScreen({
                     <View style={[styles.group, { gap: sizes.gap }]} testID="clubs-roles">
                         {clubsOffReasons(clubs, isOffline).map((k) => <Text key={k} style={styles.line} testID="clubs-off">{t(k)}</Text>)}
                         {clubs.map((c) => {
-                            const v = clubTile(c, { activeClubID, offline: isOffline, busyID: busy }, t);
+                            const v = clubTile(c, { activeClubID, offline: isOffline, busyID: busy, sports: clubSportsLine(clubSports, c.ClubID, i18n.language) }, t);
                             return (
                                 <Tile key={c.ClubID} label={v.label} value={v.value} context={v.context} busy={v.busy} disabled={v.disabled}
                                     onPress={() => { void pick(c.ClubID); }} testID={`club-${c.ClubID}`} />
@@ -172,6 +173,9 @@ export default function ClubsScreen({
                     {byClub.map((club) => (
                         <View key={club.ClubID} style={[styles.group, { gap: sizes.gap }]} testID={`member-club-${club.ClubID}`}>
                             <Text style={styles.clubName}>{club.ClubName}</Text>
+                            {clubSportsLine(clubSports, club.ClubID, i18n.language) ? (
+                                <Text style={styles.line} testID={`member-club-sports-${club.ClubID}`}>{clubSportsLine(clubSports, club.ClubID, i18n.language)}</Text>
+                            ) : null}
                             {club.members.map((m) => {
                                 const r = membershipRow(m, t);
                                 return <Row key={m.MemberID} title={r.title} line={r.line} value={r.value} onPress={() => onOpenMembership(m.MemberID)} testID={`membership-row-${m.MemberID}`} />;

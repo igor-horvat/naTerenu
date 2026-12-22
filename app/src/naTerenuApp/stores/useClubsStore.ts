@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { MyClub, MyClubRole } from '@library/services/clubsService';
+import type { ClubFeatureRow, MyClub, MyClubRole, MyClubSport } from '@library/services/clubsService';
 import { withActiveClub } from '../utils/clubMode';
 import { persistJSONStorage } from './persistStorage';
 
@@ -12,15 +12,20 @@ import { persistJSONStorage } from './persistStorage';
  * every change made here. Persisted (`cache-clubs`), so offline mode shows the last list.
  * Being a parent or a player is not a club role: those clubs come with the member records
  * (task 08). NO ROLE IS DECIDED HERE: the API checks the role on every call.
+ * TASK 69: also the SPORTS and the offered FEATURES of every club of mine (a role's and a member record's), which the
+ * menus and their guard follow (utils/featureGate.ts); the API checks the feature again on every call (ClubFeatureCheck).
  */
 interface ClubsState {
     clubs: MyClub[];
     roles: MyClubRole[];
     /** The active club on the server; null = none chosen (or no role there any more). */
     activeClubID: number | null;
+    /** Task 69: my clubs' sports and their offered features (GET /clubs `sports`, `features`). */
+    sports: MyClubSport[];
+    features: ClubFeatureRow[];
     /** When the list was last read (ms), 0 = never. */
     loadedAt: number;
-    setMine: (clubs: MyClub[], roles: MyClubRole[], activeClubID: number | null) => void;
+    setMine: (clubs: MyClub[], roles: MyClubRole[], activeClubID: number | null, sports?: MyClubSport[], features?: ClubFeatureRow[]) => void;
     setActive: (activeClubID: number | null) => void;
     clear: () => void;
 }
@@ -31,10 +36,12 @@ export const useClubsStore = create<ClubsState>()(
             clubs: [],
             roles: [],
             activeClubID: null,
+            sports: [],
+            features: [],
             loadedAt: 0,
-            setMine: (clubs, roles, activeClubID) => set({ clubs, roles, activeClubID, loadedAt: Date.now() }),
+            setMine: (clubs, roles, activeClubID, sports = [], features = []) => set({ clubs, roles, activeClubID, sports, features, loadedAt: Date.now() }),
             setActive: (activeClubID) => set((s) => ({ activeClubID, clubs: withActiveClub(s.clubs, activeClubID) })),
-            clear: () => set({ clubs: [], roles: [], activeClubID: null, loadedAt: 0 }),
+            clear: () => set({ clubs: [], roles: [], activeClubID: null, sports: [], features: [], loadedAt: 0 }),
         }),
         { name: 'cache-clubs', storage: persistJSONStorage() },
     ),

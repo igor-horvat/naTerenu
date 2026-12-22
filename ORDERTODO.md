@@ -162,14 +162,14 @@ erase, a guardian's invitation, the socket, on its own MySQL with every key of `
 it stops at the first mail that was not only logged. Which API test is for what: `api/CLAUDE.md` › "Tests".
 
 **The rehearsal** (`api/bin/rehearsal.sh`, `docs/REHEARSAL.md`) is Na Terenu's own: PLAN §3 and §4
-as one story, a new club "NK Proba" from its request to its export (R0–R24), through the API with
+as one story, a new club "NK Proba" from its request to its export (R0–R26), through the API with
 mail only logged. It builds the API, starts its own MySQL (port 3399; `naTerenu_code` and
 `api/uploads/` are not touched), loads the schema, the default data and the demo seed there, starts
 the API from `dist/` on 5190 with the jobs worker's timer off (it runs each job by hand when the
 story needs it), and stops everything at the end; stop your local API first, or let the run take
 another port beside it (`API_PORT=5199 bash bin/rehearsal.sh`, task 30). About 3–5 minutes
-(2026-11-20, task 38: 226 passed, 0 failed, 187 s). `RECORD=1` writes the run into the end of
-`docs/REHEARSAL.md` (last recorded: 20.11.2026, 226 checks, 0 failed); `SKIP_BUILD=1` uses `dist/`
+(2026-12-21, task 71: 272 passed, 0 failed, 217 s). `RECORD=1` writes the run into the end of
+`docs/REHEARSAL.md` (last recorded: 21.12.2026, 272 checks, 0 failed); `SKIP_BUILD=1` uses `dist/`
 as it is. A task that adds or changes a flow changes its step there.
 
 **The rest of the API's checks** are the e2e scripts of each task (`api/bin/e2eTaskNN.sh` and their
@@ -235,7 +235,7 @@ reaches a server: the missing transforms, in order, then the procedures.
 
 ```
 cd ~/_mycode/naTerenu/api
-cat mysql/currentDBversion.txt                     # what the code needs (now 20)
+cat mysql/currentDBversion.txt                     # what the code needs (now 26)
 echo "SELECT MAX(Version) FROM VersionDB;" | bash bin/connectToDB.sh   # what naTerenu_code has
 bash bin/importInDBFromFile.sh -f mysql/transform/verN_to_verN+1.sql   # each missing one, in order, the local API stopped
 #   each import ends "done", then "database version now N": the next one is verN_to_verN+1 of that N
@@ -794,8 +794,9 @@ What only you can do (PLAN §10 step 14; all placeholders today):
 3. **Push credentials**: iOS, the APNs key through `eas credentials`; Android, a Firebase project
    with `google-services.json` and the FCM V1 key. A local `.code` build gets push only with
    `PUSH=1` and a paid Apple team (`APPLE_TEAM_ID`).
-4. **The icon**: the placeholder "NT" on green (`app/bin/GenerateIcons.swift`), then
-   `npm run prebuild`.
+4. **The icon**: one court of four sports since 2026-12-22 (football, tennis, basketball, a pool; the owner's choice; "NT" on
+   green until then), drawn by `app/bin/GenerateIcons.swift` (`bash app/bin/GenerateIcons.sh`), then `npm run prebuild`.
+   `icon.png` and `splash.png` are in the fingerprint: a new icon needs a new build.
 5. **`~/_mycode/_docs/PORTS.txt`**: the naTerenu App row **8095** to built (section 3).
 
 ## 8. The app on the web (task 06): try it, and what you fill in
@@ -2788,3 +2789,380 @@ API, the database (still version 20), the console or the site. What changed: `CH
      right after sending; `e2eTask14ui` counts the console's payment rows right after the cash entry. A task may make the scripts
      wait for those elements (this step could change only the lines of a testID it moved). The known ones stay as task 45 found
      them: `e2eTask07ui`'s old checklist check, `e2eTask17ui`'s before-15:00 check, `e2eTask06`'s `noindex`.
+
+## 60. The sports list, and what each sport switches on (task 69): what you do
+
+The first of six tasks for racket clubs (69–74; `docs/PLAN.md` §4.17, §7 and §11 "Racket clubs"). The club's sport now
+decides what it is offered, per sport, from a list: `Sports` (17 sports with their kind and the Pravilnik's interval),
+`Sections.SportID`, the features (`clubRules.ts` `CLUB_FEATURES`: six for the racket kind, each "dolazi sa zadatkom N" until
+tasks 70–74 build it) and the president's Moduli panel; Koji sport? in Prijava kluba and in our admin's new club, the
+approval makes the sections. **DB version 21** (`api/mysql/transform/ver20_to_ver21.sql`). What changed: `CHANGELOG.md` ›
+"Task 69".
+
+1. **Bring `naTerenu_code` to 21** (agenda step 5; the local API stopped across the two steps: the new `ClubSectionSave`
+   needs `SportID`):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver20_to_ver21.sql    # -> "database version now 21"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   The transform maps each section's typed sport to the list (`foldText`: "nogomet", "NOGOMET", "Košarka" / "kosarka";
+   also "mali nogomet" = Futsal, "ping pong" = Stolni tenis, the English names) and puts anything else under **Ostalo with
+   its text**. Afterwards look at Postavke kluba › Sportovi of your own test clubs: a section that should have been a sport
+   of the list and became Ostalo is changed there (Uredi › the sport). Run twice, it changes nothing (tried on a throwaway
+   MySQL: `sports.db.spec.ts`).
+2. **TK Primjer (the demo tennis club) is NOT added to `naTerenu_code`**: that would be a re-seed. It is in every fresh demo
+   database (the rehearsal's, `withScratchDb.sh`, the DB specs), with Tea Tenisić (predsjednik.tk@), Toni Reketić
+   (trener.tk@), Lana Servić (mama.servic@, Mia's mother) and Boris Lobić (igrac.tk@). To see Moduli in your own database,
+   give one of your test clubs a Tenis section (Postavke kluba › Sportovi › Dodaj sport › Tenis).
+3. **Try it**: `UPUTE.md` §6 "Zadatak 69": the request's Koji sport? in the app (and its web build), our admin's Zahtjevi
+   klubova and Klubovi (the sports, the filter), Sportovi (our admin's list), Postavke kluba › Sportovi and Moduli. The
+   app's part is JavaScript only (the fingerprints are the same as before): it can go over the air, **after the API** (the
+   app's request sends `Sports`, which the old API refuses as an unknown property).
+4. **The dev server**: the same transform at the next deploy, before the procedures and with the API stopped
+   (`api/ORDERTODO.md`'s ladder has the line).
+5. **The medical intervals: check them once** (the seed's comments in `api/mysql/tables/199_Sports.sql`; read in the
+   Pravilnik, NN 27/2026, Prilog I, on 2026-12-21). Every seeded sport is **12 months** (none is class IA, the 24-month one):
+   Nogomet IIC, Rukomet IIC, Košarka IIC, Odbojka IB, Vaterpolo IIC; Tenis IIC, Padel IB, Stolni tenis IB, Badminton IC,
+   Squash IC; Atletika IIC, Plivanje IIC, Gimnastika IIIB, Judo IIIB, Karate IIB. **Not confirmed: Futsal** (Prilog I does not
+   name it, nor "mali nogomet") **and Ostalo** (the club's own sport): 12, the stricter. If the futsal federation says
+   otherwise, change it in the console's Sportovi (and in the seed for new databases).
+6. **Choices made for you, easy to change**:
+   - **The sports list is our admin's only** (Role 0: console › Sportovi, `/clubs/admin/sports`); a sport is switched off,
+     never deleted, and Ostalo stays Ostalo.
+   - **The live line groups the six features in three phrases**: courts, booking and court prices = "tereni i
+     rezervacije"; lessons = "privatni sati"; ladder and tournaments = "rang-lista i turniri". A team or individual sport
+     says "članovi, članarine, raspored i dolasci".
+   - **A request may have no sport** (the app asks for one; our admin's form and the API accept none: the sections can be
+     added later), at most 10.
+   - **The months stay editable 1–24** as the task said (the text says the Pravilnik's default and that it may be changed);
+     the API does not refuse a longer interval than the sport's.
+   - **Old clients still work**: a section sent with only its typed `Sport` name is mapped to the list the same way.
+   - **117028's text** is now "Taj sport ili taj naziv već je upisan za klub." (it serves sections and places).
+   - **The console's Postavke kluba re-reads the club list quietly** after a sport or a module changes (no spinner, the
+     screen stays with its forms; `ClubProvider.refresh`).
+7. **Found and fixed on the way**: `api/bin/e2eTask07ui.sh`'s old checklist check (task 45 listed it as failing: the
+   fees, sign-up form and preview lines are built since tasks 10–12) now expects them, so the script passes 21 of 21.
+
+## 61. Courts and the booking calendar (task 70): what you do
+
+The second of the racket tasks (`docs/PLAN.md` §4.18, new; §6, §7, §11). Members book a court (no money yet: prices are task
+71): courts with their hours in periods, the club's rules, the board's blocks, a club event blocking its court by itself, the
+clash warning's bookings cancelled with a reason (the bookers told), never two bookings at one time. The app's ☰ › Rezerviraj
+teren, the booking in Raspored and on its page, Klub › Tereni; the console's Tereni and Rezervacije. **DB version 22**
+(`api/mysql/transform/ver21_to_ver22.sql`). What changed: `CHANGELOG.md` › "Task 70".
+
+1. **Bring `naTerenu_code` to 22** (agenda step 5; first 21, item 60.1, if it is not there yet; the local API stopped across
+   the two steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver21_to_ver22.sql    # -> "database version now 22"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   Nothing existing changes meaning: every place keeps its kind, the new columns take their defaults. Tried on a throwaway
+   MySQL: HEAD's tables (DB 20), then 21, then 22 twice = a fresh build of today's `tables/` (every column, index and foreign
+   key the same), the old field still a field.
+2. **TK Primjer's courts are NOT added to `naTerenu_code`** (that would be a re-seed). They are in every fresh demo database
+   (`mysql/defaultData/demoCourts.sql`: Teren 1–3, Zima / Ljeto, U10's training on Teren 2, a block on Teren 3, two bookings).
+   In your own database: give a test club a Tenis section (item 60.2), then console › **Tereni**: a court, Radno vrijeme
+   (without a period every court is closed), Pravila rezervacija (or keep the defaults).
+3. **Try it**: `UPUTE.md` §6 "Zadatak 70" (book, see it in Raspored, cancel; the staff's sheet and a block; the clash warning).
+   The app's part is JavaScript only (the fingerprints are the same as before): it can go over the air, **after the API**.
+   Through the API on a throwaway database: `bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash
+   bin/e2eTask70.sh` (24 checks; it refuses to run on `naTerenu_code`).
+4. **The dev server**: the same transform at the next deploy, before the procedures and with the API stopped
+   (`api/ORDERTODO.md`'s ladder has the line).
+5. **Choices made for you, easy to change**:
+   - **The console's Tereni names the feature `courts`, Rezervacije and the app's two rows `booking`** (the task said every new
+     entry carries `booking`): Tereni's procs ask `courts`, so a president who switches booking off keeps the courts, the hours
+     and the blocks (the club's own training still uses them) while nobody can book. Say if Tereni should follow `booking` too.
+   - **The rules' defaults** (no row = these): a 60-minute slot, 60 to 120 minutes, 7 days ahead, 2 open bookings per member, cancel
+     in the app until 24 h before, members see "zauzeto" (names off).
+   - **Who**: settings (courts, hours, rules) the president and the secretary; blocks the president, the treasurer and the
+     secretary; booking for anyone and cancelling with a reason the club's staff = those three and a coach (not a team manager).
+     Staff are not held to the days ahead, the open bookings or the longest booking (up to 4 hours in the app).
+   - **A member books for their own record, a guardian for a child; a helper (pratnja) never**; up to three other players.
+     Without `Clubs.MembersSeeList` a member types the other players' names (staff always pick from the members).
+   - **A booking an event or a block lands on stays** until the board cancels it from the clash warning (the save is never
+     refused, as the event clash); cancelling needs a reason of 3 to 200 characters and tells the booker and the member's own
+     account (alert + push), only in an active club.
+   - **Cancelling needs no feature**: what was booked can be cancelled after the president switches booking off.
+   - **The places panel** (Postavke kluba › Mjesta) leaves courts out; a court is kept only in Tereni (the API refuses it there,
+     117019). The calendar's Gdje? offers courts like any place.
+   - **The menus**: Rezerviraj teren comes after Moji klubovi in "Moje"; Tereni after Dolasci in "Klub" (for the treasurer, who has
+     no Dolasci, it is the first row, before Članovi).
+   - **The rehearsal**: the new step is R24 "Tereni i rezervacije" (NK Proba adds Tenis), before "Na kraju", which became R25;
+     the father was erased in R22, so Filip's father is the "next person" refused the hour.
+6. **Not done, as the plan says** (§7 Phase 5): the public booking link, card payment, the court-owner edition, lights and
+   doors; prices on the member's account are task 71.
+
+## 62. Court prices on the member's account (task 71): what you do
+
+The third of the racket tasks (`docs/PLAN.md` §4.18 steps 11–16, new; §4.3, §6, §7, §11). Card payment is not built, so a
+booking with a price becomes **a charge on the member's account**, paid by its HUB-3A slip or in cash at the club: the console's
+Tereni › **Cijene terena** (price rules for members and guests, the lights, never overlapping), **Naplata terena** (a charge per
+booking or one a month, the late cancel's rule, the no-show fee, the overdue stop), **Obračun terena** and the court charges; the
+app's summary shows the price before **Rezerviraj**, the booking's page its price and charge, staff's "Nije došao" and the late
+cancel's three answers. **DB version 23** (`api/mysql/transform/ver22_to_ver23.sql`). What changed: `CHANGELOG.md` › "Task 71".
+
+1. **Bring `naTerenu_code` to 23** (agenda step 5; first 21 and 22, items 60.1 and 61.1, if it is not there yet; the local API
+   stopped across the two steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver22_to_ver23.sql    # -> "database version now 23"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   Nothing existing changes meaning: every booking made before is free (`Priced` 0), every charge keeps its income type, the
+   treasury gets the income type `court` (Najam terena). Tried on a throwaway MySQL: a fresh v23 taken back to v22, then the
+   transform twice = a fresh build of today's `tables/` (every column, index, foreign key and the treasury's row the same).
+2. **No prices are added to `naTerenu_code` or the demo** (TK Primjer stays free until somebody sets a price). To try it in your
+   own database: a club with a Tenis section and a court (items 60.2, 61.2), then console › **Tereni** › Cijene terena as its
+   president or treasurer, e.g. "Dan" every day 07:00–18:00 members 0 €, guests 12 €, and "Večer" 18:00–24:00 members 8 €,
+   guests 12 €. **Slips need the club's default bank account** (Postavke kluba › Žiro računi, behind the password).
+3. **Try it**: `UPUTE.md` §6 "Zadatak 71" (the price on the summary, the charge in Članarine i uplate, a late cancel, "Nije
+   došao", the monthly run, the overdue stop). The app's part is JavaScript only (**the fingerprints are the same as before**:
+   iOS `8cb621c3…`, Android `41cf9a0b…`): it can go over the air, **after the API**. Through the API on a throwaway database:
+   `bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask71.sh` (54 checks; it refuses to run on
+   `naTerenu_code`).
+4. **The accountant**: `docs/ACCOUNTANT-questions.md` has a new section **H. Najam terena** (questions 23–28: the income type
+   for members and guests, whether renting courts to guests is gospodarska djelatnost for profit tax, whether a guest paying
+   cash needs an invoice or a fiscal receipt, late cancels and no-shows, the monthly charge as a document, the fiscal notice).
+   Send it with the rest (`docs/GO-LIVE.md` A5). Their answer changes texts and the codebook only (`treasuryTypes.sql`'s
+   `court` row; the fiscal notice follows the club's tax profile).
+5. **The dev server**: the same transform at the next deploy, before the procedures and with the API stopped
+   (`api/ORDERTODO.md`'s ladder has the line). The daily step `charge-run` now also makes the month's court charges.
+6. **Choices made for you, easy to change**:
+   - **The feature `courtPrices` is on by default** for a club with a racket sport (as `courts` and `booking`); with no rule
+     everything stays free. The president switches it off in Postavke kluba › Moduli.
+   - **Who**: prices, billing and Obračunaj terene the president and the treasurer (the money); a late cancel and "Nije
+     došao" the club's staff (the president, the treasurer, the secretary, a coach); the overdue stop holds members and
+     guardians, never staff booking for them.
+   - **The defaults** (no row = these): a charge per booking due in 8 days, a late cancel owes the whole price, no no-show
+     fee, the overdue stop off.
+   - **A late cancel is the staff's only** (a member is refused after the window, as since task 70); staff are asked on the
+     booking's page: Odustani · Otkaži bez naplate · Otkaži, član plaća 8,00 € (the club's rule). A booking the club cancels for its own event or
+     block (the clash card, the console's list) never owes.
+   - **A guest's price is the whole booking's** when any player is a guest; staff booking for a typed name (not a member) is
+     priced at the guest's price and charged to nobody (paid at the club: Naplata u gotovini needs a member).
+   - **The no-show fee is its own charge** ("Nedolazak: Teren 1, 12.11. 19:00"), with either billing; taking "Nije došao" back
+     cancels it.
+   - **The month's run** goes on the club's charge-run day (Postavke kluba, as the fees'), for finished months only; the
+     console's Obračunaj terene runs it at once. Plan numbers 9000–9999 are the courts' (the month's is 9000), so a fee plan's
+     number now stops at 8999 (117604's text says so).
+   - **A court charge is shown by its own name** ("Teren 1, 12.11. 19:00-20:00", "Tereni, studeni 2026: 6 h") without the
+     period after it, in the app and the console (`chargeName`).
+   - **The fiscal notice** on the price screens is the staff's (Cijene terena; the app's summary for staff), from the club's
+     tax profile; members see none.
+   - **The rehearsal**: the new step is R25 "Cijene terena na računu člana" (the treasurer's prices, the mother's booking paid
+     by its slip through a second statement, a late cancel), before "Na kraju", which became R26.
+7. **Not done, as the plan says** (§7 Phase 5): card payment, the public booking link, the waitlist, the court-owner edition,
+   lights and doors. A refund of a court payment made before a cancel stays the member's credit (task 14's rule).
+
+## 63. Private lessons with a coach (task 72): what you do
+
+The fourth of the racket tasks (`docs/PLAN.md` §4.19, new; §4.17 step 6, §6, §7, §11). A coach whom the president or the
+secretary marks **Daje privatne sate** opens free times (once or weekly, on a court or without one: **a slot on a court holds the
+court**), members book them in the app ("Moje" › Izbornik › **Privatni sati**: for themselves, or their child as a full guardian,
+never a helper), one lesson at a time or **from a pack**; the money goes on the member's account as task 71's (income type
+`training`); the coach marks **Održan / Nije došao**; the board has srv › **Privatni sati** (the coaches, the types and packs,
+the billing, the lessons, the coach hours with a CSV, the packs bought). **DB version 24**
+(`api/mysql/transform/ver23_to_ver24.sql`). What changed: `CHANGELOG.md` › "Task 72".
+
+1. **Bring `naTerenu_code` to 24** (agenda step 5; first 21–23, items 60.1, 61.1 and 62.1, if it is not there yet; the local API
+   stopped across the two steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver23_to_ver24.sql    # -> "database version now 24"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   Nine new tables (`LessonCoaches` … `LessonSettings`) and the view `LessonSlotsHolding`; two enums widened (the alerts
+   `lesson_booked` / `lesson_cancelled`, the sensitive-data log's context `lesson`). Nothing existing changes. Tried on a
+   throwaway MySQL: today's `tables/` without the lessons (the DB 23 schema), then the transform twice = a fresh build of today's
+   `tables/` (149 tables and the views, every column and index the same).
+2. **No lessons are added to `naTerenu_code`** (the demo's lessons come only with a fresh demo seed: TK Primjer's Toni gives
+   lessons on Thursdays 10–12 without a court). To try it in your own database: a club with a Tenis section and a court
+   (items 60.2, 61.2) and a coach with an account; then console › **Privatni sati** › Treneri › **Uključi** (the president or
+   the secretary) and a type with a pack (Vrste sati i paketi › Nova vrsta sata). **A lesson for a child needs the coach's
+   criminal-record check on file** (Uprava › Posebna uvjerenja, the president, behind the password): until then the parent
+   reads "Rezervacija sata za maloljetnika kod ovog trenera trenutno nije moguća: javite se klubu." and the coach's own page
+   says why.
+3. **Try it**: `UPUTE.md` §6 "Zadatak 72" (the coach's free times, a parent's booking from a pack of 5 -- "Iz paketa, ostalo 4"
+   --, the court then taken for others, Održan, the coach hours). The app's part is JavaScript only (**the fingerprints are the
+   same as before**: iOS `8cb621c3…`, Android `41cf9a0b…`): it can go over the air, **after the API**. Through the API on a
+   throwaway database: `bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask72.sh` (34 checks; it refuses
+   to run on `naTerenu_code`).
+4. **The accountant**: `docs/ACCOUNTANT-questions.md` question **21** now asks the same for private lessons and packs (the income
+   type, an invoice, late cancels and no-shows, a pack not used up). Send it with the rest (`docs/GO-LIVE.md` A5); the answer
+   changes the income type and texts only.
+5. **The dev server**: the same transform at the next deploy, before the procedures and with the API stopped
+   (`api/ORDERTODO.md`'s ladder has the line).
+6. **Choices made for you, easy to change**:
+   - **The feature `lessons` is on by default** for a club with a racket sport (as `courts`, `booking` and `courtPrices`); the
+     president switches it off in Postavke kluba › Moduli. A coach sees "Klub" › Izbornik › **Privatni sati** only with it on;
+     the board marks coaches and keeps the club's types in the console (the app shows the club's types read only).
+   - **One free time is one lesson**: a type for 2–4 players fills the same slot with players of the same type until it is
+     full, each paying their own; repeats go at most 14 weeks on, 200 slots at a time, 180 days ahead.
+   - **A minor**: under 18 on the lesson's day, **or no birth date on the record**. The refusal never names the reason; the board
+     sees Da / Ne only, the coach the reason on their page.
+   - **Who**: the coach's own types, slots, cancels and marks; the board (the president, the treasurer, the secretary) any
+     coach's types and the club's, and cancels any lesson; marking Održan / Nije došao the coach, the president or the
+     secretary; the coach switch the president or the secretary; the billing and cancelling a pack the president or the
+     treasurer. **A helper (pratnja) never books and never sees lessons.**
+   - **The defaults** (no row = these): a lesson is charged **at booking**, due in 8 days, the member cancels until 24 h before,
+     a late cancel owes the whole price, no no-show fee. A late cancel is the staff's only (as for courts); a lesson the coach or
+     the board cancels never owes. The demo bills "after it took place".
+   - **A pack is bought only within a booking** (Kako plaćate? › Kupite paket …): its one charge "Paket 5 × Privatni sat 60 min",
+     this lesson taken from it. A pack lesson cancelled in time comes back. The president or the treasurer cancel a pack while
+     none of its lessons was used.
+   - **The lesson's message** is the player's existing three-way conversation (the coach, a player 16+ and every guardian):
+     Poruka igraču i roditeljima, for the coach and the board only. No private chat with a minor anywhere.
+   - **On an erase** the club's lessons, players and packs stay (the club's record; who booked, cancelled or marked becomes
+     "Bivši korisnik"), and **the coach's name stays on the lessons they gave** (the coach hours, as the coach present at a
+     session). An erased coach gives no more lessons: the mark goes, their future free times are removed, their types are no
+     longer offered. A person's lessons and packs are in their data export.
+   - **The rehearsal**: the new step is R26 "Privatni sati s trenerom" (the secretary marks Toni, his type and pack, Tuesdays on
+     Teren 1, the court refused to another parent, the grandmother refused, the mother books from a new pack of 5 → 4 left, the
+     pack's charge, Održan, the coach hours), before "Na kraju", which became R27.
+7. **Not done, as the plan says**: paying a lesson by card (Phase 2), a lesson booked by the coach for a group at once, a club
+   event placed later over a lesson slot does not list the lesson on its clash card (the event's save is not refused either: the
+   coach sees both on the court).
+
+## 64. The ladder and challenges (task 73): what you do
+
+The fifth of the racket tasks (`docs/PLAN.md` §4.20, new; §4.17 step 6, §5.11, §6, §7, §11). The president or the secretary make a
+ladder (console › **Rang-liste**, or the app's "Klub" › Izbornik › **Rang-liste**): a name, a racket section, who may join, the rules
+(3 places up, 7 days to answer, 14 to play, no answer = a loss, 7 safe days, the drop for inactivity off). Members join in the app
+("Moje" › Izbornik › **Rang-lista**: themselves, or their child as a full guardian, never a helper; at the bottom), challenge up to
+three places above, answer **Prihvaćam** with up to three times or **Odbijam**, book the court from the challenge (**Rezerviraj
+teren**, both players filled in), enter the result in tennis sets, and the other side confirms within 48 hours or disputes it to the
+board. The winner takes the place, everyone between moves down one; every move is logged; the board can move a player by hand with a
+reason. **A challenge has no chat.** **DB version 25** (`api/mysql/transform/ver24_to_ver25.sql`). What changed: `CHANGELOG.md` ›
+"Task 73".
+
+1. **Bring `naTerenu_code` to 25** (agenda step 5; first 21–24, items 60.1–63.1, if it is not there yet; the local API stopped across
+   the two steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver24_to_ver25.sql    # -> "database version now 25"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   Six new tables (`Ladders`, `LadderGroups`, `LadderPlayers`, `MatchResults`, `LadderChallenges`, `LadderMoves`) and one enum
+   widened (the seven alerts `ladder_*`). Nothing existing changes; `BookingCreate` (a procedure) lets an accepted challenge's opponent
+   be the booking's player. Tried on a throwaway MySQL: today's `tables/` without the ladder (the DB 24 schema), then the transform
+   twice = a fresh build of today's `tables/` (160 tables and views, `mysqldump --no-data` the same).
+2. **No ladder is added to `naTerenu_code`** (the demo's comes only with a fresh demo seed: TK Primjer's "Seniori - singl" of six,
+   Tea 3rd and Boris 5th, one withdrawn challenge). To try it in your own database: a club with a Tenis section (item 60.2) and two
+   members with accounts; console › **Rang-liste** › **Nova rang-lista**.
+3. **Try it**: `UPUTE.md` §6 "Zadatak 73" (join, challenge, accept, the court, the result, confirm, a dispute and the board's move).
+   The app's part is JavaScript only (**the fingerprints are the same as before**: iOS `8cb621c3…`, Android `41cf9a0b…`): it can go
+   over the air, **after the API**. Through the API on a throwaway database: `bash bin/withScratchDb.sh -- bash
+   bin/withLocalServers.sh -- bash bin/e2eTask73.sh` (36 checks; it refuses to run on `naTerenu_code`).
+4. **The dev server**: the same transform at the next deploy, before the procedures and with the API stopped (`api/ORDERTODO.md`'s
+   ladder has the line). The daily step `ladder` (07:00) and the hourly `ladder-confirm` start by themselves with the jobs worker.
+5. **Choices made for you, easy to change**:
+   - **The feature `ladder` is on by default** for a club with a racket sport (as the other four); the president switches it off in
+     Postavke kluba › Moduli.
+   - **A decline counts as no answer** (the ladder's rule: with "a loss" the challenger takes the place at once). The task named only
+     an unanswered challenge; a player who could always decline would never have to defend.
+   - **Who sees a ladder**: anyone with a club role, and whoever acts for a current member (their own record, a player 16+, a child's as
+     a full guardian). **A helper (pratnja) sees no ladder and acts for nobody on it** (PLAN §2.1 gives pratnja the schedule, RSVP,
+     attendance and announcements). The task's "for a child, the guardians act and see everything": both full guardians do, the
+     first to act wins.
+   - **One live challenge per player** (as challenger or challenged), so the order cannot change under an open challenge.
+   - **The days** are Zagreb's, the last one inclusive: a challenge made on the 22nd with 7 days to answer may be answered until the
+     29th; it expires at the daily step of the 30th. The 48 hours of a result are checked every hour.
+   - **The times**: Prihvaćam needs one to three times, later than now and by the last day to play; the challenger picks one (with a
+     single time it is picked). Either side may then book the court, and **the opponent is let onto the booking** even when the club's
+     list is closed or the opponent is another family's child (only for that challenge).
+   - **The result** is typed from the challenger's side (6:4 6:3 = the challenger won); either side, or the board, enters it, the
+     OTHER side confirms. A dispute goes to the president and the secretary (alert and push), who decide: the result stands, a
+     corrected result, or the match is void. The coach reads the ladders in "Klub" and the console but decides nothing.
+   - **The board cannot put a member on a ladder** (a member joins themselves, a guardian a child); the demo's four players without
+     an account were put on in SQL.
+   - **On an erase**: the player becomes "Bivši korisnik" and comes off the places (the rest move up one, logged as `erase`), their
+     live challenges are void (nobody moves), a dispute's reason they wrote is blanked; the names of who entered, confirmed, decided
+     or moved become "Bivši korisnik". A person's places, challenges, results and moves are in their data export.
+   - **The rehearsal**: the new step is R27 "Rang-lista i izazovi" (NK Proba's "Juniori do 14" for U11, Luka and Filip, the
+     challenge, two times, the court, 6:4 6:3 confirmed, the moves, a hand move audited, no conversation), before "Na kraju", now R28.
+6. **Not done, as the plan says**: doubles, a ladder across clubs, points, tournaments (task 74 reads `MatchResults`).
+
+## 65. Club tournaments (task 74): what you do
+
+The last of the racket tasks (`docs/PLAN.md` §4.21, new; §4.17 step 6, §4.20, §6, §7, §11). The president or the secretary run a
+tournament in the console (› **Turniri**): a name, a racket section, the days, a match's minutes on the court; its events (singles or
+doubles, who may enter by groups and the date of birth, the largest field, the entry deadline, the entry fee or none, a knockout, a
+round robin, or groups then a knockout); **Objavi turnir**. Members enter in the app ("Moje" › Izbornik › **Turniri** › **Prijavi
+se**: themselves, or their child as a full guardian, never a helper; a doubles partner confirms), the board adds members and guests
+by name, seeds them from the ladder or by hand, closes the entries and makes **the draw** (the API's, with its random seed kept; again
+until the first result), puts each match on **a court and a time** (the match holds the court; members' bookings in the way are
+offered for cancelling), and the results go in with task 73's form: one side enters, the other confirms within 48 hours or disputes
+it; the board or a coach enters one from the court side ("Klub" › Izbornik › **Turniri**) that holds at once. The winner moves on by
+itself, a group's table counts wins, then sets, then games. **The PDFs of the draw and of the order of play** are in the console.
+**Names only in the app and the console, never on the site; no chat.** **DB version 26** (`api/mysql/transform/ver25_to_ver26.sql`).
+What changed: `CHANGELOG.md` › "Task 74".
+
+1. **Bring `naTerenu_code` to 26** (agenda step 5; first 21–25, items 60.1–64.1, if it is not there yet; the local API stopped across
+   the two steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver25_to_ver26.sql    # -> "database version now 26"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   Six new tables (`Tournaments`, `TournamentEvents`, `TournamentEventGroups`, `TournamentEntries`, `TournamentDraws`,
+   `TournamentMatches`), one column (`CourtBlocks.TournamentMatchID`, the block a match holds) and two enums widened
+   (`MatchResults.Context` 'tournament', the six alerts `tournament_*`). Nothing existing changes. Tried on a throwaway MySQL: today's
+   `tables/` without the tournaments (the DB 25 schema, 160 tables and views), then the transform twice = a fresh build of today's
+   `tables/` (166, `mysqldump --no-data` the same; the second run changed nothing).
+2. **No tournament is added to `naTerenu_code`** (the demo's comes only with a fresh demo seed: TK Primjer's "Zimski klupski turnir"
+   at least 9 days ahead, "Muški singl" drawn -- Ivan and Marko seeded from the ladder, Petar and Boris -- with its first round on
+   Teren 3 and one result entered by the coach, and "Juniori do 12" open for Mia, 5,00 EUR). To try it in your own database: a club
+   with a Tenis section (item 60.2) and a few members; console › **Turniri** › **Novi turnir**.
+3. **Try it**: `UPUTE.md` §6 "Zadatak 74" (enter, see the draw, my match, a result). The app's part is JavaScript only (**the
+   fingerprints are the same as before**: iOS `8cb621c3…`, Android `41cf9a0b…`): it can go over the air, **after the API**. Through
+   the API on a throwaway database: `bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask74.sh` (52 checks:
+   6 entries and 2 seeds, the seeds' byes, the first round on Teren 1 and 2 on Saturday at 9 holding them, the confirmed results
+   filling the semi-finals, the draw's PDF read back; it refuses to run on `naTerenu_code`).
+4. **The dev server**: the same transform at the next deploy, before the procedures and with the API stopped (`api/ORDERTODO.md`'s
+   ladder has the line). The hourly step `tournament-confirm` (a side's result confirms itself after 48 hours) starts by itself
+   with the jobs worker.
+5. **Choices made for you, easy to change**:
+   - **The feature `tournaments` is on by default** for a club with a racket sport (as the other five); the president switches it
+     off in Postavke kluba › Moduli.
+   - **Who runs it**: the president and the secretary (the tournament, its events, entries, seeds, the draw, the order of play, a
+     disputed result). **The court side** -- the board or a coach -- enters a result that holds at once (and replaces a waiting or a
+     disputed one). The treasurer reads it in the console. "Klub" › Turniri in the app shows the day's order of play per court and
+     enters results; the setup, the draw and the order of play are the console's.
+   - **The entry fee** is one charge per member player (in doubles each partner pays it), income type `event_fee`, its slip, due in
+     8 days; **a guest pays nothing through the app** (no account, no charge). A fee changed later holds for new entries only.
+   - **Withdrawing**: a player's adult while the entries are open (the fee goes back); the board with a reason until the draw (the fee
+     back while the entries are open, after that only with "Vrati kotizaciju"); **after the draw nobody withdraws**: the board enters a
+     walkover, so the bracket stays as drawn.
+   - **The doubles partner**: from the member's own family, or any adult who may play while the club shows its members' list
+     (Postavke kluba, task 08); the partner's adults confirm (Igram u paru · Ne mogu). A pair the board enters, a guest partner, or a
+     parent entering two of their own children is entered at once.
+   - **Seeds**: at most half the field; from a ladder only for singles (the entered members in the ladder's order); placed as the ITF
+     places them (1 and 2 at the ends, 3–4 in the other quarters, 5–8 in the eighths, each tier drawn among its places); **the byes go
+     to the top seeds**. "Muški singl" or "Juniori do 12" check only the groups and the date of birth: **the app does not check a
+     player's sex** (the name is the board's promise; tell me if it should).
+   - **Groups then a knockout**: the entries spread over the groups (the seeds first, one to a group); **Ždrijeb završnice** is the
+     board's button once every group match is played (a group's first against another group's second). A table orders by wins, then
+     the set difference, then the game difference, then the draw's order (no head-to-head).
+   - **A booking in the way**: cancelled only when the board says so, with the reason "Teren je potreban za meč turnira kluba.", the
+     court fee waived, the booker told. A club event, a lesson or another block on the court refuses the time.
+   - **The PDFs** are in Croatian (for the notice board), downloaded in the console; the API lets any member who sees the event read
+     them, the app does not offer them.
+   - **On an erase**: the draw and its results stay the club's (who played whom), the erased player's entries become "Bivši korisnik"
+     without the member record; a doubles entry waiting for them as the partner is declined; what they entered, drew or scheduled for
+     others keeps "Bivši korisnik". A person's entries and matches are in their data export.
+   - **The rehearsal**: the new step is R28 "Turnir kluba" (NK Proba's "Proljetni turnir" with "Juniori do 12": Luka seeded from R27's
+     ladder with the bye, Filip against a guest on Teren 1, the coach's result from the court side, the final entered by the mother and
+     confirmed by Filip's father, the draw's PDF, no name on the site, no conversation), before "Na kraju", now R29.
+6. **Not done, as the plan says** (what is left for racket clubs after tasks 69–74): the public draw on the site, Americano and
+   Mexicano for padel, results from tournamentsoftware for HTS tournaments, the entry fee and court prices paid by card (Phase 2),
+   the public booking link (Phase 5), doubles on the ladder, a ladder or a tournament across clubs.

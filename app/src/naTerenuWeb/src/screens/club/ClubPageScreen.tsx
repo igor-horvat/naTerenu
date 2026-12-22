@@ -76,6 +76,9 @@ export const ClubPageScreen: React.FC = () => {
     }
 
     const { club, sports, groups } = state.page;
+    // Task 69: a sport in the reader's language (the API sends both names; Ostalo's typed one is the same in both).
+    const en = (i18n.language ?? '').startsWith('en');
+    const sportShown = (hr: string): string => (en ? sports.find((s) => s.Sport === hr)?.NameEn || hr : hr);
     const address = [club.Address, [club.PostalCode, club.City].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const website = club.Website && /^https?:\/\//i.test(club.Website) ? club.Website : club.Website ? `https://${club.Website}` : '';
     const hasContact = club.ShowContact === 1 && Boolean(address || club.ContactEmail || club.ContactPhone || website);
@@ -105,7 +108,7 @@ export const ClubPageScreen: React.FC = () => {
             {club.ShowSports === 1 && sports.length > 0 ? (
                 <section className="clubpage__block" data-testid="club-page-sports">
                     <h2 className="clubpage__title">{t('web.clubPage.sports')}</h2>
-                    <ul className="clubpage__chips">{sports.map((s) => <li key={s.Sport}>{s.Sport}</li>)}</ul>
+                    <ul className="clubpage__chips">{sports.map((s) => <li key={s.Sport}>{sportShown(s.Sport)}</li>)}</ul>
                 </section>
             ) : null}
 
@@ -117,7 +120,7 @@ export const ClubPageScreen: React.FC = () => {
                             <li key={`${g.Sport}-${g.Name}`}>
                                 <span className="clubpage__group">{g.Name}</span>
                                 <span className="clubpage__meta">
-                                    {[sports.length !== 1 ? g.Sport : '', bornLabel(g.BornFrom, g.BornTo) ? t('web.clubPage.born', { years: bornLabel(g.BornFrom, g.BornTo) }) : '']
+                                    {[sports.length !== 1 ? sportShown(g.Sport) : '', bornLabel(g.BornFrom, g.BornTo) ? t('web.clubPage.born', { years: bornLabel(g.BornFrom, g.BornTo) }) : '']
                                         .filter(Boolean).join(' · ')}
                                 </span>
                             </li>

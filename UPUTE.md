@@ -290,6 +290,343 @@ ažuriranja bili su u kartici **Račun**: točke starijih zadataka koje to spomi
 Postavke → **Jezik aplikacije** → stranica **Jezik** s velikim tipkama **Hrvatski · English** (tap mijenja jezik i vraća u
 Postavke).
 
+### Nova ikona: teren s četiri sporta (22.12.2026., bez zadatka; verzija 0.0.2)
+
+Ikona aplikacije je jedan teren s četiri sporta (dosad „NT” na zelenom): gore lijevo nogomet na travi (šesnaesterac), gore
+desno tenis na zemlji, dolje lijevo košarka na parketu (reket i linija za tricu), dolje desno bazen sa stazama; sve spajaju
+bijeli križ, okvir i središnji krug. Ikona i početni ekran su u nativnom dijelu aplikacije: stižu samo s **novim buildom**,
+ovdje s verzijom **0.0.2** (zato tereni i turniri nisu otišli kao ažuriranje 0.0.1 preko zraka). Ikona weba i konzole u
+kartici preglednika je isti teren i stiže s idućim deployem.
+
+- [ ] **Na Macu**: `cd ~/_mycode/naTerenu/app && bash bin/GenerateIcons.sh --dry-run` napiše `icon.png` … `favicon.ico` i mapu
+  s njima; `icon.png` u njoj je teren s četiri sporta na zelenoj podlozi.
+- [ ] **Na mobitelu, novi build** (kabel ili TestFlight): na početnom zaslonu ikona je teren u četiri boje (zelena, narančasta,
+  boja drva, plava) s bijelim križem i krugom u sredini.
+- [ ] Pri pokretanju aplikacije bijeli ekran pokazuje ikonu, a ispod nje cijeli natpis **Na Terenu** (dosad samo „Na Te”).
+- [ ] **U pregledniku** (nakon deploya): kartica `naterenu.app`, konzole i web aplikacije ima malu ikonu u četiri boje s bijelim
+  križem i krugom.
+
+### Zadatak 74 · Turniri (22.12.2026.)
+
+Turnir kluba za sportove s reketom: discipline (singl ili parovi), prijave s kotizacijom na računu člana, ždrijeb (kup sustav s
+nositeljima i slobodnim prolazima, svatko sa svakim, grupe pa kup sustav), raspored mečeva po terenima i rezultati kao na
+rang-listi. **Imena u ždrijebu vide samo članovi kluba u aplikaciji, nikad na webu.** Baza ide na verziju 26: prije provjere
+`ORDERTODO.md` › 65, točka 1 (transformacija, pa procedure). Aplikacija se mijenja samo u JavaScriptu (otisak je isti, novi build
+ne treba); API i konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola: `npm run dev` (§2). Treba ti teniski klub iz
+zadataka 69 i 70 (sekcija Tenis, dva terena s radnim vremenom), barem četiri odrasla člana s računom (npr. A, B, C i D), roditelj
+(puni skrbnik) djeteta člana i, za probu, pratnja (npr. baka) istog djeteta.
+
+- [ ] **Konzola, predsjednik ili tajnik**, izbornik **Turniri** › **Novi turnir**: Naziv „Zimski turnir”, Sport Tenis, Prvi dan i Zadnji
+  dan (subota i nedjelja), Meč na terenu 90 → **Spremi** → „Spremljeno: Zimski turnir.” i red u tablici (stanje „nacrt”). Zadnji dan
+  prije prvoga → „Zadnji dan nije prije prvoga, a turnir traje najviše 31 dan.”.
+- [ ] U turniru **Nova disciplina**: „Muški singl”, Vrsta pojedinačno, Sustav kup sustav, Najviše prijava 16, Rok prijave (petak prije
+  turnira), Kotizacija 10 → Spremi. Druga: „Parovi”, Vrsta parovi, bez kotizacije. Treća: „Juniori do 12”, Rođeni od (1.1. prije 12
+  godina). → **Objavi turnir** → „Objaviti Zimski turnir?” → potvrdi → „Turnir Zimski turnir je objavljen.”.
+- [ ] **Član A**, „Moje” › Izbornik › **Turniri** (redak „Prijave, ždrijeb, moj sljedeći meč, rezultati”) → Zimski turnir → Muški singl
+  → **Prijavi se** (dolje) → **Poslati prijavu?** s „A u disciplini Muški singl.” i „Kotizacija 10,00 € ide na račun člana; uplatnica
+  stiže kao i za članarinu.” → **Prijavi** → pod **Prijavljeni** je A. U Članarinama A-a je kotizacija (uplatnica kad klub ima bankovni račun). Članovi B, C i D
+  isto.
+- [ ] **Povuci prijavu** (član, dok su prijave otvorene): „Povući prijavu?” → kotizacija se poništava. Prijavi se ponovno.
+- [ ] **Roditelj**: Juniori do 12 → Prijavi se → **Koga prijavljujete?** → dijete → Prijavi. Odrasli član u Juniorima do 12 ne vidi
+  Prijavi se. **Pratnja** (baka) u Turnirima ne može prijaviti dijete.
+- [ ] **Parovi, član A**: Prijavi se → **Tko je partner?** (i „Partner potvrđuje prijavu u aplikaciji. …”) → B → Prijavi. Prijava je
+  „čeka partnera”. **Član B** dobiva obavijest i push „A vas zove u par: Parovi (Zimski turnir). Potvrdite ili odbijte u Turnirima.”;
+  u Turnirima pod **Čeka vas** „Igrate li u paru: A?” → **Igram u paru** → A dobiva „B igra u paru s vama …”. Na drugom paru **Ne
+  mogu** → „partner ne može”, prijava nije upisana.
+- [ ] **Konzola**, disciplina Muški singl: **Dodaj prijavu** › „ili gost (ime i prezime)” „Ivo Gost” → Dodaj prijavu → u prijavama je
+  „gost (bez računa)”, bez kotizacije. Još jedna prijava (6 ukupno) → stupac Nositelj: A 1, B 2 → **Spremi nositelje** →
+  „Nositelja: 2.”. Nositelj 4 bez 3 → „Nositelji su 1, 2, 3 … redom, svaki jednom.”. (Ili **Uzmi s rang-liste**: Rang-lista, Koliko.)
+- [ ] **Zatvori prijave** → **Ždrijeb** → „Napraviti ždrijeb za Muški singl?” → „Ždrijeb 1 je gotov (slučajni broj …).”. U tablici mečeva
+  1. kolo (ždrijeb za 8): A i B imaju **slobodan prolaz**, ostala dva meča su između ostalih četiriju. **Novi ždrijeb** radi dok nijedan
+  meč nema rezultat. **PDF ždrijeba** otvara ždrijeb za oglasnu ploču.
+- [ ] **Aplikacija, član** (bilo koji član kluba): Turniri › Muški singl › **Ždrijeb**: popis po kolima „1. kolo” (ili Četvrtfinale),
+  „Polufinale”, „Finale”; kod A-a „slobodan prolaz u sljedeće kolo”, protivnik koji se još ne zna je „(čeka)”. Na webu kluba
+  (stranica kluba) turnira i imena nema.
+- [ ] **Raspored, konzola**: meč 1. kola › **Raspored** → Teren 1, subota, 09:00 → **Spremi termin** → „Termin spremljen: …”; drugi meč
+  na Teren 2 u 09:00. U **Raspored mečeva** (Dan: subota) su oba; u „Klubu” › Tereni u subotu od 9 do 10:30 teren drži blokada
+  „Turnir: Muški singl”. Meč s kvačicom „ne prije …” (npr. 10:30) → u rasporedu „ne prije 10:30”. **PDF rasporeda** za taj dan.
+- [ ] **Teren zauzet**: član rezervira Teren 1 za nedjelju 10:00; u konzoli meč na Teren 1 u nedjelju 10:00 → „Na terenu su
+  rezervacije članova: 1.” → **Otkaži rezervacije (1) i stavi meč** → rezervacija je otkazana (član dobiva obavijest, naknada se ne
+  naplaćuje), meč je u rasporedu. Teren zauzet terminom kluba ili privatnim satom → odbijeno, bez nuđenja.
+- [ ] **Igrači dobivaju obavijest i push** „Vaš meč (Muški singl): C – D, 2.1. 09:00, Teren 1.”; tap otvara **Meč turnira** (Disciplina,
+  Kolo, Prva strana, Druga strana, Teren i vrijeme).
+- [ ] **Početna na dan meča** (igrač, ili roditelj djeteta koje igra): pločica **Meč danas** s vremenom i terenom; tap otvara meč.
+  Dan prije i dan poslije pločice nema.
+- [ ] **Rezultat, igrač C**: Meč turnira › **Upiši rezultat** → **Kako je završilo?** Odigran meč → **Rezultat po setovima** („Prvi broj:
+  C · drugi: D”) „6:4 6:3” → Dalje → **Spremiti rezultat?** („Druga strana potvrđuje u 48 sati; bez odgovora rezultat je potvrđen i
+  pobjednik ide dalje.”) → **Spremi**. **Igrač D** dobiva „Rezultat za potvrdu (Muški singl): C – D 6:4 6:3. Potvrdite ili osporite u 48
+  sati.” → **Potvrđujem** → u ždrijebu C ide u sljedeće kolo, na mjesto „(čeka)”. Kad su oba meča 1. kola potvrđena, polufinala imaju
+  oba igrača (A protiv pobjednika, B protiv pobjednika).
+- [ ] **Spor**: na drugom meču druga strana **Ne slažem se** → **S čim se ne slažete?** → Pošalji → predsjednik i tajnik dobiju
+  obavijest; nitko ne ide dalje. U konzoli meč „osporen” → **Potvrdi** (vrijedi kako je upisan) ili **Upiši točan**.
+- [ ] **„Klub” › Izbornik › Turniri** (trener, predsjednik, tajnik): **Raspored za …** po terenima (Teren 1, Teren 2, Bez terena), **Dan**
+  → **Koji dan?**; meč → **Upiši rezultat** → „Rezultat s terena vrijedi odmah i pobjednik ide dalje.” → Spremi → pobjednik je odmah u
+  sljedećem kolu, bez potvrde.
+- [ ] **Grupe** (nova disciplina „Grupe pa kup”, Sustav grupe pa kup sustav, 2 grupe, prolazi 1, 6 prijava): Ždrijeb → u aplikaciji
+  „Grupa A”, „Grupa B” s tablicom (pobjede, pa setovi, pa gemovi). Kad su svi mečevi grupa odigrani, u konzoli **Ždrijeb završnice** →
+  finale između pobjednika grupa A i B. Prije toga: „Završnica se radi kad su odigrani svi mečevi u grupama.”.
+- [ ] **Povlačenje u konzoli**: prijava › **Povuci** s razlogom; poslije zatvaranja prijava kotizacija ostaje dok ne označiš **Vrati
+  kotizaciju**. **Otkaži disciplinu** / **Otkaži turnir**: kotizacije se vraćaju, tereni oslobađaju, prijavljeni dobivaju obavijest.
+- [ ] Klub bez sporta s reketom (NK Primjer): u Izborniku nema Turnira ni u „Moje” ni u „Klubu”, u konzoli ih nema u izborniku.
+- [ ] U pregledniku (`http://<IP Maca>:8095`, širina mobitela i laptopa): isto; Esc vraća korak natrag.
+- [ ] Jednom rukom (ONE-HAND-DESIGN §4): Turniri, Meč turnira i Turniri u „Klubu” – jedno pitanje po stranici, glavna radnja velika
+  i dolje.
+
+### Zadatak 73 · Rang-lista i izazovi (22.12.2026.)
+
+Rang-lista kluba (samo singl): igrači izazivaju one iznad sebe, a rezultat pomiče poredak po jednom pravilu – **izazivač koji
+pobijedi preuzima mjesto izazvanog, a svi između pomiču se za jedno mjesto dolje**. **Izazov nema razgovora.** Baza ide na verziju
+25: prije provjere `ORDERTODO.md` › 64, točka 1 (transformacija, pa procedure). Aplikacija se mijenja samo u JavaScriptu (otisak je
+isti, novi build ne treba); API i konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola: `npm run dev` (§2). Treba ti teniski klub iz
+zadataka 69 i 70 (sekcija Tenis, teren s radnim vremenom), dva odrasla člana s računom (npr. A i B), roditelj (puni skrbnik)
+djeteta člana i, za probu, pratnja (npr. baka) istog djeteta.
+
+- [ ] **Konzola, predsjednik ili tajnik**, izbornik **Rang-liste** › **Nova rang-lista**: Naziv „Muški singl”, Sport Tenis, Tko se može
+  pridružiti **Svi članovi sekcije**; pravila su već upisana (3 mjesta gore, 7 dana za odgovor, 14 za igru, 7 dana zaštite, pad 0 =
+  isključeno), Izazov bez odgovora **poraz izazvanoga**, Stanje otvorena → **Spremi** → „Spremljeno: Muški singl.” i red u tablici.
+  Naziv od jednog slova → Spremi ne radi i piše „Naziv ima od 2 do 60 znakova.”.
+- [ ] Isto u aplikaciji: **„Klub” › Izbornik › Rang-liste** › **Nova rang-lista** → **Naziv rang-liste** → **Koji sport?** → **Tko se
+  može pridružiti?** (Odabrane grupe → **Koje grupe?**) → sažetak, svako pravilo je redak koji otvara svoju stranicu → **Spremi**.
+  Trener vidi Rang-liste, ali nema Nova rang-lista.
+- [ ] **Član A**, „Moje” › Izbornik › **Rang-lista** › Muški singl › **Pridruži se** (dolje) → pitanje „Prijaviti … na rang-listu?” i
+  jasno ispod: „Na rang-listi se vide ime, mjesto i rezultati. Vide ih članovi kluba na ovoj rang-listi.” i „Novi igrač dolazi na
+  dno: 1. mjesto.” → **Pridruži se** → gore krupno „1. mjesto”. **Član B** isto → „2. mjesto” (novi igrač ide na dno).
+- [ ] **Roditelj**: Pridruži se → **Koga prijavljujete?** → dijete → dijete je na dnu. **Pratnja** (baka) u Rang-listi ne vidi
+  rang-listu tog kluba i ne može prijaviti dijete.
+- [ ] **Izazov, član B**: gore „2. mjesto”, ispod **Koga možete izazvati**: A „Može se izazvati” → **Izazovi** → „Izazvati A (1. mjesto)?”
+  i „A dobiva obavijest i odgovara do …” → **Izazovi**. Pod **Moji izazovi**: „Čeka odgovor do …”. Igrač ispod B-a se ne nudi.
+- [ ] **Član A** dobiva obavijest i push „Izazov (Muški singl): B (2.) izaziva A (1.). Odgovor do …”; tap otvara **Izazov**. Dolje
+  **Prihvaćam · Odbijam**. (Za dijete obavijest dobiju oba roditelja, pratnja ne.)
+- [ ] **Prihvaćam** → **Kada možete igrati?** → Termin 1 (dan i sat) → **Dodaj termin** → Termin 2 → **Pošalji**. Termin u prošlosti
+  ili poslije roka: „Termini moraju biti u budućnosti, različiti i u roku za igru.”. B dobije obavijest „Izazov prihvaćen …”.
+  (**Odbijam** pita „Odbiti izazov?” i kaže „Odbijeni izazov računa se kao poraz: B preuzima vaše mjesto.” – probaj na drugom paru.)
+- [ ] **Član B**, izazov: **Odaberite termin** → **Koji termin?** → prvi → **Rezerviraj teren** → otvara se rezervacija terena s danom
+  i s A kao igračem („Oba igrača već su upisana”) → teren i sat → **Rezerviraj** → „Rezervacija je povezana s izazovom.”. Na izazovu
+  su Termin i Teren. U **Porukama** nije nastao nikakav novi razgovor.
+- [ ] **Upiši rezultat** → **Kako je završilo?** **Odigran meč** → **Rezultat po setovima** („Prvi broj: B · drugi: A”) „6:4 6:3” →
+  **Dalje** → **Spremiti rezultat?** („Protivnik potvrđuje u 48 sati; bez odgovora rezultat je potvrđen.”) → **Spremi**. „6:5 6:3”
+  → „To nije teniski rezultat (npr. 6:4 6:3).”; „6:4 3:6 10:8” (super tie-break) prolazi. B sam ne može potvrditi.
+- [ ] **Član A** dobiva „Rezultat za potvrdu (Muški singl): B – A 6:4 6:3. Potvrdite ili osporite u 48 sati.” → izazov → **Potvrđujem**
+  → B je 1., A 2.; na Rang-listi **Pomaci** (Više) pišu tko je s kojeg mjesta otišao kamo i zbog kojeg izazova. S tri igrača: kad 3.
+  pobijedi 1., on je 1., a 1. i 2. idu jedno mjesto dolje.
+- [ ] **Spor** (novi izazov, rezultat upisan): druga strana **Ne slažem se** → **S čim se ne slažete?** razlog (barem 3 znaka) →
+  **Pošalji**. Predsjednik i tajnik dobiju „Spor oko rezultata”; nitko se ne pomiče. **„Klub” › Rang-liste › Sporovi za odluku** →
+  izazov → **Odluči** → **Odluka o sporu**: Rezultat stoji · Ispravljeni rezultat · Poništi meč → **Obrazloženje odluke** → **Spremi**;
+  oba igrača dobiju obavijest „Odluka o meču”. Isto u konzoli: Rang-liste › **Sporovi za odluku** › **Odluči**.
+- [ ] **Pomakni ručno** (predsjednik ili tajnik): u aplikaciji Rang-lista › igrač › **Pomakni ručno** → **Na koje mjesto: …?** → **Dalje**
+  → **Zašto?** → „Pomakni na N. mjesto”; u konzoli Rang-liste › naziv rang-liste › **Poredak** › **Pomakni ručno** (Na mjesto, Razlog)
+  → „… je sada N.”. Bez razloga ne ide. U **Pomacima** je „ručni pomak” s razlogom i imenom, a u konzoli u zapisu radnji.
+- [ ] **Napusti rang-listu** (igrač): pitanje „Odjaviti … s rang-liste?” → **Odjavi** → igrači ispod idu gore za jedno mjesto, rezultati
+  ostaju.
+- [ ] **Rokovi** (dnevni korak u 07:00, sam od sebe): izazov bez odgovora poslije roka je „Istekao bez odgovora” (uz pravilo
+  „Poraz” izazivač preuzima mjesto), prihvaćeni bez rezultata poslije roka za igru „Nije odigran u roku”, rezultat bez potvrde 48
+  sati je potvrđen; zadnji dan za odgovor (izazvanom) i dva dana prije roka za igru (obojici) stiže obavijest „Rok izazova”.
+- [ ] U pregledniku (`http://<IP Maca>:8095`, širina mobitela i laptopa): isto; Esc vraća korak natrag.
+- [ ] Jednom rukom (ONE-HAND-DESIGN §4): Rang-lista, izazov i Rang-liste u „Klubu” – jedno pitanje po stranici, glavna radnja velika
+  tipka na dnu, pitanja na stranici (nema sistemskih upozorenja).
+
+### Zadatak 72 · Privatni sati (21.12.2026.)
+
+Trener i 1–4 igrača na terenu, sat po sat ili iz **paketa**. Trener kojeg predsjednik ili tajnik označi **Daje privatne sate**
+otvara slobodne termine (jednom ili svaki tjedan, na terenu ili bez njega: **termin na terenu drži teren**), član ih rezervira u
+aplikaciji, cijena ide na račun člana kao u zadatku 71, a trener označi **Održan** ili **Nije došao**. Baza ide na verziju 24: prije
+provjere `ORDERTODO.md` › 63, točka 1 (transformacija, pa procedure). Aplikacija se mijenja samo u JavaScriptu (otisak je isti, novi
+build ne treba); API i konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola: `npm run dev` (§2). Treba ti teniski klub iz
+zadatka 70 (teren, npr. „Teren 3”, s radnim vremenom), trener s računom, roditelj (puni skrbnik) djeteta člana i, za probu,
+pratnja (npr. baka) istog djeteta.
+
+- [ ] **Konzola, predsjednik ili tajnik**, izbornik **Privatni sati** › **Treneri**: kod trenera **Uključi** → „… sada daje
+  privatne sate.”, stupac Daje privatne sate „Da”. Stupac **Maloljetni igrači** je „Ne” dok klub nema trenerovo uvjerenje o
+  nekažnjavanju (blagajnik taj stupac ne vidi).
+- [ ] **Vrste sati i paketi** › **Nova vrsta sata**: Naziv „Privatni sat 60 min”, Čija: trener, Trajanje 60 min, Igrača najviše 1,
+  Cijena po igraču 25 → **+ Dodaj paket**: 5 sati za 110 €, vrijedi 10 tjedana → **Spremi** → red „5 sati · 110,00 € · 10 tj.”.
+  Cijena 2000 → Spremi ne radi i piše „Cijena mora biti od 0 do 1.000,00 €.”.
+- [ ] **Aplikacija, trener**, „Klub” › Izbornik › **Privatni sati**: gore krupno „Sati s maloljetnicima čekaju” i ispod zašto (nema
+  uvjerenja); **Ovaj mjesec**; **Moji termini (4 tjedna)** prazno; **Vrste sati** s „Privatni sat 60 min”.
+- [ ] **Otvori termine** (dolje): **Koji dan?** (sljedeći utorak) → **Od kada?** 17:00 → **Do kada?** 18:00 → **Koliko traje jedan sat?**
+  60 min → **Na kojem terenu?** Teren 3 → **Ponavlja se?** **Svaki tjedan** → **Do kada se ponavlja?** (za četiri tjedna) → sažetak
+  „Otvara se termina: 5” → **Otvori** → „Otvoreno termina: 5.”. U Mojim terminima pet utoraka 17:00–18:00 · Teren 3, „slobodan”.
+- [ ] **Termin drži teren**: drugi član, „Moje” › **Rezerviraj teren** za taj utorak: Teren 3 u 17:00 se ne nudi; u konzoli
+  **Rezervacije** › Dan pokazuje „Privatni sat” na Terenu 3. Drugi otvori termine trenera preko tog vremena → „Taj se termin
+  preklapa s drugim slobodnim terminom istog trenera.”.
+- [ ] **Roditelj** prije uvjerenja: „Moje” › Izbornik › **Privatni sati** › **Rezerviraj sat** → Za koga? dijete → piše „Rezervacija
+  sata za maloljetnika kod ovog trenera trenutno nije moguća: javite se klubu.” (bez razloga).
+- [ ] **Konzola, predsjednik**: Uprava › **Posebna uvjerenja** › trenerovo uvjerenje „Nije pronađeno” (lozinka) → Privatni sati ›
+  Treneri: Maloljetni igrači „Da”. U aplikaciji trener sada ima „Smijete voditi sate s maloljetnicima”.
+- [ ] **Roditelj**: **Privatni sati** › **Rezerviraj sat** → (**Kod koga?** i **Koji sat?** samo ako ima više izbora) → **Za koga?**
+  dijete → **Kada?** „Utorak … · 17:00–18:00”, Teren 3 → **Kako plaćate?** **Kupite paket 5 × Privatni sat 60 min** (ili **Jedan
+  sat** 25,00 €) → sažetak: red **Plaćanje** s „Iz paketa, ostalo 4 …” odnosno cijenom → **Rezerviraj sat** → „Iz paketa, ostalo 4.”
+  i „Trener je obaviješten, sat je u Rasporedu.” → **Otvori sat**.
+- [ ] **Pratnja** (baka) u Privatnim satima nema tog djeteta u **Za koga?**, a sat ne vidi ni u Rasporedu.
+- [ ] **Trener** dobiva obavijest (i push) „Rezerviran privatni sat”; tap otvara sat. Sat je u **Rasporedu** trenera i roditelja
+  (red 🧑‍🏫 „Privatni sat 60 min · 17:00–18:00”), i kod drugog roditelja djeteta.
+- [ ] **Roditelj**, Izbornik › **Članarine i uplate**: zaduženje „Paket 5 × Privatni sat 60 min”, 110,00 €, s uplatnicom (poziv
+  na broj HR01 …). U Privatnim satima **Moji paketi**: „paket: ostalo 4 · vrijedi do …”.
+- [ ] **Otkaži sat** (roditelj, više od 24 h prije): **Otkazati sat?** „Trener će dobiti obavijest.” → **Otkaži sat** → „Sat je
+  otkazan.”, paket opet „ostalo 5”. Unutar roka tipke nema (piše „Rok za otkazivanje je prošao. Javite se klubu:” s kontaktom).
+  Rezerviraj ponovno. **Trener** može otkazati uvijek: traži **Razlog (obavezno)**, pa pitanje s „Igrači i njihovi roditelji dobit
+  će obavijest s razlogom.”; roditelj dobije „Privatni sat otkazan”.
+- [ ] **Kad sat počne**, trener otvara sat (Raspored ili Privatni sati): kod igrača **✓ Održan · ✗ Nije došao** i 🩺 stanje
+  liječničke svjedodžbe (taj pogled je u Evidenciji uvida, „privatni sat”). Tap **✓ Održan** → „održan”; isti tap još jednom
+  poništava. Prije početka sata tipki nema.
+- [ ] Na stranici sata trener ima samo **Poruka igraču i roditeljima**: otvara razgovor igrača s roditeljima (nema privatnog
+  razgovora s djetetom).
+- [ ] **Konzola**, Privatni sati › **Sati trenera** (ovaj mjesec): trener „Održani 1”, „Sati (h) 1,00” → **Preuzmi CSV** (datoteka
+  sati-trenera-…csv). **Satovi**: sat s igračem „održan · iz paketa”. **Kupljeni paketi**: paket „1 od 5”; **Otkaži paket** se nudi
+  samo dok nijedan sat nije iskorišten (predsjednik, blagajnik).
+- [ ] U pregledniku (`http://<IP Maca>:8095`, širina mobitela i laptopa): isto; Esc vraća korak natrag.
+- [ ] Jednom rukom (ONE-HAND-DESIGN §4): Privatni sati, hod rezervacije, stranica sata i trenerovi termini — jedno pitanje po
+  stranici, tipke na dnu pod palcem, nigdje sistemski upitnik.
+
+### Zadatak 71 · Cijene terena na računu člana (21.12.2026.)
+
+Rezervacija terena može imati **cijenu**: klub upiše cjenik (članovi, gosti, rasvjeta), a cijena rezervacije ide **na račun člana
+u klubu** i plaća se uplatnicom (HUB-3A, poziv na broj) ili u gotovini, kao članarina. Kartičnog plaćanja nema. Bez ijednog pravila
+cijene sve je besplatno, kao u zadatku 70. Baza ide na verziju 23: prije provjere `ORDERTODO.md` › 62, točka 1 (transformacija, pa
+procedure). Aplikacija se mijenja samo u JavaScriptu (otisak je isti, novi build ne treba); API i konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola: `npm run dev` (§2). Treba ti teniski klub iz
+zadatka 70 (teren s radnim vremenom), s **bankovnim računom** (Postavke kluba › Žiro računi; bez njega zaduženje nastaje, ali
+uplatnice nema) i u statusu aktivan; član s računom (ili roditelj djeteta člana) i blagajnik ili predsjednik.
+
+- [ ] **Konzola, blagajnik** (ili predsjednik), **Tereni** › dolje **Cijene terena**: iznad tablice obavijest o fiskalizaciji (ako je
+  klub ima u poreznom profilu). **Dodaj cijenu**: Naziv „Dan”, Teren: svi tereni, Dani: pon–ned, Vrijeme 07:00 do 18:00, Član / h
+  0, Gost / h 12 → **Spremi** → „Cijena je spremljena.”, red u tablici. Druga: „Večer”, 18:00 do 24:00, Član / h 8, Gost / h 12,
+  Rasvjeta / h 2 → spremljeno. Treća koja se preklapa s „Dan” (npr. svi dani, 10:00 do 12:00) → odbijeno: „Ta cijena preklapa se s pravilom
+  „Dan”: …”. Tajnik i trener cijene ne vide.
+- [ ] Ispod **Naplata terena**: Naplata „Zaduženje za svaku rezervaciju”, Rok plaćanja 8, Kasno otkazivanje „cijela cijena”,
+  Naknada za nedolazak 5, Bez novih rezervacija iznad duga 0 → **Spremi** → „Naplata je spremljena.” i rečenice ispod (npr.
+  „Svaka rezervacija odmah postaje zaduženje s rokom od 8 dana.”).
+- [ ] **Aplikacija, član ili roditelj**, „Moje” › Izbornik › **Rezerviraj teren**: sutra **19:00** na terenu sa svjetlima, 1 h, u
+  **Tko još igra?** dodaj gosta → sažetak ima red **Cijena** „12,00 €” s „cijena za goste” i **Plaćanje** „na račun člana, uplatnica
+  odmah, rok 8 dana”; u **Obračun** piše dio po dio. **Rezerviraj** → „Rezervirano” i „Cijena 12,00 € je na vašem računu u klubu;
+  uplatnica je u Članarinama i uplatama.”. Bez gosta, iza 18:00, cijena je **10,00 €** (8 + 2 rasvjeta); prije 18:00 **Besplatno**.
+- [ ] **Izbornik › Članarine i uplate**: kod tog člana novo zaduženje s nazivom terena i termina (npr. „Teren 1, 22.12. 19:00-20:00”),
+  12,00 €, rok za 8 dana; tap otvara **Uplatnicu** s pozivom na broj (HR01 …) i barkodom. Stranica rezervacije (Raspored › tap) ima
+  **Terećenje** sa stanjem „otvoreno”.
+- [ ] **Otkaži rezervaciju** više od roka unaprijed (24 h, ili koliko klub ima): otkazano, a zaduženje u Članarinama i uplatama je
+  **otkazano** (ništa se ne plaća). Unutar roka član tipku nema (kontakt kluba, kao u zadatku 70).
+- [ ] **Aplikacija, uprava**, „Klub” › Izbornik › **Tereni**: tap na rezervaciju s cijenom koja počinje za manje od roka → **Otkaži
+  rezervaciju** → razlog → pitanje **Otkazati kasno?** s „po pravilu kluba član plaća 12,00 €” i tri tipke **Odustani · Otkaži bez
+  naplate · Otkaži, član plaća 12,00 €**. „Otkaži, član plaća” → zaduženje ostaje (na stranici rezervacije **Kasno otkazano**, „po
+  pravilu kluba ostaje 12,00 €”); „Otkaži bez naplate” → zaduženje je otkazano.
+- [ ] Rezervacija koja je počela: uprava na njezinoj stranici ima **Nije došao** → **Nitko nije došao?** s „…član dobiva i naknadu za
+  nedolazak od 5,00 € kao posebno terećenje.” → potvrdi → na stranici „Nije došao”, „Član plaća naknadu 5,00 €”, a u Članarinama i
+  uplatama člana novo zaduženje „Nedolazak: …”. **Poništi oznaku „nije došao”** briše oznaku i otkazuje naknadu. Prije početka
+  termina tipke nema; član je nikad nema.
+- [ ] **Plaćanje izvodom**: blagajnik u konzoli uveze izvod (**Izvadci i uplate**) s uplatom 12,00 € i pozivom na broj tog zaduženja →
+  zaduženje je **plaćeno** bez klika; na stranici rezervacije Terećenje „plaćeno”; u Blagajni je primitak vrste **Najam terena**.
+- [ ] **Gotovina**: „Klub” › Grupe › član › Članarine › **Naplati gotovinu** (ili konzola › kartica člana): zaduženje za teren je među
+  otvorenima sa svojim nazivom → Upiši uplatu → plaćeno, potvrda kao za članarinu. Gost koji plaća gotovinom: rezervaciju upiše član
+  koji ga je doveo, pa se zaduženje tog člana naplati u gotovini.
+- [ ] **Mjesečna naplata**: u konzoli Naplata terena › Naplata „Jedno zaduženje mjesečno” → spremi. Nova rezervacija u aplikaciji kaže
+  „Cijena … zbrojit će se s ostalim rezervacijama u mjesecu u jedno terećenje.”, a u Članarinama i uplatama nema zasebnog zaduženja.
+  Konzola › Tereni › **Obračun terena** pokazuje člana, mjesec, „rezervacija: 1 · 1 h” i „mjesec još traje”; završeni mjesec je
+  „spremno” i **Obračunaj terene** napravi jedno zaduženje po članu („Tereni, prosinac 2026: 2 h”) s uplatnicom; drugi put „Nema
+  završenog mjeseca za obračun.”. Sam se obračun radi dnevnim korakom od dana obračuna članarina.
+- [ ] **Zaustavljanje zbog duga** (neobavezno): Naplata terena › Bez novih rezervacija iznad duga 10 → spremi. Član s dospjelim
+  neplaćenim zaduženjem većim od 10 € u Rezerviraj teren dobije „Rezervacija nije moguća: dug u kašnjenju je …, a klub dopušta
+  najviše 10,00 €. Podmirite dug (Članarine i uplate) ili se javite klubu.” i ne može rezervirati; uprava za njega i dalje može.
+  Vrati na 0 (isključeno).
+- [ ] **Konzola › Rezervacije**: stupac **Cijena** („besplatno”, iznos, „gost”, „duguje …”, „kasno otkazano”, „nije došao” i stanje
+  zaduženja). **Tereni › Zaduženja za terene**: zadnja zaduženja s „Za što”, iznosom, rokom, pozivom na broj i stanjem.
+- [ ] Nogometni klub i teniski klub bez ijedne cijene: nigdje nema cijene ni zaduženja za terene; rezervacija je besplatna kao prije.
+
+### Zadatak 70 · Tereni i rezervacije (21.12.2026.)
+
+Klub sa sportom s reketom (tenis, padel, …) dobiva **Terene** i **Rezervacije**: članovi rezerviraju teren u aplikaciji (još bez
+plaćanja: cijene su zadatak 71). Nogometni klub od toga ne vidi ništa. Baza ide na verziju 22: prije provjere `ORDERTODO.md` › 61,
+točka 1 (transformacija, pa procedure). Aplikacija se mijenja samo u JavaScriptu (otisak je isti, novi build ne treba); API mora
+biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola: `npm run dev` (§2). Treba ti teniski klub s
+terenom: u svojoj bazi daj testnom klubu sekciju Tenis (Postavke kluba › Sportovi › Dodaj sport › Tenis), pa u konzoli
+**Tereni** dodaj teren i u **Radno vrijeme** razdoblje (bez razdoblja je svaki teren zatvoren). Član s računom (ili roditelj
+djeteta člana) i trener iz tog kluba. (Ili demo TK Primjer na probnoj bazi: `ORDERTODO.md` › 61, točka 2.)
+
+- [ ] **Konzola, predsjednik** (ili tajnik): u izborniku su **Tereni** i **Rezervacije**. Tereni › **Dodaj teren**: naziv, podloga
+  (zemlja, tvrda, trava, umjetna trava, tepih, ostalo), dvorana, svjetla, može se rezervirati, za koje sekcije → spremljeno u
+  tablici. **Radno vrijeme**: razdoblje „Zima” za sve terene, od–do, za svaki dan u tjednu otvoreno od–do → u popisu razdoblja
+  piše njegovo vrijeme. **Pravila rezervacija**: termin 60 min, najkraće 60, najdulje 120, 7 dana unaprijed, 2 otvorene
+  rezervacije, otkazivanje do 24 h, „Članovi vide imena” isključeno → spremljeno. Blagajnik vidi Terene samo za čitanje i
+  dodaje blokade; trener nema konzolu.
+- [ ] Nogometni klub (npr. NK Primjer): u konzoli nema ni Tereni ni Rezervacije; u aplikaciji ni u „Moje” ni u „Klub” nema
+  redaka Rezerviraj teren / Tereni. Mjesta u Postavke kluba ne pokazuju terene (uređuju se samo u Tereni).
+- [ ] **Aplikacija, član ili roditelj**, „Moje” › **Izbornik** › **Rezerviraj teren** (redak odmah ispod Moji klubovi): s više
+  klubova prvo **Koji klub?**; zatim **Za koga je teren?** (ti „(ja)” i tvoja djeca; baka ili druga pratnja ne vidi nijedno dijete
+  i ne može rezervirati) → **Kada?**: dan − / + (Danas, Sutra, …) i ispod po terenu slobodni termini kao redovi
+  („Slobodno: 14”). Tapni sutra **18:00** na terenu 1 → **Koliko dugo?** (1 h, 2 h; bez izbora ako je moguće samo jedno) →
+  **Tko još igra?** (neobavezno; **Dodaj suigrača** › **Gost (upišite ime)** → ime → **Dodaj**) → **Gotovo** → sažetak (Klub, Za
+  koga, Kada, Teren, Trajanje, Suigrači, „Otkazati možete u aplikaciji do 24 h prije početka.”) → **Rezerviraj**. **Treba:**
+  „Rezervirano”, „Rezervacija je u vašem Rasporedu.” i **Pogledaj rezervaciju**.
+- [ ] **Raspored**: rezervacija je među treninzima tog dana (teren, vrijeme, za koga). Tap otvori **Rezervacija**: podaci i na dnu
+  **Otkaži rezervaciju**.
+- [ ] **Drugi član** (drugi račun) isti teren sutra: 18:00 više nije među slobodnim terminima, i nigdje ne piše čiji je.
+- [ ] **Otkaži rezervaciju** na rezervaciji za više od 24 h: pitanje „Otkazati rezervaciju?” na stranici → **Otkaži
+  rezervaciju** → stanje **Otkazano**, termin je opet slobodan. Na rezervaciji koja počinje za manje od 24 h tipke nema, nego
+  „Za otkazivanje u aplikaciji je kasno (24 h prije početka). Javite se klubu:” i **Nazovite klub** / **Pišite klubu**.
+- [ ] **Početna** na dan rezervacije: pločica **Teren danas** s vremenom i terenom; tap otvara rezervaciju.
+- [ ] **Aplikacija, trener ili uprava**, „Klub” › **Izbornik** › **Tereni** (iza Dolasci; blagajniku prvi redak): dan − / + i po
+  terenu raspored dana — rezervacije **s imenom** („igraju: …”, „rezervirala uprava”), treninzi i blokade. **Rezerviraj za
+  nekoga**: isti koraci, za člana po imenu ili **Netko tko nije član** (upisano ime). Tap na tuđu rezervaciju → **Otkaži
+  rezervaciju** → „Zašto otkazujete?” (barem tri slova) → otkazano; onaj tko je rezervirao dobije obavijest „Rezervacija je
+  otkazana” s razlogom (i push, ako ima aplikaciju na mobitelu).
+- [ ] Uprava (predsjednik, blagajnik, tajnik), Tereni › **Dodaj blokadu**: koji teren (ili Svi tereni), razlog („Npr. održavanje
+  terena”), dan, od–do, po želji „Ponavlja se” s danima u tjednu i Do → spremljeno; u to vrijeme članovi nemaju slobodnih termina.
+  Trener tipku ne vidi.
+- [ ] **Trener**, „Klub” › Danas › **＋ Novi termin**: trening na terenu (Gdje? → teren) u vrijeme nečije rezervacije → **Spremi termin**.
+  **Treba:** termin je spremljen, a ispod „Na terenu su već rezervacije (1)” s tom rezervacijom; **Otkaži rezervacije** →
+  razlog → „Otkazano: 1. Igrači su obaviješteni.”; član dobije obavijest. Termin treninga više nije slobodan za rezervaciju.
+- [ ] **Konzola › Rezervacije**: **Dan** (tereni × sati), **Tjedan** (tereni × dani), **Popis** s „Prikaži i otkazane” i izvozom
+  **CSV**; otkazivanje iz popisa traži razlog. Blokada dodana u Tereni › Blokade preko postojećih rezervacija pokaže karticu
+  „Rezervacije u to vrijeme” s **Otkaži rezervacije** i **Ostavi ih**.
+- [ ] Baka (pratnja) u Izborniku nema djeteta za rezervaciju; nigdje (ni u Tereni ni u Rezervacijama) nema tuđeg broja mobitela ni
+  e-adrese, samo imena.
+
+### Zadatak 69 · Sportovi i što svaki sport uključuje (21.12.2026.)
+
+Sekcija kluba sada je **sport s popisa** (Nogomet, Futsal, Rukomet, Košarka, Odbojka, Vaterpolo, Tenis, Padel, Stolni tenis,
+Badminton, Squash, Atletika, Plivanje, Gimnastika, Judo, Karate, Ostalo s upisanim nazivom), a sport odlučuje što klub dobiva:
+sportovi s reketom (tenis, padel, …) uključuju šest modula koji tek dolaze (zadaci 70–74). Prijava kluba pita **Koji sport?**.
+Baza ide na verziju 21: prije provjere `ORDERTODO.md` › 60, točka 1 (transformacija, pa procedure). Aplikacija se mijenja samo u
+JavaScriptu (otisak je isti, novi build ne treba); API mora biti novi (stari odbija sportove u zahtjevu).
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola: `npm run dev` (§2).
+
+- [ ] **Prijava kluba** (Izbornik › Više › Prijava kluba, ili `/prijava-kluba` u web aplikaciji): nakon **Godina osnivanja** →
+  **Dalje** dolazi **Koji sport?** s popisom sportova kao redovima. Tapni **Tenis**: redak dobije ✓, a ispod piše
+  „Tenis: tereni i rezervacije, privatni sati, rang-lista i turniri”. Tapni i **Nogomet**: dodaje se redak
+  „Nogomet: članovi, članarine, raspored i dolasci”. Tapni Tenis opet: odznači se.
+- [ ] Bez ijednog sporta **Dalje** ne ide dalje i piše „Odaberite barem jedan sport.”. Tapni **Ostalo**: otvori se **Naziv sporta**;
+  bez upisanog naziva piše „Upišite naziv sporta (barem 2 znaka).”.
+- [ ] Pošalji zahtjev (s Tenisom). U konzoli kao naš administrator (`admin@naterenu.test`): **Zahtjevi klubova** → u popisu stupac
+  **Sportovi** „Tenis”; zahtjev pokazuje sport i što uključuje. Nakon odobrenja (potpisan ugovor s PDF-om, lozinka) piše
+  „Sekcije: Tenis …”.
+- [ ] Taj klub, kao predsjednik u konzoli: **Postavke kluba › Sportovi**: Tenis, reketaški, 12 mj. Ispod je **Moduli**: Tereni,
+  Rezervacije, Cjenik terena, Privatni sati, Rang-lista, Turniri, svaki s jednim retkom opisa i „dolazi sa zadatkom 70” … „74”.
+  **Isključi** kod Rang-liste → stanje „isključen”, tipka postaje **Uključi**; vrati je. Naš administrator u
+  **Revizijskom zapisniku** vidi obje promjene („Modul kluba uključen ili isključen”). Postavke kluba ima samo predsjednik.
+- [ ] Postavke kluba › Sportovi › **Dodaj sport**: izbornik sportova; odabir sporta upiše njegov rok (npr. „Zadani rok za sport
+  Odbojka: 12 mj. …”), rok se može promijeniti (1–24). Isti sport drugi put: „Taj sport ili taj naziv već je upisan za klub.”.
+  Dok je forma otvorena i nakon spremanja ekran ostaje gdje je bio (nema vrtnje preko cijelog ekrana).
+- [ ] Nogometni klub (npr. NK Primjer, `predsjednik@`): Moduli pišu „Sportovi kluba ne uključuju dodatne module.”.
+- [ ] Naš administrator: **Klubovi** imaju stupac **Sportovi** i izbor **Svi sportovi** / sport (npr. Tenis pokaže samo klubove s
+  tenisom); stranica kluba pokazuje sekcije i module. Novi izbornik **Sportovi**: popis sa stupcima vrste, roka i razreda iz
+  Pravilnika (Futsal i Ostalo „nije potvrđeno”); **Uredi** kod sporta, promjena engleskog naziva → spremljeno.
+- [ ] Naš administrator, **Klubovi › Novi klub**: pitanje **Koji sport?** s istim recima ispod; klub nastaje s tim sekcijama.
+- [ ] **Moji klubovi** (aplikacija): pločica kluba pod ulogama i gradom piše sportove („predsjednik · Zagreb · Tenis”); s jezikom
+  English „Tennis”.
+- [ ] Stranica kluba na webu (`/k/<klub>`, kad klub ima javnu stranicu i prikaz sportova): sportovi na jeziku stranice (EN:
+  „Football”, „Tennis”).
+- [ ] Na Macu, nakon transformacije na `naTerenu_code`: tvoji testni klubovi u Postavke kluba › Sportovi imaju sport s popisa;
+  što se nije prepoznalo stoji kao **Ostalo** s upisanim nazivom (promijeni ga s Uredi).
+
 ### Web aplikacija opet se može izgraditi (18.12.2026., bez zadatka)
 
 Od zadatka 35 provjera na kraju web builda (`postWebExport.js`) odbijala je svaki web build aplikacije, jer su u njemu bile

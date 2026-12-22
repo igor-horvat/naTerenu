@@ -28,7 +28,7 @@ MyProc:BEGIN
     -- Codes: 117001 | 117002 | 117003 | 117004 | 117010 | 117601 no such plan of this club
     --        | 117602 the data (name, type, amount above zero, rhythm, months, due day 1..28, a
     --          one-off's date, the categories) | 117603 a group that is not of the plan's season
-    --        | 117604 the club has 9999 plans.
+    --        | 117604 the club has 8999 plans (task 71: P3 9000..9999 are the courts' charges, CourtPlanNoNext).
     -- Sets: plan { FeePlanID, ClubID, PlanNo }.
     DECLARE myfound, mypres, mytreas, mysec, mycoach, mymgr, myrole TINYINT UNSIGNED DEFAULT 0;
     DECLARE mystatus VARCHAR(10) DEFAULT '';
@@ -87,7 +87,7 @@ MyProc:BEGIN
     IF myplan = 0 THEN
         SELECT c.`ClubID` INTO mylock FROM `Clubs` c WHERE c.`ClubID` = _ClubID FOR UPDATE;
         SET myno = IFNULL((SELECT MAX(p.`PlanNo`) FROM `FeePlans` p WHERE p.`ClubID` = _ClubID), 0) + 1;
-        IF myno > 9999 THEN
+        IF myno > 8999 THEN
             ROLLBACK;
             SELECT 117604 AS exit_code; LEAVE MyProc;
         END IF;

@@ -22,7 +22,11 @@ type OpenConversation = (conversationID: number) => void;
  * **Task 52**: a 56 pt `Row` (it was a 38 pt button); the API's refusal its line, in its words; the hint moved to the member
  * page's Što je ovo? (utils/rosterView.ts `memberWhatIs`).
  */
-export function ChatMemberButton({ memberID, onOpenConversation }: { memberID: number; onOpenConversation: OpenConversation }) {
+export function ChatMemberButton({ memberID, onOpenConversation, title, testID = 'member-chat' }: {
+    memberID: number; onOpenConversation: OpenConversation;
+    /** task 72: a lesson's page names the player ("Poruka igraču i roditeljima: Mia"); a member's page the default words */
+    title?: string; testID?: string;
+}) {
     const { t } = useTranslation('app');
     const chat = useChatService();
     const sizes = useSizes();
@@ -40,9 +44,9 @@ export function ChatMemberButton({ memberID, onOpenConversation }: { memberID: n
     };
     return (
         <View style={{ alignSelf: 'stretch', gap: sizes.gap }}>
-            <Row icon="💬" title={t('chat.playerAndParentsAction')} disabled={busy} onPress={() => { void go(); }} testID="member-chat" />
+            <Row icon="💬" title={title ?? t('chat.playerAndParentsAction')} disabled={busy} onPress={() => { void go(); }} testID={testID} />
             {/* The API's refusal (117829, 117843) in its words, in its tone, under the row. */}
-            {error ? <Text style={[styles.error, { color: toneColors(colors, 'bad').text }]} accessibilityLiveRegion="polite" testID="member-chat-error">{error}</Text> : null}
+            {error ? <Text style={[styles.error, { color: toneColors(colors, 'bad').text }]} accessibilityLiveRegion="polite" testID={`${testID}-error`}>{error}</Text> : null}
         </View>
     );
 }

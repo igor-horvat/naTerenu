@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-    MEDICAL_MONTHS_MAX, MEDICAL_MONTHS_MIN, PLACE_KINDS, useClubsService,
-    type ClubGetReturn, type ClubPlace, type ClubRolePerson, type ClubSection, type PlaceKind,
+    MEDICAL_MONTHS_MAX, MEDICAL_MONTHS_MIN, PLACE_KINDS, sportName, useClubsService,
+    type ClubFeatureRow, type ClubGetReturn, type ClubPlace, type ClubRolePerson, type ClubSection, type PlaceKind, type Sport,
 } from '@library/services/clubsService';
 import type { ApiResponse } from '@library/types';
 import { ActionButton } from '@/components/ActionButton';
@@ -27,22 +27,41 @@ const PLACE_KIND_KEY: Record<PlaceKind, string> = { field: 'structure.place.kind
 const MONTH_CHOICES = [24, 12, 6, 3] as const;
 
 export const SectionsPanel: React.FC<Props> = ({ clubID, data, off, reload }) => {
-    const { t } = useTranslation('srv');
+    const { t, i18n } = useTranslation('srv');
     const svc = useClubsService();
-    const [form, setForm] = useState<{ id: number; sport: string; months: string; active: boolean } | null>(null);
+    // Task 69: a section is a SPORT OF THE LIST (GET /clubs/sports); Ostalo with the club's own name. The months start at the
+    // sport's default (the Pravilnik's class) and stay editable (1-24).
+    const [sports, setSports] = useState<Sport[]>([]);
+    const [form, setForm] = useState<{ id: number; code: string; name: string; months: string; active: boolean } | null>(null);
     const [note, setNote] = useState<Note>(null);
     const [busy, setBusy] = useState(false);
+    useEffect(() => {
+        void svc.sports().then((r) => { if (r.success && r.data) setSports(r.data.sports); });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    const sport = form ? sports.find((x) => x.Code === form.code) ?? null : null;
+    const isOther = sport?.Kind === 'other';
     const months = Number(form?.months ?? 0);
     const bad = !form ? null
-        : !form.sport.trim() ? t('structure.section.badName')
-            : !(Number.isInteger(months) && months >= MEDICAL_MONTHS_MIN && months <= MEDICAL_MONTHS_MAX) ? t('structure.section.badMonths') : null;
+        : !sport ? t('structure.section.badSport')
+            : isOther && form.name.trim().length < 2 ? t('structure.section.badName')
+                : !(Number.isInteger(months) && months >= MEDICAL_MONTHS_MIN && months <= MEDICAL_MONTHS_MAX) ? t('structure.section.badMonths') : null;
+    const nameOf = (x: Sport) => (i18n.language === 'en' ? x.NameEn : x.NameHr);
 
     const save = async () => {
-        if (!form || bad || busy || off) return;
+        if (!form || !sport || bad || busy || off) return;
         setBusy(true);
-        const r = await svc.sectionSave(clubID, form.id, { Sport: form.sport.trim(), MedicalMonths: months, Active: form.active ? 1 : 0 });
+        const r = await svc.sectionSave(clubID, form.id, {
+            SportID: sport.SportID, ...(isOther ? { Sport: form.name.trim() } : {}), MedicalMonths: months, Active: form.active ? 1 : 0,
+        });
         setBusy(false);
         if (r.success) { setNote({ kind: 'success', text: t('common.saved') }); setForm(null); reload(); } else setNote({ kind: 'error', text: r.error ?? t('common.error') });
+    };
+    /** A sport picked: its default interval, unless the months were typed for this section already. */
+    const pick = (code: string) => {
+        if (!form) return;
+        const x = sports.find((y) => y.Code === code);
+        setForm({ ...form, code, months: form.id && form.code === code ? form.months : String(x?.MedicalMonths ?? 12) });
     };
 
     return (
@@ -50,15 +69,20 @@ export const SectionsPanel: React.FC<Props> = ({ clubID, data, off, reload }) =>
             {note ? <Notice kind={note.kind}>{note.text}</Notice> : null}
             {data.sections.length === 0 ? <EmptyState>{t('structure.section.none')}</EmptyState> : (
                 <table className="table" data-testid="sections-table">
-                    <thead><tr><th>{t('structure.section.sport')}</th><th>{t('structure.section.months')}</th><th /></tr></thead>
+                    <thead><tr><th>{t('structure.section.sport')}</th><th>{t('structure.section.kind')}</th><th>{t('structure.section.months')}</th><th /></tr></thead>
                     <tbody>
                         {data.sections.map((s: ClubSection) => (
-                            <tr key={s.SectionID}>
-                                <td>{s.Sport}{Number(s.Active) !== 1 ? <> <Badge tone="neutral">{t('structure.inactive')}</Badge></> : null}</td>
+                            <tr key={s.SectionID} data-testid={`section-row-${s.SportCode ?? 'ostalo'}`}>
+                                <td>{sportName({ NameHr: s.SportNameHr, NameEn: s.SportNameEn, Kind: s.SportKind, Sport: s.Sport }, i18n.language)}
+                                    {Number(s.Active) !== 1 ? <> <Badge tone="neutral">{t('structure.inactive')}</Badge></> : null}</td>
+                                <td>{s.SportKind ? t(`sports.kind.${s.SportKind}`) : ''}</td>
                                 <td>{t('structure.section.monthsValue', { n: s.MedicalMonths })}</td>
                                 <td>{!off ? (
                                     <button type="button" className="btn btn--ghost" data-testid={`section-edit-${String(s.SectionID)}`}
-                                        onClick={() => { setNote(null); setForm({ id: s.SectionID, sport: s.Sport, months: String(s.MedicalMonths), active: Number(s.Active) === 1 }); }}>
+                                        onClick={() => {
+                                            setNote(null);
+                                            setForm({ id: s.SectionID, code: s.SportCode ?? 'ostalo', name: s.SportKind === 'other' ? s.Sport : '', months: String(s.MedicalMonths), active: Number(s.Active) === 1 });
+                                        }}>
                                         {t('common.edit')}
                                     </button>
                                 ) : null}</td>
@@ -70,15 +94,23 @@ export const SectionsPanel: React.FC<Props> = ({ clubID, data, off, reload }) =>
             {!off && !form ? (
                 <div className="actionrow">
                     <button type="button" className="btn btn--ghost" data-testid="section-add"
-                        onClick={() => { setNote(null); setForm({ id: 0, sport: '', months: '12', active: true }); }}>{t('structure.section.add')}</button>
+                        onClick={() => { setNote(null); setForm({ id: 0, code: '', name: '', months: '12', active: true }); }}>{t('structure.section.add')}</button>
                 </div>
             ) : null}
             {form ? (
                 <div data-testid="section-form">
                     <div className="formgrid">
-                        <Field label={t('structure.section.sport')} htmlFor="sec-sport">
-                            <input id="sec-sport" className="input" maxLength={60} value={form.sport} onChange={(e) => setForm({ ...form, sport: e.target.value })} />
+                        <Field label={t('structure.section.sport')} htmlFor="sec-sport-id">
+                            <select id="sec-sport-id" className="input" value={form.code} onChange={(e) => pick(e.target.value)} data-testid="section-sport">
+                                <option value="">{t('structure.section.pickSport')}</option>
+                                {sports.map((x) => <option key={x.SportID} value={x.Code}>{nameOf(x)}</option>)}
+                            </select>
                         </Field>
+                        {isOther ? (
+                            <Field label={t('structure.section.otherName')} htmlFor="sec-sport">
+                                <input id="sec-sport" className="input" maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                            </Field>
+                        ) : null}
                         <Field label={t('structure.section.months')} htmlFor="sec-months">
                             <input id="sec-months" className="input" inputMode="numeric" maxLength={2} list="sec-months-list" value={form.months}
                                 onChange={(e) => setForm({ ...form, months: e.target.value })} />
@@ -91,6 +123,7 @@ export const SectionsPanel: React.FC<Props> = ({ clubID, data, off, reload }) =>
                         </div>
                     ) : null}
                     <p className="panel__hint">{t('structure.section.monthsHint')}</p>
+                    {sport ? <p className="panel__hint" data-testid="section-default">{t('structure.section.defaultMonths', { sport: nameOf(sport), n: sport.MedicalMonths })}</p> : null}
                     {bad ? <p className="panel__hint">{bad}</p> : null}
                     <div className="actionrow">
                         <button type="button" className="btn" data-testid="section-save" disabled={Boolean(bad) || busy} onClick={() => { void save(); }}>
@@ -104,13 +137,64 @@ export const SectionsPanel: React.FC<Props> = ({ clubID, data, off, reload }) =>
     );
 };
 
+/**
+ * MODULI (task 69, PLAN §4.17): what the club's sports switch on. Each offered feature with one line on what it does, on by
+ * default; "dolazi sa zadatkom N" while its task has not built it. Only the president switches (the API says so to anybody
+ * else: 117002); the switch is audited ('club.feature'). No feature is offered without an active section of a kind that
+ * offers it (a tennis section: the six racket features; a football club: none).
+ */
+export const FeaturesPanel: React.FC<Props & { isPresident: boolean }> = ({ clubID, data, off, reload, isPresident }) => {
+    const { t } = useTranslation('srv');
+    const svc = useClubsService();
+    const [note, setNote] = useState<Note>(null);
+    const [busyKey, setBusyKey] = useState<string | null>(null);
+    const features: ClubFeatureRow[] = data.features ?? [];
+    const flip = async (f: ClubFeatureRow) => {
+        if (busyKey || off || !isPresident) return;
+        setBusyKey(f.Feature);
+        const r = await svc.featureSet(clubID, f.Feature, Number(f.Enabled) === 1 ? 0 : 1);
+        setBusyKey(null);
+        if (r.success) { setNote({ kind: 'success', text: t('common.saved') }); reload(); } else setNote({ kind: 'error', text: r.error ?? t('common.error') });
+    };
+    return (
+        <Panel title={t('features.title')} count={features.length} hint={t('features.hint')}>
+            {note ? <Notice kind={note.kind}>{note.text}</Notice> : null}
+            {features.length === 0 ? <EmptyState><span data-testid="features-none">{t('features.none')}</span></EmptyState> : (
+                <table className="table" data-testid="features-table">
+                    <thead><tr><th>{t('features.name')}</th><th>{t('features.state')}</th><th /></tr></thead>
+                    <tbody>
+                        {features.map((f) => (
+                            <tr key={f.Feature} data-testid={`feature-${f.Feature}`}>
+                                <td><strong>{t(`features.key.${f.Feature}.name`)}</strong><div className="panel__hint">{t(`features.key.${f.Feature}.what`)}</div></td>
+                                <td data-testid={`feature-state-${f.Feature}`}>
+                                    {Number(f.Task) > 0
+                                        ? <Badge tone="neutral">{t('features.comesWith', { n: f.Task })}</Badge>
+                                        : Number(f.IsOn) === 1 ? <Badge tone="success">{t('features.on')}</Badge> : <Badge tone="neutral">{t('features.off')}</Badge>}
+                                    {Number(f.Task) > 0 && Number(f.Enabled) !== 1 ? <> <Badge tone="neutral">{t('features.switchedOff')}</Badge></> : null}
+                                </td>
+                                <td>{isPresident && !off ? (
+                                    <button type="button" className="btn btn--ghost" disabled={busyKey !== null} data-testid={`feature-switch-${f.Feature}`}
+                                        onClick={() => { void flip(f); }}>
+                                        {busyKey === f.Feature ? t('common.loading') : Number(f.Enabled) === 1 ? t('features.switchOff') : t('features.switchOn')}
+                                    </button>
+                                ) : null}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+        </Panel>
+    );
+};
+
 export const PlacesPanel: React.FC<Props> = ({ clubID, data, off, reload }) => {
     const { t } = useTranslation('srv');
     const svc = useClubsService();
     const [form, setForm] = useState<{ id: number; name: string; address: string; kind: PlaceKind; active: boolean } | null>(null);
     const [note, setNote] = useState<Note>(null);
     const [busy, setBusy] = useState(false);
-    const places = data.places ?? [];
+    // courts (task 70) are edited in Tereni: ClubPlaceSave refuses them (117019)
+    const places = (data.places ?? []).filter((p): p is ClubPlace & { Kind: PlaceKind } => p.Kind !== 'court');
 
     const save = async () => {
         if (!form || !form.name.trim() || busy || off) return;
@@ -127,7 +211,7 @@ export const PlacesPanel: React.FC<Props> = ({ clubID, data, off, reload }) => {
                 <table className="table" data-testid="places-table">
                     <thead><tr><th>{t('structure.place.name')}</th><th>{t('structure.place.kindLabel')}</th><th>{t('structure.place.address')}</th><th /></tr></thead>
                     <tbody>
-                        {places.map((p: ClubPlace) => (
+                        {places.map((p) => (
                             <tr key={p.PlaceID}>
                                 <td>{p.Name}{Number(p.Active) !== 1 ? <> <Badge tone="neutral">{t('structure.inactive')}</Badge></> : null}</td>
                                 <td>{t(PLACE_KIND_KEY[p.Kind] ?? PLACE_KIND_KEY.other)}</td>

@@ -55,6 +55,22 @@ export const ALERT_TYPE_KEY: Readonly<Record<NotificationItem['Type'], string>> 
     club_export_failed: 'app:alerts.typeClubExportFailed',
     club_close_asked: 'app:alerts.typeClubCloseAsked',
     club_closed: 'app:alerts.typeClubClosed',
+    booking_cancelled: 'app:alerts.typeBookingCancelled',
+    lesson_booked: 'app:alerts.typeLessonBooked',
+    lesson_cancelled: 'app:alerts.typeLessonCancelled',
+    ladder_challenged: 'app:alerts.typeLadderChallenged',
+    ladder_answered: 'app:alerts.typeLadderAnswered',
+    ladder_deadline: 'app:alerts.typeLadderDeadline',
+    ladder_result: 'app:alerts.typeLadderResult',
+    ladder_disputed: 'app:alerts.typeLadderDisputed',
+    ladder_decided: 'app:alerts.typeLadderDecided',
+    ladder_moved: 'app:alerts.typeLadderMoved',
+    tournament_partner: 'app:alerts.typeTournamentPartner',
+    tournament_entry: 'app:alerts.typeTournamentEntry',
+    tournament_draw: 'app:alerts.typeTournamentDraw',
+    tournament_match: 'app:alerts.typeTournamentMatch',
+    tournament_result: 'app:alerts.typeTournamentResult',
+    tournament_disputed: 'app:alerts.typeTournamentDisputed',
 };
 
 /** A kind's words, "Obavijest" for one this app does not know yet. */

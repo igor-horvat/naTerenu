@@ -16,7 +16,9 @@ MyProc:BEGIN
     --       ClubTaxSwitchesGet; the board only: no row for the others), bankAccounts, seasons,
     --       sections, places, groups (the caller's groups for a coach / manager; all for the
     --       board; EVERY season's, with IsCurrent -- a screen that offers groups shows the
-    --       current season's; the groups with their coaches and members: ClubGroupsGet).
+    --       current season's; the groups with their coaches and members: ClubGroupsGet),
+    --       features { Feature, Task, Offered, Enabled, IsOn } (task 69: the offered ones; ClubFeaturesGet). A section
+    --       carries its sport (SportID, SportCode, SportKind, SportNameHr, SportNameEn, SportMedicalMonths).
     DECLARE myfound, mypres, mytreas, mysec, mycoach, mymgr, myrole TINYINT UNSIGNED DEFAULT 0;
     DECLARE mystatus VARCHAR(10) DEFAULT '';
     DECLARE myboard TINYINT UNSIGNED DEFAULT 0;
@@ -63,8 +65,17 @@ MyProc:BEGIN
         ORDER BY b.`IsDefault` DESC, b.`BankAccountID`;
     SELECT 'seasons' AS _set, s.`SeasonID`, s.`Name`, s.`StartDate`, s.`EndDate`, s.`IsCurrent`
         FROM `Seasons` s WHERE s.`ClubID` = _ClubID ORDER BY s.`StartDate` DESC;
-    SELECT 'sections' AS _set, s.`SectionID`, s.`Sport`, s.`MedicalMonths`, s.`Active`
-        FROM `Sections` s WHERE s.`ClubID` = _ClubID ORDER BY s.`Sport`;
+    SELECT 'sections' AS _set, s.`SectionID`, s.`Sport`, s.`MedicalMonths`, s.`Active`,
+           s.`SportID`, sp.`Code` AS `SportCode`, sp.`Kind` AS `SportKind`, sp.`NameHr` AS `SportNameHr`, sp.`NameEn` AS `SportNameEn`,
+           sp.`MedicalMonths` AS `SportMedicalMonths`
+        FROM `Sections` s INNER JOIN `Sports` sp ON sp.`SportID` = s.`SportID`
+        WHERE s.`ClubID` = _ClubID ORDER BY s.`Sport`;
+    -- What the club's sports switch on (task 69, PLAN §4.17): the offered features only, for every role (the menus follow
+    -- them); the president switches them in Postavke kluba > Moduli (ClubFeatureSet).
+    CALL `ClubFeaturesGet`(_ClubID);
+    SELECT 'features' AS _set, f.`Feature`, f.`Task`, f.`Offered`, f.`Enabled`, f.`IsOn`
+        FROM `tmpClubFeatures` f WHERE f.`Offered` = 1 ORDER BY f.`SortOrder`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpClubFeatures`;
     SELECT 'places' AS _set, p.`PlaceID`, p.`Name`, p.`Address`, p.`Kind`, p.`Active`
         FROM `Places` p WHERE p.`ClubID` = _ClubID ORDER BY p.`Active` DESC, p.`Name`;
     SELECT 'groups' AS _set, g.`GroupID`, g.`GroupKey`, g.`SeasonID`, g.`SectionID`, g.`Name`, g.`BornFrom`, g.`BornTo`,

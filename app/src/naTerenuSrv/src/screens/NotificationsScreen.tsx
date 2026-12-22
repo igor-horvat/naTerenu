@@ -45,7 +45,12 @@ const TYPES = ['club_role_added', 'guardian_added', 'guardian_invite', 'guardian
     // task 24: a club's poll reached you (the message starts with the advisory notice)
     'poll',
     // task 26: the club's export is ready / failed, a request to close a club (our admin), a club closed (its board)
-    'club_export_ready', 'club_export_failed', 'club_close_asked', 'club_closed'];
+    'club_export_ready', 'club_export_failed', 'club_close_asked', 'club_closed',
+    // task 70: a court booking cancelled by the club (an event or a block over it, or the board's cancel with a reason)
+    'booking_cancelled',
+    // task 72: a private lesson booked (its coach) or cancelled (its players and their guardians; the coach when a member cancels)
+    'lesson_booked', 'lesson_cancelled', 'ladder_challenged', 'ladder_answered', 'ladder_deadline', 'ladder_result', 'ladder_disputed',
+    'ladder_decided', 'ladder_moved'];
 
 /** The type's label key (notifications.type.*), or null for a type this console does not know. */
 const typeKey = (type: string): string | null => (TYPES.includes(type) ? `notifications.type.${type}` : null);

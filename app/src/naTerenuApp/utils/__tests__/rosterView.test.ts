@@ -287,7 +287,10 @@ describe('R5: the screens\' sources -- the medical reads as before, the switch a
         assert.match(roster, /testID=\{`roster-icons-\$\{m\.MemberID\}`\}/);
         assert.match(roster, /`roster-coach-warning-\$\{w\.Kind\}-\$\{String\(w\.UserID\)\}`/);
         assert.match(code('components/RosterStatusIcons/index.tsx'), /testID=\{props\.testID \? `\$\{props\.testID\}-\$\{kind\}-\$\{status \?\? 'later'\}` : undefined\}/);
-        for (const id of ['roster-chats', 'roster-chat-group', 'roster-chat-parents', 'member-chat', 'member-chat-error']) assert.match(chat, new RegExp(`testID="${id}"`), id);
+        for (const id of ['roster-chats', 'roster-chat-group', 'roster-chat-parents']) assert.match(chat, new RegExp(`testID="${id}"`), id);
+        // task 72: the member page's button keeps 'member-chat' (and its error 'member-chat-error'); a lesson's page names its own
+        assert.match(chat, /testID = 'member-chat'/);
+        assert.match(chat, /testID=\{`\$\{testID\}-error`\}/);
         for (const id of ['member-screen', 'member-record', 'member-fees-open', 'member-attendance-open', 'member-medical-open', 'member-contacts', 'member-fees-cash', 'member-fees-hint']) {
             assert.match(member, new RegExp(`testID="${id}"`), id);
         }

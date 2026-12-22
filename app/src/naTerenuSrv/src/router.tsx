@@ -49,6 +49,11 @@ import { StatementScreen } from '@/screens/club/StatementScreen';
 import { StatementsScreen } from '@/screens/club/StatementsScreen';
 import { DebtorsScreen } from '@/screens/club/DebtorsScreen';
 import { CalendarScreen } from '@/screens/club/CalendarScreen';
+import { CourtsScreen } from '@/screens/club/CourtsScreen';
+import { BookingsScreen } from '@/screens/club/BookingsScreen';
+import { LessonsScreen } from '@/screens/club/LessonsScreen';
+import { LaddersScreen } from '@/screens/club/LaddersScreen';
+import { TournamentsScreen } from '@/screens/club/TournamentsScreen';
 import { AttendanceScreen } from '@/screens/club/AttendanceScreen';
 import { MedicalScreen } from '@/screens/club/MedicalScreen';
 import { SensitiveLogScreen } from '@/screens/club/SensitiveLogScreen';
@@ -64,6 +69,7 @@ import { ClubRequestDetailScreen, ClubRequestsScreen } from '@/screens/admin/Clu
 import { ClubsScreen } from '@/screens/admin/ClubsScreen';
 import { ClubDetailScreen } from '@/screens/admin/ClubDetailScreen';
 import { ContractsPlansScreen } from '@/screens/admin/ContractsPlansScreen';
+import { SportsScreen } from '@/screens/admin/SportsScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { UsersScreen } from '@/screens/UsersScreen';
 import { UserDetailScreen } from '@/screens/UserDetailScreen';
@@ -179,6 +185,15 @@ const routes: RouteObject[] = [
                             { path: '/club/debtors/settings', element: <DunningSettingsScreen /> },
                             // Task 16: the club's month per group and place (the menu entry "Kalendar": the board).
                             { path: '/club/calendar', element: <CalendarScreen /> },
+                            // Task 70: Tereni and Rezervacije (the board; only while the club's sports switch on `courts` / `booking`).
+                            { path: '/club/courts', element: <CourtsScreen /> },
+                            { path: '/club/bookings', element: <BookingsScreen /> },
+                            // Task 72: Privatni sati (the board; only while the club's sports switch on `lessons`).
+                            { path: '/club/lessons', element: <LessonsScreen /> },
+                            // Task 73: Rang-liste (the board; only while the club's sports switch on `ladder`).
+                            { path: '/club/ladders', element: <LaddersScreen /> },
+                            // Task 74: Turniri (the board; only while the club's sports switch on `tournaments`).
+                            { path: '/club/tournaments', element: <TournamentsScreen /> },
                             // Task 17: attendance (the menu entry "Evidencija dolazaka": the president and the secretary).
                             { path: '/club/attendance', element: <AttendanceScreen /> },
                             // Task 20: Uprava -- the medical certificates (the president and the secretary) and the sensitive-data log (the
@@ -211,6 +226,7 @@ const routes: RouteObject[] = [
                             { path: '/admin/club-requests/:requestID', element: <ClubRequestDetailScreen /> },
                             { path: '/admin/rno', element: <RnoScreen /> },
                             { path: '/admin/contracts', element: <ContractsPlansScreen /> },
+                            { path: '/admin/sports', element: <SportsScreen /> },
                             ...placeholders('ourAdmin'),
                         ],
                     },

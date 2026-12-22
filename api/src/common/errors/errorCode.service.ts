@@ -360,6 +360,51 @@ export class ErrorCodeService {
 42201=Razlog zatvaranja: do 500 znakova.
 42202=Osjetljivi podaci u izvozu: 0 ili 1.
 
+// 42204-42209 sports and what they switch on: DTOs (task 69)
+42204=Odaberite sport s popisa.
+42205=Sportovi kluba: najviše 10, svaki sport s popisa; za Ostalo upišite naziv (2 do 60 znakova).
+42206=Neispravan modul kluba.
+42207=Uključeno: 0 ili 1.
+42208=Sport: oznaka od 2 do 30 malih slova ili znamenki, nazivi od 2 do 60 znakova, vrsta (momčadski, s reketom, pojedinačni), interval od 1 do 24 mjeseca.
+42209=Neispravan broj sporta.
+
+// 42210-42215 courts and the booking calendar: DTOs (task 70)
+42210=Neispravan broj terena, razdoblja, blokade ili rezervacije.
+42211=Neispravan datum ili vrijeme.
+42212=Teren: naziv do 100 znakova, podloga s popisa, 0 ili 1.
+42213=Pravila rezervacija: neispravan broj.
+42214=Rezervacija: za koga i najviše 3 igrača.
+42215=Razlog ili naziv: neispravna duljina.
+
+// 42216-42218 court prices: DTOs (task 71)
+42216=Cijena terena: dani u tjednu, od-do na pola sata, datumi i iznosi od 0 do 1.000,00 € po satu.
+42217=Naplata terena: način, rok od 0 do 90 dana, kasno otkazivanje, nedolazak i granica duga.
+42218=Neispravna oznaka (0 ili 1).
+
+// 42219-42224 private lessons: DTOs (task 72)
+42219=Neispravan broj sata, termina, vrste, paketa, trenera ili člana.
+42220=Vrsta sata: naziv do 60 znakova, trajanje, igrači, cijena i paketi u dopuštenim granicama.
+42221=Termini: datum i vrijeme (GGGG-MM-DD HH:MM), trajanje termina i ponavljanje.
+42222=Postavke privatnih sati: neispravna vrijednost.
+42223=Rezervacija sata: za koga, i najviše jedan način plaćanja (paket koji imate ili novi paket).
+42224=Oznaka sata: held, no_show ili prazno.
+
+// 42225-42229 the ladder: DTOs (task 73)
+42225=Neispravan broj rang-liste, igrača, izazova, člana, rezervacije ili mjesta.
+42226=Rang-lista: naziv do 60 znakova, sekcija, tko se upisuje i pravila kao cijeli brojevi.
+42227=Odgovor na izazov: Prihvaćam s jednim do tri termina (GGGG-MM-DD HH:MM) ili Odbijam; odabir termina 1 do 3.
+42228=Rezultat: setovi, predaja bez borbe ili predaja, setovi kao parovi brojeva 0 do 30, strana 1 ili 2.
+42229=Razlog ili napomena do 300 znakova, i odluka: upheld, replaced ili void.
+
+// 42230-42236 tournaments: DTOs (task 74)
+42230=Neispravan broj turnira, discipline, prijave, meča, člana ili terena.
+42231=Turnir: naziv do 80 znakova, sekcija, datumi (GGGG-MM-DD), trajanje meča u minutama, napomena do 300 znakova i stanje.
+42232=Disciplina: naziv do 60 znakova, singl ili parovi, tko se prijavljuje, dob, broj prijava, rok, kotizacija i oblik.
+42233=Prijava: igrač (član ili gost po imenu), partner u parovima, razlog do 200 znakova.
+42234=Nositelji i ždrijeb: nositelji kao parovi prijave i broja, ili rang-lista i broj nositelja.
+42235=Raspored: teren, početak (GGGG-MM-DD HH:MM) i "ne prije".
+42236=Stanje discipline (open, closed ili cancelled) ili dan rasporeda (GGGG-MM-DD).
+
 // 43201-43202 the console's jobs page (audit/jobs.controller.ts)
 43201=Posao nije ispravno označen.
 43202=Dan mora biti u obliku GGGG-MM-DD.
@@ -521,7 +566,7 @@ export class ErrorCodeService {
 117025=Klub još ne može postati aktivan: nisu ispunjene sve obavezne stavke pokretanja.
 117026=Klub može postati aktivan samo dok je u pripremi.
 117027=Osoba za zaštitu djece mora imati ulogu u klubu.
-117028=Taj naziv je već upisan za klub.
+117028=Taj sport ili taj naziv već je upisan za klub.
 117029=Imate previše zahtjeva koji čekaju odobrenje.
 117030=Datoteka nije CSV registra: nema stupce OIB i Naziv ili nema nijedan ispravan redak.
 117031=Učitavanje nije pronađeno ili je isteklo: učitajte datoteku ponovno.
@@ -629,7 +674,7 @@ export class ErrorCodeService {
 117601=Taj plan članarine ne postoji.
 117602=Podaci plana nisu ispravni: provjerite naziv, vrstu prihoda, iznos, ritam, mjesece i dan dospijeća (1 do 28).
 117603=Odabrana grupa ne pripada sezoni tog plana.
-117604=Klub je dosegnuo najveći broj planova članarine (9999).
+117604=Klub je dosegnuo najveći broj planova članarine (8999).
 117605=Razdoblje nije ispravno: odaberite godinu i mjesec.
 117606=Taj obračun ne postoji.
 117607=Obračun je već izdan i više se ne mijenja.
@@ -913,6 +958,125 @@ export class ErrorCodeService {
 118016=Navedite razlog zatvaranja (do 500 znakova).
 118019=Zatvaranje kluba nije spremljeno, pokušajte ponovno.
 118021=Pregled kluba za podršku trenutno nije dostupan, pokušajte ponovno.
+
+// 118031-118049 sports and what they switch on (task 69)
+118031=Taj sport nije na popisu ili više nije u ponudi.
+118032=Za sport "Ostalo" upišite naziv sporta (2 do 60 znakova).
+118033=Klub može imati najviše 10 sportova u zahtjevu.
+118034=Sport s tom oznakom ili tim nazivom već postoji.
+118035=Taj modul ne postoji.
+118036=Taj modul klubu nije ponuđen: nema aktivnu sekciju sporta koji ga uključuje.
+118037=Taj modul u klubu nije uključen.
+118038=Sport: oznaka od 2 do 30 malih slova ili znamenki, nazivi od 2 do 60 znakova, vrsta i interval od 1 do 24 mjeseca; Ostalo ostaje Ostalo.
+118039=Nema takvog sporta.
+
+// 118051-118076 courts and the booking calendar (task 70)
+118051=Nema takvog terena u klubu.
+118052=Taj teren se ne može rezervirati.
+118053=Vrijeme rezervacije nije ispravno: počinje i završava na mreži termina kluba, isti dan.
+118054=Trajanje rezervacije nije u pravilima kluba.
+118055=Taj termin je već prošao.
+118056=Toliko unaprijed klub ne dopušta rezervaciju.
+118057=Teren u to vrijeme ne radi.
+118058=Taj termin je upravo zauzet: odaberite drugi.
+118059=U to vrijeme na terenu je događaj kluba.
+118060=Teren je u to vrijeme blokiran.
+118061=Imate najviše otvorenih rezervacija koje klub dopušta.
+118062=Ne možete rezervirati za tu osobu.
+118063=Ta osoba nije trenutno član kluba.
+118064=Igrači: najviše 3, svaki član kluba ili ime gosta (barem 2 slova), bez ponavljanja.
+118065=Nema takve rezervacije za vas.
+118066=Rezervaciju više nije moguće otkazati u aplikaciji: javite se klubu.
+118067=Rezervacija je već otkazana ili je prošla.
+118068=Upišite razlog otkazivanja (barem 3 znaka).
+118069=Radno vrijeme: dan u tjednu jednom, od-do na pola sata, zatvaranje najkasnije u 24:00.
+118070=Pravila rezervacija: termin 30 ili 60 min, trajanje 30 do 480 min na mreži termina, 1 do 90 dana unaprijed, 1 do 20 otvorenih, otkazivanje 0 do 168 h.
+118071=Nema takvog razdoblja ili blokade za vas.
+118072=Vrijeme blokade nije ispravno.
+118073=Popis članova u klubu nije otvoren članovima: upišite ime igrača.
+118074=Datumi razdoblja nisu ispravni (do 400 dana).
+118075=Teren: podloga s popisa i sekcije kluba.
+118076=Upišite naziv (ili ime).
+
+// 118077-118082 court prices on the member's account (task 71)
+118077=Cijena: barem jedan dan u tjednu, od-do na pola sata (najkasnije 24:00), datum do nakon datuma od, iznosi od 0 do 1.000,00 € po satu, naziv do 60 znakova.
+118078=Ta cijena preklapa se s pravilom „{{rule}}”: isti tereni, dan u tjednu, sat i datum.
+118079=Naplata terena: po rezervaciji ili mjesečno, rok plaćanja 0 do 90 dana, kasno otkazivanje bez naplate, pola ili cijela cijena, nedolazak do 1.000,00 €, granica duga do 100.000,00 €.
+118080=Nova rezervacija nije moguća dok dospjele obveze prema klubu ne budu plaćene (iznad iznosa koji klub dopušta).
+118081=Nema takvog pravila cijene u klubu.
+118082=Nedolazak se označava tek kad termin počne, na rezervaciji koja nije otkazana.
+
+// 118083-118103 private lessons with a coach (task 72)
+118083=Teren je u to vrijeme zauzet privatnim satom.
+118084=Taj trener ne daje privatne sate u klubu.
+118085=Nema takve vrste sata kod tog trenera.
+118086=Vrsta sata: naziv 2 do 60 znakova, trajanje 15 do 240 min (po 15), 1 do 4 igrača, cijena do 1.000,00 €; paket 2 do 50 sati, cijena do 10.000,00 €, vrijedi 1 do 104 tjedna; najviše 5 paketa.
+118087=Vrijeme nije ispravno: početak i kraj na 15 minuta, isti dan, u budućnosti (do 180 dana), ponavljanje najviše 14 tjedana.
+118088=Teren je u to vrijeme zauzet ili ne radi: odaberite drugo vrijeme ili drugi teren.
+118089=Taj se termin preklapa s drugim slobodnim terminom istog trenera.
+118090=Nema takvog slobodnog termina.
+118091=U tom terminu je rezerviran sat: najprije otkažite sat.
+118092=Taj termin je upravo zauzet: odaberite drugi.
+118093=Ta osoba je već upisana na taj sat.
+118094=Rezervacija sata za maloljetnika kod ovog trenera trenutno nije moguća: javite se klubu.
+118095=Paket ne vrijedi za ovaj sat: istekao je, potrošen ili je za drugu vrstu sata.
+118096=Nema takvog sata za vas.
+118097=Sat više nije moguće otkazati u aplikaciji: javite se treneru ili klubu.
+118098=Sat je već otkazan ili je prošao.
+118099=Održan ili Nije došao označava se tek kad sat počne, za igrača koji nije otkazan.
+118100=Postavke privatnih sati: naplata pri rezervaciji ili nakon sata, rok plaćanja 0 do 90 dana, otkazivanje 0 do 168 sati prije, kasno otkazivanje bez naplate, pola ili cijela cijena, nedolazak do 1.000,00 €.
+118101=Nema takvog paketa za vas.
+118102=Paket se može otkazati samo dok nijedan sat iz njega nije iskorišten.
+118103=Ne možete rezervirati sat za tu osobu.
+118104=Rang-lista: naziv 2 do 60 znakova; izazvati se može 1 do 10 mjesta iznad, odgovor 1 do 30 dana, igra 1 do 60 dana, zaštita 0 do 60 dana, pad zbog neaktivnosti 0 do 10 mjesta nakon 7 do 365 dana; upis za grupe traži 1 do 20 grupa.
+118105=Rang-lista mora biti za sekciju reketaškog sporta u klubu.
+118106=Za tu osobu to ne možete napraviti na rang-listi.
+118107=Ta osoba nije trenutni član kluba ili nije u grupama koje se upisuju na ovu rang-listu.
+118108=Ta osoba je već na rang-listi.
+118109=Nema takve rang-liste za vas.
+118110=Rang-lista je zatvorena.
+118111=Igrač ima izazov koji još traje: najprije ga završite.
+118112=Taj igrač nije na rang-listi.
+118113=Taj igrač nije u vašem dometu: izazvati možete samo igrače malo iznad sebe, koliko dopuštaju pravila rang-liste.
+118114=Jedan od vas već ima izazov koji traje.
+118115=Taj vas je igrač nedavno pobijedio u izazovu: ponovno ga možete izazvati kad prođu dani zaštite.
+118116=Nema takvog izazova za vas.
+118117=Izazov to više ne čeka: možda je već odgovoren, odigran ili istekao.
+118118=Termini: jedan do tri različita termina u budućnosti, najkasnije do zadnjeg dana za igru.
+118119=To nije teniski rezultat: dva dobivena seta (6:4, 7:5, 7:6), treći može biti super tie-break do 10 (10:8).
+118120=Rezultat potvrđuje ili osporava druga strana.
+118121=Upišite razlog (barem 3 znaka).
+118122=Ručni pomak: mjesto od 1 do broja igrača, različito od sadašnjeg, i razlog (barem 3 znaka).
+118123=Ta rezervacija nije za ovaj izazov: na njoj moraju biti oba igrača.
+118124=Rezultat je već upisan i čeka potvrdu ili odluku uprave.
+118125=Nema spora za odluku ili odluka nije ispravna.
+118126=Turnir: naziv od 2 do 80 znakova, završetak ne prije početka i najviše 31 dan, novi turnir ne u prošlosti, meč od 30 do 240 minuta u koracima od 15, napomena do 300 znakova.
+118127=Turnir se igra u sekciji sporta s reketom (tenis, padel, badminton, stolni tenis, squash).
+118128=Nema takvog turnira za vas.
+118129=Disciplina: naziv od 2 do 60 znakova, prijave od 2 do 64 (round robin 3 do 8; po skupini 3 do 8), rok najkasnije zadnji dan turnira, kotizacija do 1000 EUR, 2 do 8 skupina i 1 ili 2 prolaze dalje.
+118130=Nema takve discipline za vas.
+118131=To se više ne može promijeniti: vrsta nakon prvih prijava, oblik nakon ždrijeba, a završena ili otkazana disciplina nikako.
+118132=Prijave za tu disciplinu nisu otvorene: rok je prošao, prijave su zatvorene ili je ždrijeb već napravljen.
+118133=Disciplina je popunjena.
+118134=Ne možete prijaviti tog igrača ili tog partnera: prijavljujete sebe ili svoje dijete, a partnera iz svoje obitelji ili punoljetnog člana kad klub pokazuje popis članova.
+118135=Taj igrač ne može igrati u toj disciplini: nije u skupinama discipline ili nije u dobnoj granici.
+118136=Taj je igrač već prijavljen u toj disciplini.
+118137=U singlu se igra sam, u parovima s partnerom.
+118138=Ta prijava ne čeka vaš odgovor.
+118139=Partner je već odgovorio na tu prijavu.
+118140=Prijava se više ne može povući: nakon roka to radi uprava, a nakon ždrijeba se upisuje predaja bez borbe.
+118141=Nositelji: brojevi od 1 redom, svaki jednom, najviše polovica prijavljenih; s rang-liste samo u singlu.
+118142=Ždrijeb se radi kad se prijave zatvore, a ponovno samo dok nijedan meč nema rezultat.
+118143=Ždrijeb ne odgovara prijavama: osvježite stranicu i pokušajte ponovno.
+118144=Broj prijava ne odgovara obliku: eliminacija 2 do 64, round robin 3 do 8, skupine po 3 do 8.
+118145=Završnica se radi kad su odigrani svi mečevi u skupinama, i samo jednom.
+118146=Taj teren drži meč turnira: maknite meč iz rasporeda u Turnirima.
+118147=Nema takvog meča za vas.
+118148=Teren je tada zauzet: trening, sat ili blokada.
+118149=Raspored: početak u danima turnira, svakih 15 minuta, na terenu kluba.
+118150=Taj se meč više ne raspoređuje: odigran je ili je slobodan prolaz.
+118151=Rezultat se upisuje za meč u kojem su poznata oba igrača i koji još nema potvrđen rezultat.
+118152=Nema rezultata koji čeka potvrdu.
 
 // 1186xx the jobs worker (common/jobs)
 118601=Taj posao ne postoji.

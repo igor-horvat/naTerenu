@@ -48,7 +48,7 @@ const oldAge = (iso: string, now: number, t: (k: string) => string): string => {
 
 describe('Obavijesti: the rows (A 318)', () => {
     it('every kind\'s words as the old typeLabel had them, in HR and EN; a kind the app does not know is "Obavijest"', () => {
-        assert.equal(Object.keys(ALERT_TYPE_KEY).length, 35);
+        assert.equal(Object.keys(ALERT_TYPE_KEY).length, 51); // task 70: booking_cancelled; task 72: lesson_booked, lesson_cancelled; task 73: the seven ladder_*; task 74: the six tournament_*
         for (const [type, key] of Object.entries(ALERT_TYPE_KEY)) {
             assert.equal(typeof lookup(HR, key.replace('app:', '')), 'string', `HR ${type}`);
             assert.equal(typeof lookup(EN, key.replace('app:', '')), 'string', `EN ${type}`);
@@ -56,7 +56,7 @@ describe('Obavijesti: the rows (A 318)', () => {
         assert.equal(tr(alertTypeKey('club_role_added')), 'Dobili ste ulogu u klubu');
         assert.equal(tr(alertTypeKey('club_closed')), 'Klub je zatvoren');
         assert.equal(tr(alertTypeKey('something_new')), 'Obavijest');
-        // The old screen's own list of kinds, from its source before task 64: the same 35.
+        // The old screen's own list of kinds, from its source before task 64: the same 35 (and task 70's booking_cancelled).
         const svc = code('services/notificationsService.ts');
         const union = svc.slice(svc.indexOf('Type:'), svc.indexOf('RefID:'));
         assert.deepEqual([...union.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort(), Object.keys(ALERT_TYPE_KEY).sort());

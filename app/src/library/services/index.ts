@@ -84,8 +84,14 @@ export {
 } from './eventsService';
 export type {
     EventKind, EventScope, RsvpAnswer, ReplyLevel, ClubEventRow, ClubEventsAnswer, MyEventRow, EventSeries, EventOccurrence, EventReplyRow, EventMineRow,
-    EventDetail, EventClash, EventInput, EventWriteAnswer,
+    EventDetail, EventClash, EventBookingClash, EventInput, EventWriteAnswer,
 } from './eventsService';
+export { useBookingsService, SURFACES, COURT_WEEKDAYS } from './bookingsService';
+export type {
+    Surface, BookingStatus, BookingLevel, BusyKind, CourtRules, MyBookingRow, BookingClubOption, BookingMemberOption, BookingOptionsAnswer, BookingDetail,
+    CourtDayMy, CourtDayCourt, CourtBusyRow, CourtDayMember, CourtDayAnswer, CourtRow, CourtPeriodRow, CourtHoursRow, CourtBlockRow, ClubCourtsAnswer,
+    ClubBookingRow, ClubBookingsAnswer, BookingClash, BookingPlayer, BookingInput, CourtInput, CourtPeriodInput, CourtBlockInput,
+} from './bookingsService';
 export { useAttendanceService, ATTENDANCE_STATUSES, attendanceExportPath, tapNow } from './attendanceService';
 export type {
     AttendanceStatus, MarkResult, SheetOccurrence, SheetMy, SheetPlayer, SheetCoach, SheetCounts, SheetChange, AttendanceSheet, AttendanceMark, AttendanceSaveBody,
@@ -125,7 +131,7 @@ export type {
 } from './medicalService';
 export { useHomeService, forPick } from './homeService';
 export type {
-    HomePerson, HomeMembership, HomeMedicalWarning, HomeConsentWarning, HomeWarning, HomeAnswer, ChildClub, ChildOverview, TodayAnswer,
+    HomePerson, HomeMembership, HomeMedicalWarning, HomeConsentWarning, HomeWarning, HomeBooking, HomeAnswer, ChildClub, ChildOverview, TodayAnswer,
 } from './homeService';
 export { useObligationsService, OBLIGATION_KIND_CODES, OBLIGATION_REASONS, OBLIGATION_NOTE_MAX, OBLIGATION_FIX, isOverdue, obligationText } from './obligationsService';
 export type {

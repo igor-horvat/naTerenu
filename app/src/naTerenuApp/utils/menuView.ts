@@ -13,25 +13,26 @@
 import type { ClubRole } from '@library/services/clubsService';
 import { KLUB_MENU, MOJE_MENU, menuFor, type MenuItemDef } from '../navigation/appTabs';
 import type { AppMode } from '../stores/useAppModeStore';
+import { noFeatureRows } from './featureGate';
 
 /** "Klub" mode's Izbornik ends with the account's own rows, as "Moje" has them (the grid's `ACCOUNT_KEYS` until task 48). */
 export const ACCOUNT_KEYS: readonly string[] = ['profile', 'settings', 'help', 'alerts'];
 
 /** The rows the mode showed until task 48, in the grid's order: "Moje" every row; "Klub" my roles' rows, then the account's. */
-export const menuItems = (mode: AppMode, roles: readonly ClubRole[]): MenuItemDef[] =>
-    mode === 'klub'
+export const menuItems = (mode: AppMode, roles: readonly ClubRole[], shown: (m: MenuItemDef) => boolean = noFeatureRows): MenuItemDef[] =>
+    (mode === 'klub'
         ? [...menuFor(KLUB_MENU, roles), ...MOJE_MENU.filter((m) => ACCOUNT_KEYS.includes(m.key))]
-        : [...MOJE_MENU];
+        : [...MOJE_MENU]).filter(shown);
 
 /** The row the account tile stands for (the photo, the name, the e-mail → Profil). */
 export const ACCOUNT_TILE_KEY = 'profile';
 
 /** "Moje": the first-level rows, top to bottom, and the paperwork under Više (§2). */
-export const MOJE_FIRST: readonly string[] = ['children', 'clubs', 'fees', 'alerts', 'help', 'settings', 'concern'];
+export const MOJE_FIRST: readonly string[] = ['children', 'clubs', 'bookCourt', 'lessons', 'ladder', 'tournaments', 'fees', 'alerts', 'help', 'settings', 'concern'];
 export const MOJE_MORE: readonly string[] = ['consents', 'decisions', 'background', 'clubRequest'];
 /** "Klub": the team's week first, then the office's, the coach's own, the account's and the concern; the paperwork under Više. */
 export const KLUB_FIRST: readonly string[] = [
-    'kEvents', 'kAttendance', 'kRoster', 'kAnnounce', 'kPolls', 'kSignups', 'kMembers', 'kCoachProfile', 'alerts', 'help', 'settings', 'kConcern',
+    'kEvents', 'kAttendance', 'kLessons', 'kCourts', 'kLadders', 'kTournaments', 'kRoster', 'kAnnounce', 'kPolls', 'kSignups', 'kMembers', 'kCoachProfile', 'alerts', 'help', 'settings', 'kConcern',
 ];
 export const KLUB_MORE: readonly string[] = ['kDebtors', 'kCash', 'kMedical', 'kDuties', 'kDecisions', 'kSafeguarding'];
 
@@ -44,9 +45,12 @@ export interface MenuView {
     more: MenuItemDef[];
 }
 
-/** Each of the mode's rows in exactly one place: the account tile, the first level or Više. */
-export function menuView(mode: AppMode, roles: readonly ClubRole[]): MenuView {
-    const items = menuItems(mode, roles);
+/**
+ * Each of the mode's rows in exactly one place: the account tile, the first level or Više. `shown` (task 69): a row that names a
+ * club feature only while it is on (utils/featureGate.ts `menuItemShown`); without it no feature's row shows.
+ */
+export function menuView(mode: AppMode, roles: readonly ClubRole[], shown: (m: MenuItemDef) => boolean = noFeatureRows): MenuView {
+    const items = menuItems(mode, roles, shown);
     const first = mode === 'klub' ? KLUB_FIRST : MOJE_FIRST;
     const more = mode === 'klub' ? KLUB_MORE : MOJE_MORE;
     const pick = (keys: readonly string[]) => keys.flatMap((k) => items.filter((m) => m.key === k));

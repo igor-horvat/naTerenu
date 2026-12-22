@@ -220,7 +220,7 @@ describe('A LOG ROW PER LOOK AND PER CHANGE (PLAN §5.8): written by the procs, 
         const add = proc('Medical', 'SensitiveAccessLogAdd');
         expect(add).toMatch(/DELETE s FROM `tmpSensPersons` s LEFT JOIN `Persons` p ON p\.`PersonID` = s\.`PersonID`\s+WHERE p\.`PersonID` IS NULL OR p\.`UserID` <=> _UserID;/);
         expect(add).toMatch(/SELECT mylog, NULL, s\.`PersonID` FROM `tmpSensPersons` s;/);
-        expect(readFileSync(join(API, 'mysql/tables/286_SensitiveAccessLog.sql'), 'utf8')).toMatch(/`Context`\s+enum\('roster','occurrence','list','member','check','export','person','ban','obligations'\)/);   // task 25 added 'obligations'
+        expect(readFileSync(join(API, 'mysql/tables/286_SensitiveAccessLog.sql'), 'utf8')).toMatch(/`Context`\s+enum\('roster','occurrence','list','member','check','export','person','ban','obligations','lesson'\)/);   // task 25 added 'obligations', task 72 'lesson'
     });
     it('the club\'s log names a person subject; "who looked at mine" for a person is BackgroundMine\'s; our admin counts only', () => {
         expect(proc('Medical', 'ClubSensitiveLogGet')).toMatch(/LEFT JOIN `Persons` p ON p\.`PersonID` = s\.`PersonID` AND s\.`MemberID` IS NULL/);

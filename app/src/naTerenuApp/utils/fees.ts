@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { formatEur, periodLabel, type ChargeStatus } from '@library/services/feesService';
+import { chargeName, formatEur, type ChargeStatus } from '@library/services/feesService';
 import i18n from '../i18n/i18n';
 
 /**
@@ -21,5 +21,5 @@ export const chargeTitle = (t: TFunction, c: { Kind?: string; EntryKind?: string
     if (kind === 'opening_credit') return t('app:fees.openingCredit');
     // task 14: a payment line of the card (its PlanName is the method)
     if (kind === 'payment') return c.PlanName === 'cash' ? t('app:fees.paymentCash') : t('app:fees.paymentBank');
-    return `${c.PlanName} ${periodLabel(c.Period)}`.trim();
+    return chargeName(c.PlanName, c.Period);
 };

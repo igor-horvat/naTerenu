@@ -356,8 +356,8 @@ export function saveCall(t: SaveTarget): { kind: 'create' } | { kind: 'update'; 
 }
 
 /** After a save (as before): Spremljeno when the group was told or a clash was found, else straight back. */
-export const afterSave = (a: Pick<EventWriteAnswer, 'clashes' | 'Told'>): 'saved' | 'close' =>
-    ((a.clashes ?? []).length > 0 || (a.Told ?? 0) > 0 ? 'saved' : 'close');
+export const afterSave = (a: Pick<EventWriteAnswer, 'clashes' | 'Told' | 'bookingClashes'>): 'saved' | 'close' =>
+    ((a.clashes ?? []).length > 0 || (a.bookingClashes ?? []).length > 0 || (a.Told ?? 0) > 0 ? 'saved' : 'close');
 
 /**
  * What "Promijeni vrijeme ili mjesto" saves to after a save: the event saved (a new one's id, the new series of "this and the

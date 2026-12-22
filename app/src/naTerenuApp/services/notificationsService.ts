@@ -39,7 +39,13 @@ export interface NotificationItem {
         | 'poll'
         // task 26: the club's export (ZIP) is ready / failed (RefID = the export; the message is the club: download it in the console's
         // Postavke kluba › Izvoz), a closing request (our admin; RefID = the request), the club closed (its board; RefID = the club)
-        | 'club_export_ready' | 'club_export_failed' | 'club_close_asked' | 'club_closed';
+        | 'club_export_ready' | 'club_export_failed' | 'club_close_asked' | 'club_closed'
+        // task 70: a court booking the club cancelled (RefID = the booking; the message says which and why)
+        | 'booking_cancelled'
+        // task 72: a private lesson booked with me (the coach), a lesson cancelled (the players' adults, the coach; RefID = the lesson)
+        | 'lesson_booked' | 'lesson_cancelled'
+        | 'ladder_challenged' | 'ladder_answered' | 'ladder_deadline' | 'ladder_result' | 'ladder_disputed' | 'ladder_decided' | 'ladder_moved'
+        | 'tournament_partner' | 'tournament_entry' | 'tournament_draw' | 'tournament_match' | 'tournament_result' | 'tournament_disputed';
     RefID: number | null;
     Message: string;
     IsRead: number;

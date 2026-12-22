@@ -100,7 +100,7 @@ describeWithMysql('the obligations list on the real database', () => {
         // ---- THE DATA CLUB: active, an udruga, created today; a season, a section (12 months), U11 with minors -------------------
         club = await mkClub();
         const season = await ins('INSERT INTO `Seasons` (`ClubID`, `Name`, `StartDate`, `EndDate`, `IsCurrent`) VALUES (?, ?, ?, ?, 1)', [club, 'Spec', addDays(today, -200), addDays(today, 165)]);
-        const section = await ins("INSERT INTO `Sections` (`ClubID`, `Sport`, `MedicalMonths`) VALUES (?, 'Nogomet', 12)", [club]);
+        const section = await ins("INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`, `MedicalMonths`) VALUES (?, (SELECT `SportID` FROM `Sports` WHERE `Code` = 'nogomet'), 'Nogomet', 12)", [club]);
         group = await ins('INSERT INTO `ClubGroups` (`ClubID`, `SeasonID`, `SectionID`, `Name`) VALUES (?, ?, ?, ?)', [club, season, section, 'U11']);
         // the people: existing accounts (nothing else of theirs is touched), each with their own person
         const users = (await rows('SELECT u.`UserID`, p.`PersonID` FROM `Users` u INNER JOIN `Persons` p ON p.`UserID` = u.`UserID` WHERE u.`DeletedAt` IS NULL ORDER BY u.`UserID` LIMIT 8'));

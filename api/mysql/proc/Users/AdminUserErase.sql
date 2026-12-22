@@ -35,7 +35,8 @@ MyProc:BEGIN
     --     announcement or a poll, who entered a decision, the signer of a consent (the row stays: PLAN §5.12; the signer is
     --     anonymised -- the task's rule; a question for the lawyer: GDPR čl. 7(1) wants the consent provable).
     --   * A NAME THAT IS THE CLUB'S RECORD STAYS: the cashier on a numbered cash document (TreasuryEntries with a CashDocNo,
-    --     Payments.TakenByName), the coach present at a session (Attendance.CoachName), the person a coach profile, a criminal-
+    --     Payments.TakenByName), the coach present at a session (Attendance.CoachName) or giving a lesson (Lessons / LessonTypes
+    --     .CoachName, task 72), the person a coach profile, a criminal-
     --     record check or a ban is about, the payer the bank names, the partner of a booking, the safeguarding records (reports,
     --     concerns, the 90-day copies: kept to their term), the register's changes of name / address / president.
     --   * THEIR MESSAGES: THE TEXT GOES, the line stays as "Poruka je obrisana" under "Bivši korisnik"; in a conversation with
@@ -117,6 +118,10 @@ MyProc:BEGIN
     -- task 26: what a row they entered says instead of their name (where the name is not the club's record)
     DECLARE myformer      VARCHAR(20) DEFAULT 'Bivši korisnik';
     DECLARE mydevices     INT UNSIGNED DEFAULT 0;
+    -- task 73: the ladder places of their own member records
+    DECLARE myladderplayer INT UNSIGNED DEFAULT 0;
+    DECLARE myladderid    INT UNSIGNED DEFAULT 0;
+    DECLARE myladderlock  INT UNSIGNED DEFAULT 0;
 
     DECLARE mycur CURSOR FOR
         SELECT g.`GuardianID` FROM `Guardians` g
@@ -131,6 +136,8 @@ MyProc:BEGIN
             ROLLBACK;
         END IF;
         DROP TEMPORARY TABLE IF EXISTS tmp_erase_files;
+        DROP TEMPORARY TABLE IF EXISTS tmp_erase_ladder;
+        DROP TEMPORARY TABLE IF EXISTS tmp_erase_tmembers;
         SELECT 115648 AS exit_code;
     END;
 
@@ -293,6 +300,24 @@ MyProc:BEGIN
     DELETE FROM `GuardianInvites` WHERE `Email` = myemail OR `AcceptedByUserID` = _TargetUserID;
     UPDATE `GuardianInvites` SET `Status` = IF(`Status` = 'pending', 'revoked', `Status`), `InvitedByUserID` = NULL
         WHERE `InvitedByUserID` = _TargetUserID;
+    -- task 73: THE LADDER PLACES OF THEIR OWN MEMBER RECORDS, captured while their person still names the records (the person
+    -- goes next; a child's own account whose guardians stay keeps the person, and the child stays on the ladder: the ladder part
+    -- below takes these players off).
+    DROP TEMPORARY TABLE IF EXISTS tmp_erase_ladder;
+    CREATE TEMPORARY TABLE tmp_erase_ladder (`LadderPlayerID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO tmp_erase_ladder (`LadderPlayerID`)
+        SELECT lp.`LadderPlayerID` FROM `LadderPlayers` lp
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = lp.`MemberID`
+        INNER JOIN `Persons` p ON p.`PersonID` = m.`PersonID`
+        WHERE p.`UserID` = _TargetUserID
+          AND NOT EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = p.`PersonID` AND g.`EndedAt` IS NULL);
+    -- task 74: THEIR OWN MEMBER RECORDS (the same rule), for their tournament entries below.
+    DROP TEMPORARY TABLE IF EXISTS tmp_erase_tmembers;
+    CREATE TEMPORARY TABLE tmp_erase_tmembers (`MemberID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO tmp_erase_tmembers (`MemberID`)
+        SELECT m.`MemberID` FROM `ClubMembers` m INNER JOIN `Persons` p ON p.`PersonID` = m.`PersonID`
+        WHERE p.`UserID` = _TargetUserID
+          AND NOT EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = p.`PersonID` AND g.`EndedAt` IS NULL);
     -- Their own person. A child's own account that guardians are still tied to keeps the
     -- person (the guardians' record of the child) and loses only the account.
     SELECT p.`PersonID`, p.`PhotoS3Key` INTO myownperson, myphoto FROM `Persons` p WHERE p.`UserID` = _TargetUserID LIMIT 1;
@@ -334,6 +359,24 @@ MyProc:BEGIN
     UPDATE `DunningPauses` SET `EndedByName` = myformer WHERE `EndedByUserID` = _TargetUserID;
     UPDATE `DunningSteps` SET `UpdatedByName` = myformer WHERE `UpdatedByUserID` = _TargetUserID;
     UPDATE `EventReplies` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
+    UPDATE `Bookings` SET `BookedByName` = myformer WHERE `BookedByUserID` = _TargetUserID;
+    UPDATE `Bookings` SET `CancelledByName` = myformer WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `Bookings` SET `NoShowByName` = myformer WHERE `NoShowByUserID` = _TargetUserID;
+    UPDATE `Lessons` SET `CancelledByName` = myformer WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `LessonPlayers` SET `BookedByName` = myformer WHERE `BookedByUserID` = _TargetUserID;
+    UPDATE `LessonPlayers` SET `CancelledByName` = myformer WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `LessonPlayers` SET `MarkedByName` = myformer WHERE `MarkedByUserID` = _TargetUserID;
+    UPDATE `LessonPacks` SET `BoughtByName` = myformer WHERE `BoughtByUserID` = _TargetUserID;
+    UPDATE `LessonPacks` SET `CancelledByName` = myformer WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `LadderPlayers` SET `JoinedByName` = myformer WHERE `JoinedByUserID` = _TargetUserID;
+    UPDATE `LadderPlayers` SET `LeftByName` = myformer WHERE `LeftByUserID` = _TargetUserID;
+    UPDATE `LadderChallenges` SET `CreatedByName` = myformer WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `LadderChallenges` SET `AnsweredByName` = myformer WHERE `AnsweredByUserID` = _TargetUserID;
+    UPDATE `MatchResults` SET `EnteredByName` = myformer WHERE `EnteredByUserID` = _TargetUserID;
+    UPDATE `MatchResults` SET `ConfirmedByName` = myformer WHERE `ConfirmedByUserID` = _TargetUserID;
+    UPDATE `MatchResults` SET `DisputedByName` = myformer, `DisputeReason` = '' WHERE `DisputedByUserID` = _TargetUserID;
+    UPDATE `MatchResults` SET `DecidedByName` = myformer WHERE `DecidedByUserID` = _TargetUserID;
+    UPDATE `LadderMoves` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
     UPDATE `ImportBatches` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
     UPDATE `MemberChanges` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
     UPDATE `MemberFeeRules` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
@@ -473,6 +516,96 @@ MyProc:BEGIN
     UPDATE `EventExceptions` SET `ChangedByUserID` = NULL WHERE `ChangedByUserID` = _TargetUserID;
     UPDATE `EventReplies` SET `ByUserID` = NULL WHERE `ByUserID` = _TargetUserID;
     DELETE FROM `EventRsvpReminders` WHERE `UserID` = _TargetUserID;
+    -- task 70, courts and booking: THE CLUB'S BOOKINGS STAY (who had the court, for which member record -- the member record is
+    -- the club's); who booked or cancelled one loses the id and the name says "Bivši korisnik" (above). A booking still to come
+    -- stays booked: the club's staff can cancel it. The board's blocks stay; who set or removed one loses the id.
+    -- BookingPlayers names a member record or a guest's typed name: the club's, not the account's.
+    -- Task 71: a booking's price, what it owes and its charge are the club's books (they stay); who marked a no-show loses the id.
+    -- CourtPriceRules and CourtPriceSettings name nobody.
+    UPDATE `Bookings` SET `BookedByUserID` = NULL WHERE `BookedByUserID` = _TargetUserID;
+    UPDATE `Bookings` SET `CancelledByUserID` = NULL WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `Bookings` SET `NoShowByUserID` = NULL WHERE `NoShowByUserID` = _TargetUserID;
+    UPDATE `CourtBlocks` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `CourtBlocks` SET `RemovedByUserID` = NULL WHERE `RemovedByUserID` = _TargetUserID;
+    -- task 72, private lessons: THE CLUB'S LESSONS, PLAYERS AND PACKS STAY (who had a lesson, what it owed, which pack -- the club's
+    -- books and the coach hours); whoever booked, cancelled, marked, bought or cancelled a pack loses the id and the name says
+    -- "Bivši korisnik" (above). AN ERASED COACH gives no more lessons: the board's mark goes, their future free times are removed
+    -- (the court is free again), their own types stop being offered (inactive, no id); a lesson already booked stays for the club to
+    -- cancel. WHO GAVE A LESSON IS THE CLUB'S RECORD (the coach hours, as the coach present at a session: Lessons.CoachName and the
+    -- type's LessonTypes.CoachName stay). LessonSettings and LessonPackOffers name nobody.
+    DELETE FROM `LessonCoaches` WHERE `CoachUserID` = _TargetUserID;
+    UPDATE `LessonCoaches` SET `SetByUserID` = NULL WHERE `SetByUserID` = _TargetUserID;
+    UPDATE `LessonSlots` s SET s.`Status` = 'removed', s.`RemovedAt` = UTC_TIMESTAMP()
+        WHERE s.`CoachUserID` = _TargetUserID AND s.`Status` = 'open'
+          AND NOT EXISTS (SELECT 1 FROM `Lessons` l WHERE l.`SlotID` = s.`SlotID` AND l.`Live` = 1);
+    UPDATE `LessonSlots` SET `CoachUserID` = NULL WHERE `CoachUserID` = _TargetUserID;
+    UPDATE `LessonSlots` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `LessonSlots` SET `RemovedByUserID` = NULL WHERE `RemovedByUserID` = _TargetUserID;
+    UPDATE `LessonTypes` SET `Active` = 0 WHERE `CoachUserID` = _TargetUserID;
+    UPDATE `LessonTypes` SET `CoachUserID` = NULL WHERE `CoachUserID` = _TargetUserID;
+    UPDATE `LessonTypes` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `LessonTypes` SET `UpdatedByUserID` = NULL WHERE `UpdatedByUserID` = _TargetUserID;
+    UPDATE `Lessons` SET `CoachUserID` = NULL WHERE `CoachUserID` = _TargetUserID;
+    UPDATE `Lessons` SET `CancelledByUserID` = NULL WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `LessonPlayers` SET `BookedByUserID` = NULL WHERE `BookedByUserID` = _TargetUserID;
+    UPDATE `LessonPlayers` SET `CancelledByUserID` = NULL WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `LessonPlayers` SET `MarkedByUserID` = NULL WHERE `MarkedByUserID` = _TargetUserID;
+    UPDATE `LessonPacks` SET `BoughtByUserID` = NULL WHERE `BoughtByUserID` = _TargetUserID;
+    UPDATE `LessonPacks` SET `CancelledByUserID` = NULL WHERE `CancelledByUserID` = _TargetUserID;
+    -- task 73, the ladder: AN ERASED PLAYER LEAVES EVERY LADDER (the places of their own member records, captured above): a live
+    -- challenge of theirs is void (no result, nobody moves; a result waiting is void too), they come off (LadderPlaceSet 'erase':
+    -- everyone below up one, the move logged) and the row stays as "Bivši korisnik" without the member record, so the others'
+    -- results and moves keep their match and name nobody. Whatever they entered, confirmed, disputed (the reason goes), decided,
+    -- answered, made or moved as a guardian or the board keeps "Bivši korisnik" (above) and loses the id. A ladder they made stays
+    -- the club's. LadderGroups names nobody.
+    SET myladderplayer = IFNULL((SELECT MIN(t.`LadderPlayerID`) FROM tmp_erase_ladder t), 0);
+    WHILE myladderplayer > 0 DO
+        SET myladderid = IFNULL((SELECT lp.`LadderID` FROM `LadderPlayers` lp WHERE lp.`LadderPlayerID` = myladderplayer), 0);
+        SELECT l.`LadderID` INTO myladderlock FROM `Ladders` l WHERE l.`LadderID` = myladderid FOR UPDATE;
+        UPDATE `MatchResults` r INNER JOIN `LadderChallenges` c ON c.`ResultID` = r.`ResultID`
+            SET r.`Status` = 'void'
+            WHERE c.`Live` = 1 AND (c.`ChallengerID` = myladderplayer OR c.`ChallengedID` = myladderplayer) AND r.`Status` IN ('pending', 'disputed');
+        UPDATE `LadderChallenges` SET `Status` = 'void', `Live` = 0, `ClosedAt` = UTC_TIMESTAMP()
+            WHERE `Live` = 1 AND (`ChallengerID` = myladderplayer OR `ChallengedID` = myladderplayer);
+        CALL `LadderPlaceSet`(myladderid, myladderplayer, NULL, 'erase', NULL, NULL, '', '');
+        UPDATE `LadderPlayers` SET `Status` = 'left', `Position` = NULL, `MemberID` = NULL, `Name` = myformer, `LeftAt` = IFNULL(`LeftAt`, UTC_TIMESTAMP()),
+                `LeftReason` = ''
+            WHERE `LadderPlayerID` = myladderplayer;
+        SET myladderplayer = IFNULL((SELECT MIN(t.`LadderPlayerID`) FROM tmp_erase_ladder t WHERE t.`LadderPlayerID` > myladderplayer), 0);
+    END WHILE;
+    SET mydone = 0;
+    DROP TEMPORARY TABLE IF EXISTS tmp_erase_ladder;
+    UPDATE `Ladders` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `Ladders` SET `UpdatedByUserID` = NULL WHERE `UpdatedByUserID` = _TargetUserID;
+    UPDATE `LadderPlayers` SET `JoinedByUserID` = NULL WHERE `JoinedByUserID` = _TargetUserID;
+    UPDATE `LadderPlayers` SET `LeftByUserID` = NULL WHERE `LeftByUserID` = _TargetUserID;
+    UPDATE `LadderChallenges` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `LadderChallenges` SET `AnsweredByUserID` = NULL WHERE `AnsweredByUserID` = _TargetUserID;
+    UPDATE `MatchResults` SET `EnteredByUserID` = NULL WHERE `EnteredByUserID` = _TargetUserID;
+    UPDATE `MatchResults` SET `ConfirmedByUserID` = NULL WHERE `ConfirmedByUserID` = _TargetUserID;
+    UPDATE `MatchResults` SET `DisputedByUserID` = NULL WHERE `DisputedByUserID` = _TargetUserID;
+    UPDATE `MatchResults` SET `DecidedByUserID` = NULL WHERE `DecidedByUserID` = _TargetUserID;
+    UPDATE `LadderMoves` SET `ByUserID` = NULL WHERE `ByUserID` = _TargetUserID;
+    -- task 74, tournaments: THE DRAW AND ITS RESULTS ARE THE CLUB'S (who played whom, who won), so an erased player's entries stay
+    -- as "Bivši korisnik" without the member record (the others' matches keep their opponent and name nobody); a doubles entry waiting
+    -- for them as the partner is declined. What they entered, answered, withdrew, drew or scheduled for anybody else keeps
+    -- "Bivši korisnik" and loses the id; a tournament or an event they made stays the club's without its maker. The fees are charges
+    -- (above). TournamentEventGroups names nobody.
+    UPDATE `TournamentEntries` en INNER JOIN tmp_erase_tmembers t ON t.`MemberID` = en.`MemberID`
+        SET en.`Name` = myformer, en.`MemberID` = NULL;
+    UPDATE `TournamentEntries` en INNER JOIN tmp_erase_tmembers t ON t.`MemberID` = en.`PartnerMemberID`
+        SET en.`PartnerName` = myformer, en.`PartnerMemberID` = NULL, en.`Status` = IF(en.`Status` = 'partner', 'declined', en.`Status`);
+    DROP TEMPORARY TABLE IF EXISTS tmp_erase_tmembers;
+    UPDATE `TournamentEntries` SET `EnteredByUserID` = NULL, `EnteredByName` = myformer WHERE `EnteredByUserID` = _TargetUserID;
+    UPDATE `TournamentEntries` SET `PartnerAnsweredByUserID` = NULL, `PartnerAnsweredByName` = myformer WHERE `PartnerAnsweredByUserID` = _TargetUserID;
+    UPDATE `TournamentEntries` SET `WithdrawnByUserID` = NULL, `WithdrawnByName` = myformer WHERE `WithdrawnByUserID` = _TargetUserID;
+    UPDATE `TournamentDraws` SET `MadeByUserID` = NULL, `MadeByName` = myformer WHERE `MadeByUserID` = _TargetUserID;
+    UPDATE `TournamentDraws` SET `KnockoutByUserID` = NULL, `KnockoutByName` = myformer WHERE `KnockoutByUserID` = _TargetUserID;
+    UPDATE `TournamentMatches` SET `ScheduledByUserID` = NULL, `ScheduledByName` = myformer WHERE `ScheduledByUserID` = _TargetUserID;
+    UPDATE `Tournaments` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `Tournaments` SET `UpdatedByUserID` = NULL WHERE `UpdatedByUserID` = _TargetUserID;
+    UPDATE `TournamentEvents` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `TournamentEvents` SET `UpdatedByUserID` = NULL WHERE `UpdatedByUserID` = _TargetUserID;
     -- task 17, attendance: THE CLUB'S SHEETS AND THEIR CORRECTIONS STAY (who came: the later proof for grants); who marked
     -- a row or changed one, and a coach ticked present, lose the id -- the names the rows carry stay.
     UPDATE `Attendance` SET `ByUserID` = NULL WHERE `ByUserID` = _TargetUserID;

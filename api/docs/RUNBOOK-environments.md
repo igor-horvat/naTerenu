@@ -586,7 +586,7 @@ cd ~/naTerenu_dev && bash bin/deploySrvVersion.sh "$(ls -t exports/srv_dev_*.tar
   && bash bin/deployAppWebVersion.sh "$(ls -t exports/appweb_dev_*.tar.bz2 | head -1)"
 ```
 
-(`createTablesInDB.sh` builds the schema at its final state, DB version 20, and the default data;
+(`createTablesInDB.sh` builds the schema at its final state, DB version 20 at 0.0.1, 26 since task 74 (21-25: tasks 69-73), and the default data;
 **no demo data on a server** — `bin/seedDemo.sh` refuses.)
 
 **The first admin.** A fresh database has no users. Sign up at `https://dev.naterenu.app` (or in
@@ -613,7 +613,7 @@ curl -s -o /dev/null -w 'claim link %{http_code}\n' https://app.dev.naterenu.app
 | line | should show |
 |---|---|
 | `check`, `check/health` | `{"api":"ok","ok":true,"db":"ok","jobs":"ok","daily":"ok","lastDailyStep":…,"failingSteps":[]}` (`lastDailyStep` is `null` until the first daily step has run -- 03:00 -- and `daily` stays `ok` for the API's first 26 hours), then `{"ok":true,"db":"ok","jobs":"ok","daily":"ok"}` |
-| `health` (task 30) | `{"ok":true,"config":"dev","version":"<APPVERSION.txt>","db":true,"schema":20,"time":"…Z"}` (prod: `"config":"prod"`), no token; `"db":false` = the database or a procedure missing |
+| `health` (task 30) | `{"ok":true,"config":"dev","version":"<APPVERSION.txt>","db":true,"schema":26,"time":"…Z"}` (the schema = `mysql/currentDBversion.txt`: 26 since task 74; prod: `"config":"prod"`), no token; `"db":false` = the database or a procedure missing |
 | docs | `401` on dev (`DOCS_USER` / `DOCS_PASSWORD`); on prod `404` (Swagger off) |
 | `pm2 ls` | `naTerenuApiDev` online (prod: `naTerenuApiProd`) |
 | `CheckDbTimezones` | OK |
@@ -627,8 +627,9 @@ curl -s -o /dev/null -w 'claim link %{http_code}\n' https://app.dev.naterenu.app
 Every scheduled piece of work runs in the API process itself, in **the jobs worker** (`src/common/jobs/`; nothing in
 cron, no `@Cron`): minute jobs (the reminder queue, the invitations, the slips', reminders' and announcements' mails,
 the chat roster's notices, a club's export) and **daily steps** from an hour in Zagreb -- `s3-sweep` 03:00,
-`mail-log-prune` / `chat-roster` / `chat-kept-purge` 04:00, `charge-run` 05:00, `obligations` 06:00, `medical` and
-`background` 07:00, `dunning` 09:00, `import-files-prune`, `guardians-age18` -- each locked in the database (`JobRuns`,
+`mail-log-prune` / `chat-roster` / `chat-kept-purge` 04:00, `charge-run` 05:00, `obligations` 06:00, `medical`,
+`background` and `ladder` (task 73: the ladder's deadlines; its 48 hours also hourly, `ladder-confirm`) 07:00, the hourly
+`tournament-confirm` (task 74: a tournament result's 48 hours), `dunning` 09:00, `import-files-prune`, `guardians-age18` -- each locked in the database (`JobRuns`,
 `JobLocks`), so with two processes each runs once. What it needs from you:
 
 - **`JOBS` must not be `0` in a home's `.env`** (that switches the timer off: no slip, reminder or invitation would go

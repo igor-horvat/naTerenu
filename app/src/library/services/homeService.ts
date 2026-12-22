@@ -37,6 +37,15 @@ export interface HomeConsentWarning extends Tagged {
     Kind: 'consent'; MemberID: number; PersonID: number; ClubID: number; ClubName: string; Name: string; Surname: string; Missing: string[]; Count: number;
 }
 export type HomeWarning = HomeMedicalWarning | HomeConsentWarning;
+/** Task 70: a court booked for today, still to end (mine or my people's); Početna's tile opens its page. */
+export interface HomeBooking extends Tagged {
+    BookingID: number; ClubID: number; ClubName: string; Court: string; StartLocal: string; EndLocal: string; ForName: string; Level: Level | '';
+}
+/** Task 74: a tournament match of mine or my people's today (Meč danas); Početna's tile opens the match's page. */
+export interface HomeTournamentMatch extends Tagged {
+    MatchID: number; TournamentID: number; TournamentName: string; TournamentEventID: number; EventName: string; ClubID: number; ClubName: string;
+    Stage: string; GroupNo: number; Round: number; StartLocal: string; NotBefore: number; Court: string; Name1: string; Name2: string; MySides: number;
+}
 export interface HomeAnswer {
     today: string;
     people: HomePerson[];
@@ -46,6 +55,10 @@ export interface HomeAnswer {
     announcements: Array<AnnouncementRow & Tagged>;
     polls: Array<PollRow & Tagged>;
     warnings: HomeWarning[];
+    /** Task 70 (an answer cached before it has none). */
+    bookings?: HomeBooking[];
+    /** Task 74 (an answer cached before it has none). */
+    tournamentMatches?: HomeTournamentMatch[];
     counts: { events: number; fees: number; announcements: number; important: number; polls: number; warnings: number };
 }
 

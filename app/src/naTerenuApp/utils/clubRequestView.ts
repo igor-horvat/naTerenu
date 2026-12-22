@@ -8,13 +8,17 @@
  *   legalForm · vat · profit · books   the tax profile, one question each, as before (the register's form or udruga, Ne, Ne,
  *                      Jednostavno preselected), the live note of what it switches under each (`taxSwitches`, as before)
  *   founded            Godina osnivanja, typed, SAID AS REQUIRED (it was required and unmarked)
+ *   sports             KOJI SPORT? (task 69, PLAN §3.1 step 1): the sports list as chosen Rows, one or more; Ostalo opens a typed
+ *                      name; under it the live line of what the choice switches on (`sportsLines`, the library's `offeredBy`)
  *   role               Vaša uloga: Predsjednik · Blagajnik · Tajnik, NONE PRESELECTED (Predsjednik was)
  *   president          not the president: the president's e-mail and name
  *   note               Napomena (nije obavezno) → **Pošalji zahtjev**
- * and it sends EXACTLY THE OLD `create` BODY (`createBody`). Anybody signed in, as before; the requests are only the sender's
+ * and it sends THE OLD `create` BODY (`createBody`) with the sports chosen (`Sports`, task 69). Anybody signed in, as before; the requests are only the sender's
  * (the API's GET /club-requests). Tested in utils/__tests__/clubRequestView.test.ts.
  */
-import { taxSwitches, type Bookkeeping, type ClubRole, type LegalForm } from '@library/services/clubsService';
+import {
+    offeredBy, sportName, taxSwitches, type Bookkeeping, type ClubFeatureKey, type ClubRole, type LegalForm, type Sport,
+} from '@library/services/clubsService';
 import type { ClubRequestInput, MyClubRequest, RnoLookup } from '@library/services/clubRequestsService';
 import type { ToneKind } from './tone';
 
@@ -25,6 +29,8 @@ export interface CrForm {
     legalName: string; shortName: string; address: string; postalCode: string; city: string; rnoNumber: string;
     legalForm: LegalForm; inVat: boolean; profitTax: boolean; bookkeeping: Bookkeeping; founded: string;
     role: ClubRole | null; presidentEmail: string; presidentName: string; note: string;
+    /** Task 69, Koji sport?: the sports chosen (in the order tapped), and Ostalo's typed name. */
+    sports: Pick<Sport, 'SportID' | 'Kind' | 'NameHr' | 'NameEn'>[]; otherName: string;
 }
 
 /** The fields of the data step, each a row → its own page (in the old form's order). */
@@ -41,18 +47,18 @@ export const CR_FIELD_KEY: Record<CrField, string> = {
     postalCode: 'app:clubRequest.postalCode', city: 'app:clubRequest.city', rnoNumber: 'app:clubRequest.rnoNumber',
 };
 
-export type CrStep = 'data' | 'legalForm' | 'vat' | 'profit' | 'books' | 'founded' | 'role' | 'president' | 'note';
+export type CrStep = 'data' | 'legalForm' | 'vat' | 'profit' | 'books' | 'founded' | 'sports' | 'role' | 'president' | 'note';
 
 /** The form from the lookup, as the old `emptyForm`, but NO ROLE PRESELECTED (it was 'president'). */
 export const emptyCrForm = (l: RnoLookup | null): CrForm => ({
     legalName: l?.Name ?? '', shortName: '', address: l?.Address ?? '', postalCode: l?.PostalCode ?? '', city: l?.City ?? '',
     rnoNumber: l?.RnoNumber ?? '', legalForm: l?.LegalFormKey ?? 'udruga', inVat: false, profitTax: false, bookkeeping: 'single',
-    founded: '', role: null, presidentEmail: '', presidentName: '', note: '',
+    founded: '', role: null, presidentEmail: '', presidentName: '', note: '', sports: [], otherName: '',
 });
 
 /** The steps in order: the president's e-mail and name only when I am not the president (before the role is chosen: not yet). */
 export const crSteps = (role: ClubRole | null): CrStep[] => [
-    'data', 'legalForm', 'vat', 'profit', 'books', 'founded', 'role', ...(role && role !== 'president' ? ['president' as const] : []), 'note',
+    'data', 'legalForm', 'vat', 'profit', 'books', 'founded', 'sports', 'role', ...(role && role !== 'president' ? ['president' as const] : []), 'note',
 ];
 export const nextCrStep = (role: ClubRole | null, s: CrStep): CrStep | null => {
     const steps = crSteps(role);
@@ -74,6 +80,10 @@ export const crStepReason = (s: CrStep, f: CrForm): string | null => {
             if (!/^(\d{5})?$/.test(f.postalCode.trim())) return 'app:clubRequest.badPostal';
             return null;
         case 'founded': return yearOk(f) ? null : 'app:clubRequest.badYear';
+        case 'sports':
+            if (f.sports.length === 0) return 'app:clubRequest.needSport';
+            if (f.sports.some((x) => x.Kind === 'other') && f.otherName.trim().length < 2) return 'app:clubRequest.needOtherName';
+            return null;
         case 'role': return f.role ? null : 'app:clubRequest.needRole';
         case 'president': return f.role !== 'president' && !EMAIL_RE.test(f.presidentEmail.trim()) ? 'app:clubRequest.needPresident' : null;
         default: return null;
@@ -97,8 +107,43 @@ export const createBody = (oib: string, f: CrForm): ClubRequestInput | null => {
         PresidentEmail: f.role === 'president' ? undefined : f.presidentEmail.trim().toLowerCase(),
         PresidentName: f.role === 'president' ? undefined : f.presidentName.trim(),
         Note: f.note.trim() || undefined,
+        Sports: f.sports.map((x) => (x.Kind === 'other' ? { SportID: x.SportID, Name: f.otherName.trim() } : { SportID: x.SportID })),
     };
 };
+
+// ── Koji sport? (task 69) ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** A tap on a sport's row: chosen, or not any more (the order tapped kept; at most 10, the API's). */
+export const MAX_SPORTS = 10;
+export const toggleSport = (f: CrForm, s: Pick<Sport, 'SportID' | 'Kind' | 'NameHr' | 'NameEn'>): CrForm => {
+    const has = f.sports.some((x) => x.SportID === s.SportID);
+    if (has) return { ...f, sports: f.sports.filter((x) => x.SportID !== s.SportID) };
+    if (f.sports.length >= MAX_SPORTS) return f;
+    return { ...f, sports: [...f.sports, { SportID: s.SportID, Kind: s.Kind, NameHr: s.NameHr, NameEn: s.NameEn }] };
+};
+export const sportChosen = (f: Pick<CrForm, 'sports'>, sportID: number): boolean => f.sports.some((x) => x.SportID === sportID);
+/** Ostalo is chosen: its typed name opens under the list. */
+export const otherChosen = (f: Pick<CrForm, 'sports'>): boolean => f.sports.some((x) => x.Kind === 'other');
+
+/**
+ * THE LIVE LINE under the list: what each chosen sport switches on, in the words of a feature group (the courts and the
+ * booking "tereni i rezervacije", the lessons "privatni sati", the ladder and the tournaments "rang-lista i turniri"). A sport
+ * that switches nothing on has the basic line. The words are `app:clubRequest.featureGroup.<group>`.
+ */
+export type FeatureGroup = 'courts' | 'lessons' | 'competition';
+export const FEATURE_GROUP: Record<ClubFeatureKey, FeatureGroup> = {
+    courts: 'courts', booking: 'courts', courtPrices: 'courts', lessons: 'lessons', ladder: 'competition', tournaments: 'competition',
+};
+export const FEATURE_GROUP_KEY: Record<FeatureGroup, string> = {
+    courts: 'app:clubRequest.featureGroup.courts', lessons: 'app:clubRequest.featureGroup.lessons', competition: 'app:clubRequest.featureGroup.competition',
+};
+export interface SportLine { name: string; groups: FeatureGroup[] }
+export const sportsLines = (f: Pick<CrForm, 'sports' | 'otherName'>, lang: string): SportLine[] =>
+    f.sports.map((x) => {
+        const groups: FeatureGroup[] = [];
+        for (const k of offeredBy([x.Kind])) if (!groups.includes(FEATURE_GROUP[k])) groups.push(FEATURE_GROUP[k]);
+        return { name: sportName({ ...x, Name: x.Kind === 'other' ? f.otherName : '' }, lang), groups };
+    });
 
 /** The live note (as before): what the tax profile switches, two sentences' keys. */
 export const switchNote = (f: Pick<CrForm, 'legalForm' | 'inVat' | 'profitTax' | 'bookkeeping'>): [string, string] => {

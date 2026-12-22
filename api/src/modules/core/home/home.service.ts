@@ -14,7 +14,7 @@ import { ChildInput, HomeAnswer, Level, Row, childOf, homeOf, todayOf } from './
  * one that touches health data is MedicalMine (own records and FULL guardians' children only, which PLAN §5.8 does not log), and
  * nothing here touches criminal-record data.
  */
-export const HOME_PROCS = ['PersonsMine', 'MembersMine', 'EventsMine', 'MemberFeesMine', 'ClubAnnouncementsMine', 'PollsMine', 'MedicalMine', 'MemberConsentsMine'] as const;
+export const HOME_PROCS = ['PersonsMine', 'MembersMine', 'EventsMine', 'MemberFeesMine', 'ClubAnnouncementsMine', 'PollsMine', 'MedicalMine', 'MemberConsentsMine', 'BookingsMine', 'TournamentsMine'] as const;
 export const CHILD_PROCS = ['PersonGet', 'MembersMine', 'EventsMine', 'MemberAttendanceGet', 'MemberFeesMine', 'MedicalMine', 'MemberConsentsMine'] as const;
 export const TODAY_PROCS = ['ClubTodayGet', 'ClubEventsList'] as const;
 type HomeProc = typeof HOME_PROCS[number] | typeof CHILD_PROCS[number] | typeof TODAY_PROCS[number];
@@ -46,7 +46,7 @@ export class HomeService {
     /** HOME ("Moje" mode): every part of all my people, in one answer. */
     async mine(requestID: string, userID: number): Promise<HomeAnswer> {
         const today = zagrebToday();
-        const [persons, members, events, fees, ann, polls, medical, consents] = await Promise.all([
+        const [persons, members, events, fees, ann, polls, medical, consents, bookings, tournaments] = await Promise.all([
             this.call(requestID, 'PersonsMine', [userID]),
             this.call(requestID, 'MembersMine', [userID]),
             this.call(requestID, 'EventsMine', [userID, today, addDays(today, HOME_DAYS_AHEAD)]),
@@ -55,6 +55,10 @@ export class HomeService {
             this.call(requestID, 'PollsMine', [userID, 0]),
             this.call(requestID, 'MedicalMine', [userID]),
             this.call(requestID, 'MemberConsentsMine', [userID, 0]),
+            // task 70: today's court bookings (Početna's tile)
+            this.call(requestID, 'BookingsMine', [userID, today, today]),
+            // task 74: my people's tournament matches (Početna's "Meč danas" on the day)
+            this.call(requestID, 'TournamentsMine', [userID]),
         ]);
         return homeOf({
             today, nowIso: new Date().toISOString().slice(0, 19) + 'Z',
@@ -62,6 +66,8 @@ export class HomeService {
             members: pickSet(members['data'], 'members'), events: pickSet(events['data'], 'events'), fees: pickSet(fees['data'], 'members'),
             announcements: pickSet(ann['data'], 'announcements'), polls: pickSet(polls['data'], 'polls'), medical: pickSet(medical['data'], 'members'),
             consentMembers: pickSet(consents['data'], 'members'), consentCurrent: pickSet(consents['data'], 'current'),
+            bookings: pickSet(bookings['data'], 'bookings'),
+            tournamentMatches: pickSet(tournaments['data'], 'matches'),
         });
     }
 

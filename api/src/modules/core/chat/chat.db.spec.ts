@@ -82,7 +82,7 @@ describeWithMysql('the chat on the real database: the roster, the access, the ci
         const clubID = await ins('INSERT INTO `Clubs` (`Oib`, `LegalName`, `ShortName`, `Slug`, `Status`) VALUES (?, ?, ?, ?, ?)',
             [stamp.slice(-11).padStart(11, '8'), `Chat spec ${stamp}`, `Chat ${stamp}`, `chat-spec-${stamp}`, 'active']);
         const season = await ins('INSERT INTO `Seasons` (`ClubID`, `Name`, `StartDate`, `EndDate`, `IsCurrent`) VALUES (?, ?, ?, ?, 1)', [clubID, 'Spec', yearsAgo(1), yearsAgo(-1)]);
-        const section = await ins("INSERT INTO `Sections` (`ClubID`, `Sport`) VALUES (?, 'Spec')", [clubID]);
+        const section = await ins("INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`) VALUES (?, (SELECT `SportID` FROM `Sports` WHERE `Code` = 'ostalo'), 'Spec')", [clubID]);
         const groups: number[] = [];
         for (let i = 0; i < n; i++) {
             groups.push(await ins('INSERT INTO `ClubGroups` (`ClubID`, `SeasonID`, `SectionID`, `Name`, `Active`, `ParentsChat`) VALUES (?, ?, ?, ?, ?, ?)',

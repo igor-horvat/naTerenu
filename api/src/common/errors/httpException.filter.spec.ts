@@ -4,6 +4,7 @@ import type { ArgumentsHost } from '@nestjs/common';
 import type { HttpAdapterHost } from '@nestjs/core';
 
 import { AllExceptionFilter, redactErrorText } from './httpException.filter';
+import { CodedException } from './codedException';
 import { ErrorCodeService } from './errorCode.service';
 
 /**
@@ -65,6 +66,13 @@ describe('AllExceptionFilter', () => {
         expect(logged).not.toContain('invites');
         expect(SECRETS.filter((s) => logged.includes(s))).toEqual([]);
         expect(reply).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ statusCode: 406, message: '100901' }), 406);
+    });
+
+    it('a refusal that names something (CodedException, task 71) carries its params; a plain one none', () => {
+        const coded = run(new CodedException(118078, { rule: 'Večer' }));
+        expect(coded.reply).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ statusCode: 406, message: '118078', params: { rule: 'Večer' } }), 406);
+        const plain = run(new HttpException('118078', HttpStatus.NOT_ACCEPTABLE));
+        expect(plain.answer).not.toContain('params');
     });
 
     it('A BODY THAT IS NOT JSON: neither the log nor the answer quotes it (a sign-in with a typo carried its password)', () => {

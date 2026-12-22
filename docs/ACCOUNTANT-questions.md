@@ -9,6 +9,10 @@ primitaka i izdataka za 2026. kao PDF i Excel (konzola → Blagajna → Knjige, 
 izmjene povećajte `version` u definiciji, a potvrdu knjigovođe upišite u konzoli (Sustav → Knjige: potvrda knjigovođe); do tada svaka
 stranica nosi „NACRT”.*
 
+*Dopunjeno 21. 12. 2026. (zadatak 71): odjeljak **H. Najam terena** (cijene terena za članove i goste, teniski i drugi klubovi s
+reketom). Kad stigne odgovor: vrsta „Najam terena” je red `court` u `treasuryTypes.sql`; obavijest o fiskalizaciji na ekranima s
+cijenama ovisi o poreznom profilu kluba (`ClubTaxSwitchesGet`).*
+
 ---
 
 Poštovani,
@@ -109,7 +113,7 @@ ukupno. I ova knjiga na svakoj stranici prenosi zbrojeve (prijenos i donos).
 Svaki primitak i izdatak ima vrstu (o vrsti ovisi i porezni tretman).
 
 **Primici (sada):** Članarina · Trenarina · Kamp i pripreme · Kotizacija · Ulaznice · Šank · Najam · Sponzorstvo · Donacija · Potpora
-(proračun, zajednica) · Ostali primici.
+(proračun, zajednica) · Ostali primici · **Najam terena** (od zadatka 71: rezervacije terena, odjeljak H).
 
 **Izdaci (nacrt):** Najam dvorane i terena · Oprema · Suci i natjecanja · Putni troškovi · Naknade trenerima · Bankovne naknade · Ostali izdaci.
 
@@ -132,11 +136,39 @@ Svaki primitak i izdatak ima vrstu (o vrsti ovisi i porezni tretman).
     napisala da članarina za koju udruga daje usluge „predstavlja naknadu”, a 19. 6. 2026. da je kotizacija usluga za koju svaki platitelj
     dobiva račun. Je li za udrugu izvan sustava PDV-a koja nije obveznik poreza na dobit **trenarina članarina ili naknada za uslugu**?
     Treba li za trenarinu, kamp ili kotizaciju izdati račun? Ako treba, mislite li da bi trebalo tražiti mišljenje Porezne uprave?
+    **Isto pitanje za privatne satove s trenerom** (klubovi s terenima, od prosinca 2026.): član plaća **pojedinačni sat** (npr. 25 € po
+    igraču, zaduženje pri rezervaciji ili nakon održanog sata) ili **paket** (npr. 5 sati za 110 €, vrijedi 10 tjedana od kupnje; jedno
+    zaduženje pri kupnji, svaki sat troši jedan). Aplikacija ih vodi s vrstom prihoda **„Trenarina / škola sporta”**, kao trenarinu, s pozivom na broj
+    HR01 i uplatnicom. Je li to ispravno, ili je privatni sat usluga s vlastitom vrstom primitka? Treba li za sat ili paket izdati
+    račun? Kasno otkazivanje i nedolazak naplaćuju se po pravilu kluba: jesu li iste vrste? Paket koji član ne potroši do isteka
+    ostaje klubu: treba li to posebno knjižiti?
 
 ## G. Izvoz za knjigovođu
 
 22. Izvoz svih unosa (CSV i Excel; ZIP s prilozima) ima: datum, račun, vrstu kretanja, vrstu, iznos, primitak, izdatak, opis, partnera i
     njegov OIB, broj računa ili dokumenta, blagajničku ispravu, člana, izvor, storno-veze, referencu banke i priloge. Je li to dovoljno?
     Kako želite da se prilozi imenuju?
+
+## H. Najam terena (klubovi s terenima za tenis, padel, squash …)
+
+Klub s terenima određuje cijenu sata: **članu** (može biti i 0 €, npr. danju), **gostu** (kad u rezervaciji igra netko tko nije član) i
+po želji **dodatak za rasvjetu**. Rezervacija s cijenom postaje **zaduženje na računu člana** (vrsta primitka „Najam terena”, s pozivom na
+broj HR01), za svaku rezervaciju ili jednom mjesečno („Tereni, studeni 2026: 6 h”). Plaća se uplatnicom HUB-3A na račun kluba ili
+gotovinom u klubu (blagajnik izdaje potvrdu o uplati i blagajničku uplatnicu). Kartično plaćanje nije izrađeno. Aplikacija **ne izdaje
+račune**.
+
+23. Je li „Najam terena” ispravna vrsta primitka za ono što **članovi** plaćaju za teren? Treba li najam članovima i najam **gostima**
+    voditi kao dvije vrste?
+24. Je li iznajmljivanje terena **gostima (nečlanovima)** za udrugu **gospodarska djelatnost** koja podliježe porezu na dobit? Ako jest:
+    od kojeg iznosa ili u kojem slučaju, i treba li je klub voditi odvojeno od ostalih primitaka?
+25. **Gost plaća gotovinom u klubu.** Aplikacija tu uplatu vodi na člana koji ga je doveo (rezervacija je članova, cijena je gostova) i
+    daje potvrdu o uplati, koja nije račun. Treba li gostu izdati **račun**, i mora li to biti **fiskalizirani račun**? Vrijedi li isto
+    za člana koji svoj sat plati gotovinom?
+26. **Kasno otkazivanje** (pola ili cijela cijena, po pravilu kluba) i **naknada za nedolazak** naplaćuju se iako teren nije korišten.
+    Jesu li i to „Najam terena” ili druga vrsta (npr. ostali primici)?
+27. Je li jedno **mjesečno zaduženje** s opisom „Tereni, studeni 2026: 6 h” dovoljna isprava za knjigu, ili uz njega treba popis
+    termina (dan, sat, teren)?
+28. Klub koji je u sustavu PDV-a, obveznik poreza na dobit ili nije udruga na ekranima s cijenama dobiva obavijest „Na Terenu ne izdaje
+    fiskalizirane račune ni eRačune”. Treba li toj obavijesti još nešto, npr. da cijene uključuju PDV?
 
 Hvala vam! Vaš odgovor mijenja samo stupce i nazive, a ne podatke koje klub upisuje.

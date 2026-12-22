@@ -1,4 +1,4 @@
-import type { ClubRole } from '@library/services/clubsService';
+import type { ClubFeatureKey, ClubRole } from '@library/services/clubsService';
 
 /**
  * The console's menu, ONE list (PLAN §2.5): the sidebar, the header search's "go to" commands and the router's
@@ -15,6 +15,11 @@ import type { ClubRole } from '@library/services/clubsService';
  *
  * The API decides again on every call (a role per (user, club), checked in the procs): hiding an entry is a
  * convenience, not the security boundary.
+ *
+ * `feature` (task 69, PLAN §4.17) ties a club entry to what the club's sports switch on (`clubFeatures()`): the entry is shown, and its
+ * route let in, only while that feature is ON for the club picked in the header (offered by an active section's sport, built, not
+ * switched off in Postavke kluba › Moduli). Task 70 added the first two: Tereni (`courts`) and Rezervacije (`booking`); task 71 the
+ * prices inside Tereni (`courtPrices`), task 72 Privatni sati (`lessons`), task 73 Rang-liste (`ladder`), task 74 Turniri (`tournaments`).
  *
  * `task` marks an item a later build task fills (PLAN §11): its route shows a placeholder naming the task. Since task 25 no Phase 1
  * entry carries one (the mechanism stays for the later phases).
@@ -38,6 +43,8 @@ export interface MenuEntry {
      * sub-navigation. Task 25: Obveze, inside Uprava for the president and the secretary, its own item for the treasurer.
      */
     sub?: string;
+    /** audience 'club' only (task 69): shown only while this feature is on for the picked club (MenuAccess.features). */
+    feature?: ClubFeatureKey;
 }
 
 const ALL: readonly BoardRole[] = ['president', 'treasurer', 'secretary'];
@@ -58,6 +65,20 @@ export const MENU: readonly MenuEntry[] = [
     { key: 'debtors', path: '/club/debtors', icon: '⏰', audience: 'club', roles: MONEY },
     // Task 16: the club's month (read only; events are made in the app's "Klub" mode)
     { key: 'calendar', path: '/club/calendar', icon: '📅', audience: 'club', roles: ALL },
+    // Task 70: Tereni -- the courts, their hours in periods, the booking rules, the blocks (the president and the secretary change
+    // them, the treasurer reads them and adds blocks: ClubCourtsGet's my.CanEdit / CanBlock); Rezervacije -- the day and week grid,
+    // the list, the CSV, a cancel with a reason. Only for a club whose sports switch them on (feature: the procs' ClubFeatureCheck).
+    { key: 'courts', path: '/club/courts', icon: '🎾', audience: 'club', roles: ALL, feature: 'courts' },
+    { key: 'bookings', path: '/club/bookings', icon: '🗓', audience: 'club', roles: ALL, feature: 'booking' },
+    // Task 72: Privatni sati -- which coaches give lessons (the president and the secretary), the types and their packs, the billing
+    // (the president and the treasurer), the lessons, the coach hours with the CSV, the packs bought (ClubLessonsGet's my.*).
+    { key: 'lessons', path: '/club/lessons', icon: '🧑‍🏫', audience: 'club', roles: ALL, feature: 'lessons' },
+    // Task 73: Rang-liste -- the club's ladders and their rules (the president and the secretary), the disputes to decide, a ladder's
+    // order with the hand move and its moves (ClubLaddersGet's my.CanEdit; the coach reads).
+    { key: 'ladders', path: '/club/ladders', icon: '🪜', audience: 'club', roles: ALL, feature: 'ladder' },
+    // Task 74: Turniri -- the club's tournaments, their events, the entries (a guest by name), the seeds, the draw, the order of play on
+    // the courts, the results and the two PDFs (the president and the secretary run them: ClubTournamentsGet's my.CanEdit; the rest read).
+    { key: 'tournaments', path: '/club/tournaments', icon: '🏆', audience: 'club', roles: ALL, feature: 'tournaments' },
     // Task 17: the numbers, the sheets with their corrections, the Excel (sheets are taken in the app's "Klub" mode)
     { key: 'attendance', path: '/club/attendance', icon: '✅', audience: 'club', roles: PAPERS },
     { key: 'treasury', path: '/club/treasury', icon: '📒', audience: 'club', roles: MONEY },
@@ -80,6 +101,8 @@ export const MENU: readonly MenuEntry[] = [
     { key: 'clubRequests', path: '/admin/club-requests', icon: '📥', audience: 'ourAdmin' },
     { key: 'rno', path: '/admin/rno', icon: '🏛', audience: 'ourAdmin' },
     { key: 'contracts', path: '/admin/contracts', icon: '📑', audience: 'ourAdmin' },
+    // Task 69: the sports list -- names, kinds (what a club with the sport is offered), the default medical interval
+    { key: 'sports', path: '/admin/sports', icon: '🎾', audience: 'ourAdmin' },
     // ---- the platform (ported from weAndMe; Users.Role <= 1)
     { key: 'home', path: '/home', icon: '◈', audience: 'platform' },
     { key: 'users', path: '/users', icon: '☰', audience: 'platform' },
@@ -108,11 +131,14 @@ export interface MenuAccess {
     ourAdmin: boolean;
     /** Users.Role <= 1. */
     platform: boolean;
+    /** Task 69: the features ON for the picked club (GET /clubs' `features`, IsOn 1). */
+    features: readonly string[];
 }
 
-export const canSee = (entry: Pick<MenuEntry, 'audience' | 'roles'>, access: MenuAccess): boolean => {
+export const canSee = (entry: Pick<MenuEntry, 'audience' | 'roles' | 'feature'>, access: MenuAccess): boolean => {
     switch (entry.audience) {
-        case 'club': return access.club && (entry.roles ?? ALL).some((r) => access[r]);
+        case 'club': return access.club && (entry.roles ?? ALL).some((r) => access[r])
+            && (entry.feature === undefined || access.features.includes(entry.feature));
         case 'ourAdmin': return access.ourAdmin;
         case 'platform': return access.platform;
         default: return false;

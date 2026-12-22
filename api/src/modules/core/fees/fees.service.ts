@@ -51,6 +51,8 @@ export class FeesService {
     runDiscard(r: string, userID: number, runID: number) { return this.call(r, 'ClubChargeRunDiscard', [userID, runID]); }
     /** The daily job's step (no caller). */
     runsDaily(r: string, day: string) { return this.call(r, 'ChargeRunsDaily', [day]); }
+    /** Task 71: the month's court charges of every active club from its day (mysql/proc/CourtPrices/CourtChargesDaily). */
+    courtChargesDaily(r: string, day: string) { return this.call(r, 'CourtChargesDaily', [day]); }
 
     // ---- charges
     charges(r: string, userID: number, clubID: number, period: string, status: string, groupID: number, search: string) {

@@ -100,7 +100,7 @@ account adm Admin; $Q -e "UPDATE Users SET Role=0 WHERE Email='$(E adm)'"; login
 req POST /clubs/admin "$ADM" "{\"Password\":\"$PW\",\"LegalName\":\"Nogometni klub E6 $RUN\",\"ShortName\":\"E6 $RUN\",\"City\":\"Zagreb\",\"PresidentEmail\":\"$(E pres)\",\"PresidentName\":\"Petra\",\"Oib\":\"$(oib)\"}"
 expect "our admin creates a club" 201 '.ClubID > 0'; C=$(j .ClubID)
 $Q -e "INSERT INTO Seasons (ClubID, Name, StartDate, EndDate, IsCurrent) VALUES ($C, '2026/27', '2026-08-01', '2027-07-31', 1);
-       INSERT INTO Sections (ClubID, Sport) VALUES ($C, 'Nogomet');
+       INSERT INTO Sections (ClubID, SportID, Sport) VALUES ($C, (SELECT SportID FROM Sports WHERE Code = 'nogomet'), 'Nogomet');
        INSERT INTO ClubGroups (ClubID, SeasonID, SectionID, Name) SELECT $C, (SELECT SeasonID FROM Seasons WHERE ClubID=$C), (SELECT SectionID FROM Sections WHERE ClubID=$C), 'U11';"
 G=$($Q -N -e "SELECT GroupID FROM ClubGroups WHERE ClubID=$C AND Name='U11'")
 # Task 11 built the real form: it shows only for an ACTIVE club whose form is OPEN, at the club's own slug.

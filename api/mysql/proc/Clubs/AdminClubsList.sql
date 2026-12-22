@@ -4,13 +4,15 @@ DELIMITER $$
 CREATE PROCEDURE `AdminClubsList`(
     IN _AdminUserID INT UNSIGNED,
     IN _Search      VARCHAR(100),      -- '' = all; matches the names, the slug, the OIB, the city
-    IN _Status      VARCHAR(10)        -- '' = all
+    IN _Status      VARCHAR(10),       -- '' = all
+    IN _SportID     INT UNSIGNED       -- task 69: 0 / NULL = all; else the clubs with an active section of that sport
 )
 MyProc:BEGIN
     -- The console's Klubovi (our admin, Users.Role 0 or the admin-area role 1 to read).
     -- Codes: 115203.
     -- Sets: clubs (ClubID, ShortName, LegalName, Oib, Slug, City, Status, StatusAt, PlanID,
-    --       Roles (active role rows), Presidents (names), HasDpa, CreatedAt).
+    --       Roles (active role rows), Presidents (names), HasDpa, CreatedAt, SportIDs '7,17', SportsHr, SportsEn: the
+    --       active sections' sports, Ostalo's under the club's own name).
     DECLARE mysysrole TINYINT UNSIGNED DEFAULT NULL;
     DECLARE mylike VARCHAR(110) DEFAULT '';
     SELECT `Role` INTO mysysrole FROM `Users`
@@ -25,9 +27,20 @@ MyProc:BEGIN
             FROM `ClubRoles` r INNER JOIN `Users` u ON u.`UserID` = r.`UserID`
             WHERE r.`ClubID` = c.`ClubID` AND r.`Role` = 'president' AND r.`Active` = 1) AS `Presidents`,
         EXISTS (SELECT 1 FROM `ClubContracts` k WHERE k.`ClubID` = c.`ClubID` AND k.`Kind` = 'dpa' AND k.`Status` = 'signed') AS `HasDpa`,
-        c.`CreatedAt`
+        c.`CreatedAt`,
+        (SELECT IFNULL(GROUP_CONCAT(s.`SportID` ORDER BY sp.`SortOrder`, s.`Sport` SEPARATOR ','), '')
+            FROM `Sections` s INNER JOIN `Sports` sp ON sp.`SportID` = s.`SportID`
+            WHERE s.`ClubID` = c.`ClubID` AND s.`Active` = 1) AS `SportIDs`,
+        (SELECT IFNULL(GROUP_CONCAT(IF(sp.`Kind` = 'other', s.`Sport`, sp.`NameHr`) ORDER BY sp.`SortOrder`, s.`Sport` SEPARATOR ', '), '')
+            FROM `Sections` s INNER JOIN `Sports` sp ON sp.`SportID` = s.`SportID`
+            WHERE s.`ClubID` = c.`ClubID` AND s.`Active` = 1) AS `SportsHr`,
+        (SELECT IFNULL(GROUP_CONCAT(IF(sp.`Kind` = 'other', s.`Sport`, sp.`NameEn`) ORDER BY sp.`SortOrder`, s.`Sport` SEPARATOR ', '), '')
+            FROM `Sections` s INNER JOIN `Sports` sp ON sp.`SportID` = s.`SportID`
+            WHERE s.`ClubID` = c.`ClubID` AND s.`Active` = 1) AS `SportsEn`
         FROM `Clubs` c
         WHERE (IFNULL(_Status, '') = '' OR c.`Status` = _Status)
+          AND (IFNULL(_SportID, 0) = 0 OR EXISTS (SELECT 1 FROM `Sections` s
+                                                  WHERE s.`ClubID` = c.`ClubID` AND s.`SportID` = _SportID AND s.`Active` = 1))
           AND (TRIM(IFNULL(_Search, '')) = '' OR c.`ShortName` LIKE mylike OR c.`LegalName` LIKE mylike
                OR c.`Slug` LIKE mylike OR c.`Oib` LIKE mylike OR c.`City` LIKE mylike)
         ORDER BY c.`ClubID` DESC

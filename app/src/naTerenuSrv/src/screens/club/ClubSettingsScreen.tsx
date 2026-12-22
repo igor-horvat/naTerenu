@@ -14,7 +14,7 @@ import { useClubsAdminService } from '@/services/clubsAdminService';
 import { dateLocale } from '@/i18n';
 import { isReadOnly } from '@/utils/readOnly';
 import { BlobImg, StatusBadge, dayOf, euro, parseEuro, useClubDetail } from './clubUi';
-import { PlacesPanel, SafeguardingPanel, SectionsPanel } from './ClubStructurePanels';
+import { FeaturesPanel, PlacesPanel, SafeguardingPanel, SectionsPanel } from './ClubStructurePanels';
 import { SettingsNav } from './ClubExportScreen';
 
 /**
@@ -56,7 +56,7 @@ const emptyBank = (holder: string): BankForm => ({ id: 0, iban: '', bank: '', ho
 
 export const ClubSettingsScreen: React.FC = () => {
     const { t } = useTranslation('srv');
-    const { club, reload: reloadClubs } = useClub();
+    const { club, refresh: refreshClubs, isPresident } = useClub();
     const svc = useClubsService();
     const files = useClubsAdminService();
     const clubID = club?.ClubID ?? 0;
@@ -118,7 +118,7 @@ export const ClubSettingsScreen: React.FC = () => {
         if (r.success) {
             setNote({ panel, kind: 'success', text: t('common.saved') });
             void reload();
-            if (patch.ShortName !== undefined) void reloadClubs();
+            if (patch.ShortName !== undefined) void refreshClubs();
         } else {
             setNote({ panel, kind: 'error', text: r.error ?? t('common.error') });
         }
@@ -297,7 +297,9 @@ export const ClubSettingsScreen: React.FC = () => {
                 {saveButton('tax', taxPatch)}
             </Panel>
 
-            {data ? <SectionsPanel clubID={clubID} data={data} off={off} reload={() => { void reload(); }} /> : null}
+            {data ? <SectionsPanel clubID={clubID} data={data} off={off} reload={() => { void reload(); void refreshClubs(); }} /> : null}
+            {/* task 69: what the club's sports switch on (Moduli). */}
+            {data ? <FeaturesPanel clubID={clubID} data={data} off={off} isPresident={isPresident} reload={() => { void reload(); void refreshClubs(); }} /> : null}
             {data ? <PlacesPanel clubID={clubID} data={data} off={off} reload={() => { void reload(); }} /> : null}
             {data ? <SafeguardingPanel clubID={clubID} data={data} off={off} reload={() => { void reload(); }} /> : null}
 

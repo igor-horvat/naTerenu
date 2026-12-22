@@ -230,12 +230,17 @@ describe('THE PROCS, HELD TO THEIR RULES (PLAN §4.14, §5.12)', () => {
     it('THE TYPES: the income types are the fee plans\' and the not-a-fee ones; the seed file and the transform carry the same rows; the files are swept and referenced', () => {
         const seed = readFileSync(join(API, 'mysql/defaultData/treasuryTypes.sql'), 'utf8');
         const inCodes = [...seed.matchAll(/\('in',\s+'(\w+)'/g)].map((m) => m[1]).sort();
-        const fee = /`IncomeType`\s+enum\(([^)]*)\)/.exec(readFileSync(join(API, 'mysql/tables/228_FeePlans.sql'), 'utf8'))![1].split(',').map((x) => x.replace(/'/g, '').trim());
+        // the charges' income types: the fee plans' five + task 71's 'court' (a court's charge has no plan)
+        const fee = /`IncomeType`\s+enum\(([^)]*)\)/.exec(readFileSync(join(API, 'mysql/tables/233_Charges.sql'), 'utf8'))![1].split(',').map((x) => x.replace(/'/g, '').trim());
+        expect(fee).toEqual(expect.arrayContaining(/`IncomeType`\s+enum\(([^)]*)\)/.exec(readFileSync(join(API, 'mysql/tables/228_FeePlans.sql'), 'utf8'))![1].split(',').map((x) => x.replace(/'/g, '').trim())));
         expect(inCodes).toEqual([...new Set([...fee, ...NOT_FEE_TYPES.filter((x) => x !== 'transfer')])].sort());
         expect([...seed.matchAll(/\('out',\s+'(\w+)'/g)].map((m) => m[1])).toEqual(['rent', 'equipment', 'competition', 'travel', 'coach_fees', 'bank_fees', 'other']);
         const transform = readFileSync(join(API, 'mysql/transform/ver16_to_ver17.sql'), 'utf8');
         const rowsOf = (s: string) => s.slice(s.indexOf('INSERT INTO `tmpTreasuryTypeSeed`'), s.indexOf('INSERT INTO `TreasuryTypes`'));
-        expect(rowsOf(transform)).toBe(rowsOf(seed));
+        // the v17 transform carries the seed's rows as they were then; task 71's court row came with ver22_to_ver23 (an upsert of its own)
+        const court = /^\s*\('in',\s+'court',[^\n]*\n/m;
+        expect(rowsOf(transform)).toBe(rowsOf(seed).replace(court, ''));
+        expect(readFileSync(join(API, 'mysql/transform/ver22_to_ver23.sql'), 'utf8')).toContain("VALUES ('in', 'court', 'Najam terena', 'Court rental', 'plan', 75, 1)");
         for (const t of ['TreasuryTypes', 'TreasuryAccounts', 'TreasuryEntries', 'TreasuryFiles', 'MonthClosings']) expect(transform).toContain(`CREATE TABLE IF NOT EXISTS \`${t}\``);
         expect(SWEPT_PREFIXES).toContain('treasury/');
         expect(readFileSync(join(API, 'mysql/proc/Admin/S3ReferencedKeysGet.sql'), 'utf8')).toContain("'TreasuryFiles.S3Key'");

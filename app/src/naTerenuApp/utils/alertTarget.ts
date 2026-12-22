@@ -63,5 +63,19 @@ export function alertTarget(type: string | null | undefined, refID?: unknown, co
     // Task 19: a club's announcement, or its correction -> that announcement. Task 24: a club's poll -> that poll.
     if ((kind === 'announcement' || kind === 'announcement_corrected') && ref) return { push: { screen: 'announcement', announcementID: ref } };
     if (kind === 'poll' && ref) return { push: { screen: 'poll', pollID: ref } };
+    // Task 70: a court booking the club cancelled -> that booking (its reason, the club's contact).
+    if (kind === 'booking_cancelled' && ref) return { push: { screen: 'booking', bookingID: ref } };
+    // Task 72: a private lesson booked with me (the coach) or cancelled (the players' adults, the coach) -> that lesson.
+    if ((kind === 'lesson_booked' || kind === 'lesson_cancelled') && ref) return { push: { screen: 'lesson', lessonID: ref } };
+    // Task 73: a ladder challenge made, answered, near its deadline, a result to confirm, disputed, decided -> that challenge; a hand
+    // move by the board -> that ladder.
+    if ((kind === 'ladder_challenged' || kind === 'ladder_answered' || kind === 'ladder_deadline' || kind === 'ladder_result' || kind === 'ladder_disputed'
+        || kind === 'ladder_decided') && ref) return { push: { screen: 'challenge', challengeID: ref } };
+    if (kind === 'ladder_moved' && ref) return { push: { screen: 'ladder', ladderID: ref } };
+    // Task 74: a partner's question, an entry answered or withdrawn -> that tournament; a draw made -> that event; a match set on a
+    // court, a result to confirm or confirmed, a dispute (the board's) -> that match.
+    if ((kind === 'tournament_partner' || kind === 'tournament_entry') && ref) return { push: { screen: 'tournaments', tournamentID: ref } };
+    if (kind === 'tournament_draw' && ref) return { push: { screen: 'tournaments', eventID: ref } };
+    if ((kind === 'tournament_match' || kind === 'tournament_result' || kind === 'tournament_disputed') && ref) return { push: { screen: 'tournamentMatch', matchID: ref } };
     return null;
 }

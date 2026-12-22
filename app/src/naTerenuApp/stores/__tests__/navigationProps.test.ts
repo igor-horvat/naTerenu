@@ -228,12 +228,14 @@ function holds(files: string[], allowed: Record<string, string[]>) {
 describe('screens take their navigation as props (task 45, weAndMe\'s 49 G1, tempoLab\'s 89 and 90)', () => {
     it('reads every screen, its parts and the components only screens use (found from the imports)', () => {
         // Task 46: SizeScreen (Postavke › Prikaz › Veličina) and WhatIsScreen (Što je ovo?); task 48: PersonPickScreen (Za koga?);
-        // task 66: SoonScreen and SoonTabScreen went (unreachable placeholders).
-        assert.equal(SCREENS.length, 52, SCREENS.join(', '));
+        // task 66: SoonScreen and SoonTabScreen went (unreachable placeholders); task 70: BookCourtScreen (Rezerviraj teren),
+        // BookingScreen (Rezervacija) and KlubCourtsScreen ("Klub" ☰ › Tereni); task 72: LessonsScreen ("Moje" ☰ › Privatni sati),
+        // LessonScreen (one lesson) and KlubLessonsScreen ("Klub" ☰ › Privatni sati).
+        assert.equal(SCREENS.length, 64, SCREENS.join(', ')); // task 73: LadderScreen, ChallengeScreen, KlubLadderScreen; task 74: TournamentsScreen, TournamentMatchScreen, KlubTournamentsScreen
         assert.deepEqual(BESIDE, [['WhatsNewScreen', 'screens/AboutScreen/WhatsNewScreen.tsx']]);
         for (const s of SCREENS) assert.ok(existsSync(join(root, screenFile(s))), s);
         for (const s of TAB_ROOTS) assert.ok(SCREENS.includes(s), s);
-        assert.equal(PUSHED.length, 47);
+        assert.equal(PUSHED.length, 59);
         assert.ok(screenFiles.length > SCREENS.length, 'the screens\' own parts are read too');
         // App.tsx's own: the swipe's scope and levels (shared with the screens), the attendance outbox's runner, "get the app";
         // and utils/rosterView.ts takes RosterStatusIcons' `RosterStatus` type (utils/medical.ts did until task 66). Shared ones are held with the rest of the code.
@@ -336,7 +338,7 @@ describe('screens take their navigation as props (task 45, weAndMe\'s 49 G1, tem
         const store = code('stores/useAppNavigationStore.ts');
         const union = store.slice(store.indexOf('export type NavScreen'), store.indexOf('const PUBLIC_SCREENS'));
         const names = [...union.matchAll(/\| \{ screen: '(\w+)'/g)].map((m) => m[1]);
-        assert.equal(names.length, 48);
+        assert.equal(names.length, 60); // task 70: bookCourt, booking, klubCourts; task 72: lessons, lesson, klubLessons; task 73: ladder, challenge, klubLadder; task 74: tournaments, tournamentMatch, klubTournaments
         for (const n of Object.keys(OTHER_NAME)) assert.ok(names.includes(n), `OTHER_NAME's ${n} is a member`);
         const cases = [...nav.matchAll(/\bcase '(\w+)':/g)].map((m) => m[1]);
         assert.deepEqual([...cases].sort(), [...names].sort(), 'one case each');

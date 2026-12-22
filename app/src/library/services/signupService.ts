@@ -36,7 +36,8 @@ export interface ClubPublicPage {
         ShowSports: number; ShowGroups: number; ShowContact: number;
         ContactEmail: string; ContactPhone: string; Website: string; Address: string; PostalCode: string;
     };
-    sports: Array<{ Sport: string }>;
+    /** Task 69: Sport the Croatian name, NameEn the English one (Ostalo's typed name in both), Kind the sport's kind. */
+    sports: Array<{ Sport: string; NameEn?: string; Kind?: string }>;
     groups: Array<{ Name: string; Sport: string; BornFrom: string | null; BornTo: string | null }>;
 }
 /** GET /public/clubs/:slug/signup-form -- readable signed out. */

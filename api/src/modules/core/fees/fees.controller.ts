@@ -98,7 +98,7 @@ export class FeesController {
     @Roles('user')
     @ApiBearerAuth()
     @ApiOkResponse({ description: '{ FeePlanID, ClubID, PlanNo }: the new plan with its number in the club (P3 of every reference).' })
-    @ApiNotAcceptableResponse({ description: 'The DTO (42111), the plan\'s data (117602), a group of another season (117603), 9999 plans (117604), closed (117003), paused (117004).' })
+    @ApiNotAcceptableResponse({ description: 'The DTO (42111), the plan\'s data (117602), a group of another season (117603), 8999 plans (117604), closed (117003), paused (117004).' })
     async planAdd(@RequestID() requestID: string, @Param() param: ClubIdParam, @Body() body: FeePlanDto, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router POST clubs/:id/fees/plans => validationOK' });
         const row = pickRow((await this.fees.planSave(requestID, uid(res), param.ClubID, 0, body))['data'], 'plan') ?? {};

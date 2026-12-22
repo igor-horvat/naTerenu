@@ -61,6 +61,30 @@ export type NavScreen =
     | { screen: 'event'; eventID: number; date?: string }
     | { screen: 'klubEvents' }
     | { screen: 'klubEventForm'; eventID?: number; date?: string }
+    // Task 70 (PLAN §4.18): ☰ › Rezerviraj teren (/rezervacija; "Klub" › Tereni opens it with the club, a day, a court and a
+    // time picked: Rezerviraj za nekoga), one booking's page (/rezervacija/<id>: Raspored, Početna, an alert), "Klub" ☰ › Tereni
+    // (/klub/tereni: the day's sheet per court, a block).
+    | { screen: 'bookCourt'; clubID?: number; day?: string; placeID?: number; start?: string; challengeID?: number }
+    | { screen: 'booking'; bookingID: number }
+    | { screen: 'klubCourts' }
+    // Task 72 (PLAN §4.19): "Moje" ☰ › Privatni sati (/privatni-sati: my lessons and packs, Rezerviraj sat), one lesson's page
+    // (/privatni-sati/<id>: Raspored, an alert, the coach's times), "Klub" ☰ › Privatni sati (/klub/privatni-sati: the coach's own).
+    | { screen: 'lessons' }
+    | { screen: 'lesson'; lessonID: number }
+    | { screen: 'klubLessons' }
+    // Task 73 (PLAN §4.20): "Moje" ☰ › Rang-lista (/rang-lista: my clubs' ladders; /rang-lista/<id> one ladder, also "Klub"'s and an
+    // alert's), one challenge's page (/izazov/<id>: the ladder, an alert), "Klub" ☰ › Rang-liste (/klub/rang-liste: disputes, the ladders,
+    // Nova rang-lista). Rezerviraj teren from a challenge is `bookCourt` with its `challengeID`.
+    | { screen: 'ladder'; ladderID?: number }
+    | { screen: 'challenge'; challengeID: number }
+    | { screen: 'klubLadder' }
+    // Task 74 (PLAN §4.21): "Moje" ☰ › Turniri (/turniri: my clubs' tournaments; /turniri/<id> one tournament -- an alert of a partner's
+    // question or an entry --; /turniri/disciplina/<id> one event: entering, the draw round by round -- the draw's alert --), one match's
+    // page (/turnir-mec/<id>: the result, confirm, dispute; Početna's Meč danas, its alerts), "Klub" ☰ › Turniri (/klub/turniri: the day's
+    // order of play per court, results from the court side).
+    | { screen: 'tournaments'; tournamentID?: number; eventID?: number }
+    | { screen: 'tournamentMatch'; matchID: number }
+    | { screen: 'klubTournaments' }
     // Task 17: one occurrence's attendance sheet (/klub/evidencija/<event>/<day>), and ☰ › Evidencija (/klub/evidencija).
     | { screen: 'attendance'; eventID: number; date: string }
     | { screen: 'klubAttendance' }

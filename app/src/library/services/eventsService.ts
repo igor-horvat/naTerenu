@@ -85,7 +85,13 @@ export interface EventInput {
     MeetMinutes?: number | null; RepeatDays?: number; RepeatUntil?: string | null; RsvpOn?: number; RsvpDeadlineHours?: number; RsvpReasonNeeded?: number;
     Note?: string; Opponent?: string;
 }
-export interface EventWriteAnswer { EventID: number; ClubID: number; Scope?: EventScope; clashes?: EventClash[]; Told?: number; Mailed?: number }
+/** Task 70: a booking on a court the event now takes (`bookingsService` BookingClash; the board may cancel it with a reason). */
+export interface EventBookingClash {
+    BookingID: number; PlaceID: number; Court: string; StartLocal: string; EndLocal: string; ForName: string; BookedByName: string; Source: 'member' | 'staff';
+}
+export interface EventWriteAnswer {
+    EventID: number; ClubID: number; Scope?: EventScope; clashes?: EventClash[]; bookingClashes?: EventBookingClash[]; Told?: number; Mailed?: number;
+}
 
 // ---- helpers (words are each front end's; these only compute)
 

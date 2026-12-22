@@ -108,7 +108,7 @@ PRES_ID=$(uidOf pres); PRES2_ID=$(uidOf pres2); MAMA_U=$(uidOf mama); TATA_ID=$(
 C=$(Q -N -e "INSERT INTO Clubs (Oib, LegalName, ShortName, Slug, Status, City, PublicPage) VALUES (LPAD(RIGHT('$RUN', 10), 11, '7'), 'E2E klub $RUN', 'E2E26 $RUN', 'e2e26-$RUN', 'active', 'Zagreb', 1); SELECT LAST_INSERT_ID();")
 Q -e "INSERT INTO ClubRoles (ClubID, UserID, Role, FromDate) VALUES ($C, $PRES_ID, 'president', CURDATE()), ($C, $COACH_ID, 'coach', CURDATE()), ($C, $BLAG_ID, 'treasurer', CURDATE()), ($C, $SEC_ID, 'secretary', CURDATE());
       INSERT INTO Seasons (ClubID, Name, StartDate, EndDate, IsCurrent) VALUES ($C, '2026/27', '2026-08-01', '2027-07-31', 1);
-      INSERT INTO Sections (ClubID, Sport) VALUES ($C, 'Nogomet');
+      INSERT INTO Sections (ClubID, SportID, Sport) VALUES ($C, (SELECT SportID FROM Sports WHERE Code = 'nogomet'), 'Nogomet');
       INSERT INTO ClubGroups (ClubID, SeasonID, SectionID, Name, BornFrom, BornTo) SELECT $C, (SELECT SeasonID FROM Seasons WHERE ClubID=$C), (SELECT SectionID FROM Sections WHERE ClubID=$C), 'U11', '2015-01-01', '2016-12-31';"
 G=$(Q -N -e "SELECT GroupID FROM ClubGroups WHERE ClubID=$C")
 Q -e "INSERT INTO GroupCoaches (ClubRoleID, GroupID, Kind) SELECT ClubRoleID, $G, 'main' FROM ClubRoles WHERE ClubID=$C AND UserID=$COACH_ID"

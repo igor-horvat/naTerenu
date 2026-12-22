@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { periodLabel } from '@library/services/feesService';
+import { chargeName, periodLabel } from '@library/services/feesService';
 import { useDunningService, type DunningAnswer } from '@library/services/dunningService';
 import { useHeaderTools } from '@/components/AppShell';
 import { EmptyState, Field, Notice, Panel, Spinner, Stat } from '@/components/ui';
@@ -82,7 +82,7 @@ export const DunningTodayScreen: React.FC = () => {
                                 {rows.map((p) => (
                                     <tr key={p.ChargeID} data-testid={`dunning-today-row-${String(p.ChargeID)}`}>
                                         <td><Link to={`/club/fees/members/${String(p.MemberID)}`}>{fullName({ Name: p.Surname, Surname: p.Name })}</Link></td>
-                                        <td>{p.Kind === 'opening' ? t('fees.kind.opening') : p.PlanName} {periodLabel(p.Period)}<div className="table__muted">{money(p.OpenCents)}</div></td>
+                                        <td>{p.Kind === 'opening' ? `${t('fees.kind.opening')} ${periodLabel(p.Period)}` : chargeName(p.PlanName, p.Period)}<div className="table__muted">{money(p.OpenCents)}</div></td>
                                         <td>{formatDay(p.DueDate)}<div className="table__muted">{p.Days < 0 ? t('dunning.today.inDays', { n: -p.Days }) : t('dunning.today.daysAgo', { n: p.Days })}</div></td>
                                         <td>{t(STEP_KEY[p.StepKey])}{p.Round > 1 ? ` (${String(p.Round)}.)` : ''}
                                             <div className="table__muted">{[p.Push ? t('dunning.channel.push') : '', p.Email ? t('dunning.channel.email') : ''].filter(Boolean).join(' + ')}</div></td>

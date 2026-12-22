@@ -100,6 +100,56 @@ describe('Home (Moje mode): what a guardian\'s answer holds', () => {
     });
 });
 
+describe('Home: today\'s court bookings (task 70, PLAN §4.18 step 6)', () => {
+    // BookingsMine's rows for today: mine (own record), Luka's (a guardian's), one I booked as staff for a non-member (PersonID 0).
+    const row = (BookingID: number, extra: Record<string, unknown>): Row => ({
+        BookingID, ClubID: 30, ClubName: 'TK', Court: 'Teren 1', Day: TODAY, StartLocal: `${TODAY} 18:00`, EndLocal: `${TODAY} 19:00`,
+        EndUtc: '2026-11-13T18:00:00Z', ForName: 'Ana Horvat', Status: 'booked', Level: 'own', PersonID: 100, BookedByMe: 1, ...extra,
+    });
+    const withBookings = (bookings: Row[]): HomeInput => ({ ...base(), bookings });
+    it('the person each is for: my own record, my child, or me when I booked it for somebody without a record; in time order', () => {
+        const h = homeOf(withBookings([
+            row(3, { StartLocal: `${TODAY} 20:00`, EndLocal: `${TODAY} 21:00`, EndUtc: '2026-11-13T20:00:00Z', PersonID: 0, ForName: 'Gost', Level: '' }),
+            row(1, {}),
+            row(2, { StartLocal: `${TODAY} 17:00`, EndUtc: '2026-11-13T17:00:00Z', PersonID: 200, ForName: 'Luka Horvat', Level: 'full', BookedByMe: 0 }),
+        ]));
+        expect(h.bookings.map((b) => [b['BookingID'], b['PersonIDs']])).toEqual([[2, [200]], [1, [100]], [3, [100]]]);
+    });
+    it('a cancelled one, one already over and another day\'s are not on Početna; nobody\'s when I did not book it and it has no person', () => {
+        const h = homeOf(withBookings([
+            row(1, { Status: 'cancelled' }),
+            row(2, { EndUtc: '2026-11-13T09:00:00Z' }),
+            row(3, { Day: '2026-11-14' }),
+            row(4, { PersonID: 0, BookedByMe: 0 }),
+        ]));
+        expect(h.bookings.map((b) => [b['BookingID'], b['PersonIDs']])).toEqual([[4, []]]);
+    });
+    it('the answer before task 70 had none: an empty list', () => {
+        expect(homeOf(base()).bookings).toEqual([]);
+    });
+});
+
+describe('Home: my match today (task 74, PLAN §4.21 step 6)', () => {
+    // TournamentsMine's matches: the next 14 days of my people's, PersonIDs a comma list (a guardian of both sides gets both)
+    const row = (MatchID: number, extra: Record<string, unknown>): Row => ({
+        MatchID, TournamentID: 7, TournamentName: 'Zimski turnir', TournamentEventID: 9, EventName: 'Muški singl', ClubID: 30, ClubName: 'TK',
+        Stage: 'knockout', GroupNo: 0, Round: 1, StartLocal: `${TODAY} 09:00`, Day: TODAY, NotBefore: 0, Court: 'Teren 1', Name1: 'Ana Horvat',
+        Name2: 'Iva Kovač', Status: 'ready', MySides: 1, PersonIDs: '100', ...extra,
+    });
+    it('only today\'s, by their time, with whose they are', () => {
+        const h = homeOf({ ...base(), tournamentMatches: [
+            row(2, { StartLocal: `${TODAY} 11:00`, PersonIDs: '100,200', MySides: 3 }),
+            row(1, {}),
+            row(3, { Day: '2026-11-14', StartLocal: '2026-11-14 09:00' }),
+        ] });
+        expect(h.tournamentMatches.map((m) => [m['MatchID'], m['PersonIDs']])).toEqual([[1, [100]], [2, [100, 200]]]);
+        expect(h.tournamentMatches[0]).toMatchObject({ Court: 'Teren 1', EventName: 'Muški singl', Name2: 'Iva Kovač', MySides: 1 });
+    });
+    it('none: an empty list', () => {
+        expect(homeOf(base()).tournamentMatches).toEqual([]);
+    });
+});
+
 describe('A HELPER\'s Home (baka): only what a helper may see', () => {
     // What the procs give a grandmother (helper of Luka): the person, the member (name, club, groups), the events -- and nothing of
     // fees (not the named payer), polls (pratnja are not asked), medical (own / full only), consents (own / full only).

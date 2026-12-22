@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ClubRequestStatus } from '@library/services/clubRequestsService';
+import { offeredBy, sportName } from '@library/services/clubsService';
 import { useHeaderTools } from '@/components/AppShell';
 import { ActionButton } from '@/components/ActionButton';
 import { Badge, EmptyState, KV, Notice, Panel, Spinner, formatDate, formatDateTime } from '@/components/ui';
@@ -30,7 +31,7 @@ const RequestBadge: React.FC<{ status: ClubRequestStatus }> = ({ status }) => {
 };
 
 export const ClubRequestsScreen: React.FC = () => {
-    const { t } = useTranslation('srv');
+    const { t, i18n } = useTranslation('srv');
     const svc = useClubsAdminService();
     const navigate = useNavigate();
     const [filter, setFilter] = useState<'' | ClubRequestStatus>('open');
@@ -64,7 +65,7 @@ export const ClubRequestsScreen: React.FC = () => {
                     <table className="table" data-testid="requests-table">
                         <thead>
                             <tr><th>{t('clubRequests.col.club')}</th><th>OIB</th><th>{t('clubRequests.col.asker')}</th><th>{t('clubRequests.col.role')}</th>
-                                <th>{t('clubRequests.col.register')}</th><th>{t('clubRequests.col.dpa')}</th><th>{t('common.status')}</th><th>{t('clubRequests.col.sent')}</th></tr>
+                                <th>{t('adminClubs.col.sports')}</th><th>{t('clubRequests.col.register')}</th><th>{t('clubRequests.col.dpa')}</th><th>{t('common.status')}</th><th>{t('clubRequests.col.sent')}</th></tr>
                         </thead>
                         <tbody>
                             {rows.map((r) => (
@@ -73,6 +74,7 @@ export const ClubRequestsScreen: React.FC = () => {
                                     <td className="mono">{r.Oib}</td>
                                     <td>{r.AskerName || '—'}<div className="table__muted">{r.AskerEmail}</div></td>
                                     <td>{t(ROLE_KEY[r.RoleClaimed] ?? 'roles.role.president')}</td>
+                                    <td data-testid={`request-sports-${String(r.RequestID)}`}>{(i18n.language?.startsWith('en') ? r.SportsEn : r.SportsHr) || '—'}</td>
                                     <td>{Number(r.InRegistry) === 1 ? <Badge tone="success">{t('clubRequests.inRegister')}</Badge> : <Badge tone="warning">{t('clubRequests.notInRegister')}</Badge>}</td>
                                     <td>{r.Status === 'open' ? (Number(r.HasDpa) === 1 ? t('common.yes') : t('common.no')) : '—'}</td>
                                     <td><RequestBadge status={r.Status} /></td>
@@ -100,7 +102,8 @@ const Compare: React.FC<{ label: string; typed: string; register: string | null 
 };
 
 export const ClubRequestDetailScreen: React.FC = () => {
-    const { t } = useTranslation('srv');
+    const { t, i18n } = useTranslation('srv');
+    const lang = i18n.language?.startsWith('en') ? 'en' : 'hr';
     const { requestID: raw } = useParams();
     const requestID = Number(raw);
     const svc = useClubsAdminService();
@@ -146,6 +149,9 @@ export const ClubRequestDetailScreen: React.FC = () => {
                             : president === null ? t('clubRequests.approved.presidentFailed')
                                 : president?.Result === 'added' ? t('clubRequests.approved.presidentAdded') : t('clubRequests.approved.presidentInvited')}
                     </span>
+                    {(done.sections ?? []).length > 0 ? (
+                        <span data-testid="request-sections">{' '}{t('clubRequests.approved.sections', { list: (done.sections ?? []).map((x) => x.Sport).join(', ') })}</span>
+                    ) : null}
                 </Notice>
             ) : null}
 
@@ -156,6 +162,17 @@ export const ClubRequestDetailScreen: React.FC = () => {
                     <KV label={t('clubRequests.col.asker')}>{q.AskerName || '—'} · {q.AskerEmail || '—'}{q.AskerPhone ? ` · ${q.AskerPhone}` : ''}</KV>
                     <KV label={t('clubRequests.detail.roleClaimed')}>{t(ROLE_KEY[q.RoleClaimed] ?? 'roles.role.president')}</KV>
                     {q.RoleClaimed !== 'president' ? <KV label={t('clubRequests.detail.president')}>{[q.PresidentName, q.PresidentEmail].filter(Boolean).join(' · ') || '—'}</KV> : null}
+                    {/* Task 69: the sports asked for; the approval makes a section of each with the sport's default interval. */}
+                    <KV label={t('adminClubs.col.sports')}>
+                        <span data-testid="request-sports">
+                            {(data?.sports ?? []).map((x) => `${sportName(x, lang)} (${t(`sports.kind.${x.Kind}`)}, ${t('structure.section.monthsValue', { n: x.MedicalMonths })})`).join(' · ') || '—'}
+                        </span>
+                        {(data?.sports ?? []).length > 0 ? (
+                            <div className="table__muted" data-testid="request-features">
+                                {offeredBy((data?.sports ?? []).map((x) => x.Kind)).map((k) => t(`features.key.${k}.name`)).join(', ') || t('sports.basic')}
+                            </div>
+                        ) : null}
+                    </KV>
                     {q.Note ? <KV label={t('clubRequests.detail.note')}>{q.Note}</KV> : null}
                     {q.Status !== 'open' ? <KV label={t('clubRequests.detail.decided')}>{formatDateTime(q.DecidedAt)}{q.DecidedBy ? ` · ${q.DecidedBy}` : ''}</KV> : null}
                     {q.Status === 'refused' ? <KV label={t('clubRequests.detail.reason')}>{q.RefuseReason}</KV> : null}

@@ -11,12 +11,25 @@ data model, the phases, the open questions, the outside steps and the build task
 **0.0.1, the first version, was released to dev on 2026-12-18**: the server home on the Staronaut box
 (`api.dev`, `admin.dev`, `dev` and `app.dev.naterenu.app`, DB version 20; `api/docs/RUNBOOK-environments.md` §0–§7 for
 dev) and the first iOS build, Na Terenu Dev 0.0.1 (3) on TestFlight (runtime `8cb621c3…`, `PUBLISHNEWdev.md` B), checked
-on the phone; git starts with the `HI: 0.0.1` commit. `api/bin/rehearsal.sh` walks PLAN §3 and §4 as one story on a
-throwaway MySQL (`docs/REHEARSAL.md`, 226 checks). Not yet: prod (after the box's resize to `t3.medium`), Android
+on the phone; git starts with the `HI: 0.0.1` commit. **0.0.2 (2026-12-23)**: tasks 69–74 and the new icon (one court of four
+sports), a new build because the icon is in the fingerprint: the dev home runs API 0.0.2 on DB version 26 (the six transforms
+21–26), and Na Terenu Dev 0.0.2 (4) (EAS `fca5a1eb…`, runtime `1a68b1d9…`) goes to TestFlight; `naTerenu_code` is at 26 too.
+`api/bin/rehearsal.sh` walks PLAN §3 and §4 as one story on a
+throwaway MySQL (`docs/REHEARSAL.md`, 339 checks since task 74). Not yet: prod (after the box's resize to `t3.medium`), Android
 (deferred by the owner, 2026-12-17), the prod EAS project and App Store record. What is left before the pilot club goes
 live, in order, is `docs/GO-LIVE.md`. The domain is naterenu.app (2026-12-09); the dev EAS project
 `@staronauts-team/naterenu-app-dev` exists since 2026-12-11 (its id in `app.config.js` `EAS_PROJECTS.dev`). Tasks 29–39 (2026-11-19, `~/_mycode/_docs/SYNC-PLAN.md` §16) bring the plumbing in
 line with weAndMe, the reference app, before the first store build.
+
+**Since 0.0.1, racket clubs (tasks 69–74, PLAN §7 and §11; the owner, 2026-12-21)**: task 69 built the sports list and what each
+sport switches on (PLAN §4.17; DB version 21); task 70 courts and the booking calendar (PLAN §4.18; DB version 22); task 71 court
+prices on the member's account, paid by slip or cash (PLAN §4.18 steps 11–16; DB version 23); task 72 private lessons with a coach,
+one at a time or as a pack, on the courts, with the safeguarding rules (PLAN §4.19; DB version 24); task 73 the ladder and challenges: ladders
+with their rules, challenges answered with times, the deadlines by the daily step, the result in tennis sets confirmed or disputed, the one
+move rule (PLAN §4.20; DB version 25); task 74 club tournaments: events in singles or doubles, entries with the fee on the
+account, the draw (seeds and byes, round-robin, groups then knockout), the order of play holding the courts, results on task 73's form,
+the bracket in the app, the draw's and the order's PDFs in the console (PLAN §4.21; DB version 26). None of the six is on dev yet; what
+is still later for racket clubs is PLAN §7.
 
 What each task built is in `CHANGELOG.md` (one section per task, newest on top: `[0.0.1]` up to the first release,
 `[Unreleased]` for work since) and in

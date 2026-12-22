@@ -47,7 +47,7 @@ radnja koja se ne vraća pita još jednom na samoj stranici (**Odustani** · rad
 ### R0 · Prije početka (naš administrator)
 1. `https://api.dev.naterenu.app/api/v1/check/health` u pregledniku. **Treba:** `{"ok":true,"db":"ok","jobs":"ok","daily":"ok"}`.
 2. `…/api/v1/health` u pregledniku, bez prijave. **Treba:** `"ok":true`, `"config":"dev"`, `"version"` = upravo objavljena
-   verzija (`APPVERSION.txt`), `"db":true`, `"schema":20` (`api/mysql/currentDBversion.txt`) i vrijeme poslužitelja; nikakvo
+   verzija (`APPVERSION.txt`), `"db":true`, `"schema":21` (`api/mysql/currentDBversion.txt`) i vrijeme poslužitelja; nikakvo
    ime, e-pošta ni klub.
 3. `…/api/v1/check` **pokazuje** koji je dnevni posao zadnji završio i kada (`lastDailyStep`).
 4. Konzola › Sustav › Poslovi: dnevni koraci imaju današnji ili jučerašnji uspješan rad.
@@ -64,14 +64,18 @@ radnja koja se ne vraća pita još jednom na samoj stranici (**Odustani** · rad
    sami iz registra; „Jesu li podaci točni?“ → **Točno** (pogrešan podatak: dodir na njegov redak). Ako klub nije u registru,
    upisuje ih ručno, a naš administrator ih provjerava.
 3. Pitanje po pitanje: porezni profil (udruga, nije u sustavu PDV-a, nije obveznik poreza na dobit, jednostavno
-   knjigovodstvo: već odabrano, provjeri i **Dalje**; godina osnivanja), pa **Vaša uloga u klubu**: Predsjednik (nije unaprijed
-   odabrana), pa napomena → **Pošalji zahtjev**. **Treba:** „Zahtjev je poslan.“, a ispod zahtjev sa statusom „Čeka odobrenje“.
-4. **Naš administrator**, konzola › Zahtjevi klubova: vidi upisano uz red iz registra. Provjeri u Registru udruga da je
-   osoba ovlaštena zastupati klub (ili telefonom).
+   knjigovodstvo: već odabrano, provjeri i **Dalje**; godina osnivanja), pa **Koji sport?** (zadatak 69): jedan ili više
+   sportova s popisa (za sport kojeg nema: **Ostalo** i upiše naziv). **Treba:** ispod popisa redak što sport uključuje — za
+   Nogomet „Nogomet: članovi, članarine, raspored i dolasci“, za Tenis „Tenis: tereni i rezervacije, privatni sati, rang-lista
+   i turniri“. Pa **Vaša uloga u klubu**: Predsjednik (nije unaprijed odabrana), pa napomena → **Pošalji zahtjev**. **Treba:**
+   „Zahtjev je poslan.“, a ispod zahtjev sa statusom „Čeka odobrenje“.
+4. **Naš administrator**, konzola › Zahtjevi klubova: vidi upisano uz red iz registra, i **sportove** koje klub traži (s
+   onim što uključuju). Provjeri u Registru udruga da je osoba ovlaštena zastupati klub (ili telefonom).
 5. Pokuša odobriti bez ugovora. **Treba:** odbijeno — „potreban je potpisan ugovor o obradi podataka“.
 6. Ugovori i paketi: ugovor o obradi podataka (`docs/legal/DPA-nacrt.md`, kad ga pravnik odobri), status potpisan,
    PDF potpisanog ugovora. Odobri. **Treba:** konzola traži **lozinku administratora** (odobrenje kluba, zadatak 32); nakon
-   nje klub je u **pripremi** (`setup`), predsjednik ga vidi u ☰ › Moji klubovi (pločica s oznakom „U pripremi“).
+   nje klub je u **pripremi** (`setup`), predsjednik ga vidi u ☰ › Moji klubovi (pločica s oznakom „U pripremi“), a svaki
+   traženi sport već je **sekcija kluba** s rokom liječničkog pregleda tog sporta (12 mjeseci).
 
 ### R2 · Porezni profil (§3.1 korak 2)
 1. **Predsjednik**, konzola › Postavke kluba › Porezni profil. **Treba:** „jednostavan slučaj“ — knjige se nude,
@@ -84,7 +88,13 @@ radnja koja se ne vraća pita još jednom na samoj stranici (**Odustani** · rad
    uspoređuje), broj u Registru udruga, šifra djelatnosti, kontakt.
 2. Žiro račun (IBAN): **traži ponovni upis lozinke**. Označite ga kao zadani (na uplatnicama je on) i upišite
    početno stanje.
-3. Sportovi s razredom liječničkog pregleda (12 ili 24 mjeseca) i tereni / dvorane.
+3. **Sportovi** (Postavke kluba › Sportovi): sport iz zahtjeva već je tu (Nogomet, momčadski, 12 mj.). Novi sport se bira
+   s popisa (Ostalo s upisanim nazivom); rok liječničkog pregleda zadan je po sportu (Pravilnik, NN 27/2026, čl. 6) i može se
+   promijeniti (1 do 24 mjeseca). **Treba:** isti sport drugi put nije moguć („Taj sport ili taj naziv već je upisan za klub.“).
+4. **Moduli** (Postavke kluba, ispod Sportova): nogometni klub nema dodatnih modula („Sportovi kluba ne uključuju dodatne
+   module.“). Klub s tenisom (u demo podacima TK Primjer) vidi šest modula — Tereni, Rezervacije, Cjenik terena, Privatni
+   sati, Rang-lista, Turniri — svaki „dolazi sa zadatkom N“ (70–74) dok nije izgrađen. Prekidač ima samo predsjednik.
+5. Tereni / dvorane.
 
 ### R4 · Uprava i osoba za zaštitu djece (§3.1 korak 5)
 1. **Predsjednik**, Uloge: pozove tajnika/cu i blagajnika/cu e-poštom. **Treba:** konzola za obje uloge traži **lozinku
@@ -253,7 +263,107 @@ radnja koja se ne vraća pita još jednom na samoj stranici (**Odustani** · rad
    podaci i uvjerenja samo ako ih izričito zatraži. Trener ga ne može tražiti.
 2. **Zatvaranje kluba se na probi ne radi** (konačno je).
 
-### R24 · Na kraju
+### R24 · Tereni i rezervacije (§4.18)
+1. **Predsjednik**, konzola › Tereni: dok klub ima samo nogomet, Tereni ne postoje (ni u izborniku). Postavke kluba ›
+   Sportovi › dodajte **Tenis**. **Treba:** u izborniku se pojave **Tereni** i **Rezervacije**; Postavke kluba › Moduli pokazuju
+   tenisove module (Tereni i Rezervacije uključeni).
+2. **Predsjednik**, Tereni: novi teren „Teren 1“ (zemlja, svjetla, za sekciju Tenis, može se rezervirati). **Tajnik**,
+   Tereni › Radno vrijeme: razdoblje „Zima“ za sve terene, svaki dan 07:00–22:00. **Predsjednik**, Tereni › Pravila
+   rezervacija: termin 60 min, 1–2 sata, 14 dana unaprijed, najviše 2 otvorene rezervacije, otkazivanje do 48 h prije
+   početka, članovi ne vide imena.
+3. **Mama**, aplikacija, „Moje“ › ☰ › **Rezerviraj teren**: za koga je teren (Luka) → Kada? (sutra) → slobodni termini
+   Teren 1 → 18:00 → Koliko dugo? 1 h → Tko još igra? (gost: upišite ime) → **Rezerviraj**. **Treba:** „Rezervacija je u
+   vašem Rasporedu.“; u **Rasporedu** je rezervacija uz treninge, a na njezinoj stranici **Otkaži rezervaciju**.
+4. **Tata drugog djeteta** (Stipe, Filipov tata), Rezerviraj teren za Filipa, sutra: 18:00 nema među slobodnim terminima
+   Teren 1, i nigdje ne piše čiji je (API mu taj sat daje samo kao zauzet, bez imena). **Baka** (pratnja) ne može
+   rezervirati za Luku. **Tajnik** u aplikaciji („Klub“ › ☰ › **Tereni**)
+   vidi i čija je rezervacija.
+5. **Mama**: rezervacija za tri dana → **Otkaži rezervaciju** radi. Rezervacija za sutra: za otkazivanje u aplikaciji je
+   kasno (48 h), stranica pokazuje kontakt kluba.
+6. **Trener** (Toni), aplikacija „Klub“ › Danas › **＋ Novi termin**: trening U11, Gdje? Teren 1, sutra 18:00–19:30. **Treba:** termin je
+   spremljen, a ispod piše „Na terenu su već rezervacije (1)“ s Lukinom rezervacijom. **Tajnik** je otkaže s razlogom
+   („Trening tenisa U11“; u konzoli Rezervacije › Popis ili u aplikaciji na Tereni). **Treba:** mama dobije obavijest
+   „Rezervacija je otkazana“ (i push), na stranici rezervacije je razlog; u 18:00 sada je trening i nitko ne može rezervirati.
+7. **Predsjednik**, Tereni › Blokade (ili aplikacija Tereni › **Dodaj blokadu**): Teren 1 za tri dana 07:00–10:00,
+   „Održavanje terena“. **Treba:** u to vrijeme nema slobodnih termina; konzola › Rezervacije (Dan, Tjedan, Popis i CSV)
+   pokazuje rezervacije, treninge i blokadu.
+
+### R25 · Cijene terena na računu člana (§4.18 koraci 11–16)
+1. **Blagajnik**, konzola › Tereni › **Cijene terena**: **Dodaj cijenu** „Dan“ (svi tereni, svaki dan 07:00–18:00, član 0 €,
+   gost 12 €), pa „Večer“ (18:00–22:00, član 8 €, gost 12 €). Treća, „Vikend“ (subota i nedjelja 09:00–12:00), se ne sprema:
+   **Treba:** „Ta cijena preklapa se s pravilom „Dan“ …“. **Tajnik** cijene ne vidi i ne može ih upisati. **Naplata terena**:
+   zaduženje za svaku rezervaciju, rok 8 dana, kasno otkazivanje naplaćuje cijelu cijenu.
+2. **Mama**, aplikacija › ☰ › **Rezerviraj teren**: za Luku, za dva dana, Teren 1 u 19:00, 1 h, s gostom. **Treba:** prije
+   **Rezerviraj** sažetak pokazuje **Cijena** 12,00 € („cijena za goste“) i Plaćanje „na račun člana, uplatnica odmah, rok 8
+   dana“; poslije „Cijena 12,00 € je na vašem računu u klubu; uplatnica je u Članarinama i uplatama.“
+3. **Mama**, ☰ › **Članarine i uplate**: kod Luke zaduženje „Teren 1, … 19:00-20:00“, 12,00 €, s pozivom na broj (HR01 …) i
+   uplatnicom kao članarina.
+4. **Blagajnik**, konzola › Izvadci i uplate: idući izvadak s uplatom 12,00 € i tim pozivom na broj. **Treba:** zaduženje je
+   plaćeno bez ijednog klika; na stranici rezervacije Terećenje „plaćeno“; u Blagajni je primitak **Najam terena**.
+5. **Tajnik**, aplikacija „Klub“ › ☰ › **Tereni** › Rezerviraj za nekoga: Luka, sutra 21:00–22:00 (8,00 €). Mama tu rezervaciju
+   ne može otkazati (kasno je, 48 h). Tajnik je otvori › **Otkaži rezervaciju** › razlog › **Otkazati kasno?** › **Otkaži, član
+   plaća 8,00 €**. **Treba:** rezervacija je otkazana, a zaduženje od 8,00 € ostaje na Lukinu računu.
+
+### R26 · Privatni sati s trenerom (§4.19)
+1. **Tajnik**, konzola › **Privatni sati** › Treneri: uz Tonija uključi **Daje privatne sate**. **Treba:** uz njegovo ime piše
+   „Sati s maloljetnicima: da“ (njegovo posebno uvjerenje iz R18); predsjednik i tajnik vide samo da / ne, nikad zašto.
+2. **Trener** (Toni), aplikacija „Klub“ › ☰ › **Privatni sati** › Vrste sati: „Privatni sat 60 min“, 1 igrač, 25,00 €, s
+   paketom od 5 sati za 110,00 €, vrijedi 10 tjedana. Zatim **Otvori termine**: Teren 1, utorak 17:00–18:00, ponavlja se svaki
+   tjedan četiri tjedna. **Treba:** četiri termina; u Rezerviraj teren Teren 1 u utorak 17–18 je zauzet (tata Kodić ga ne može
+   rezervirati), a uprava u dnevnom pregledu terena vidi „Toni …“.
+3. **Baka** (pratnja), ☰ › Privatni sati: za Luku ne može rezervirati sat (nije skrbnik).
+4. **Mama**, aplikacija › ☰ › **Privatni sati**: Kod koga? Toni · Koji sat? Privatni sat 60 min · Za koga? Luka · Kada?
+   utorak 17:00 (Teren 1) · Kako plaćate? **Paket 5 sati · 110,00 €** · sažetak, **Rezerviraj**. **Treba:** „Rezervirano. Iz paketa,
+   ostalo 4.“; trener dobije obavijest i push; sat je u maminom Rasporedu (i tatinom, ne i bakinom); u Članarinama i uplatama
+   Lukino zaduženje „Paket 5 × Privatni sat 60 min“, 110,00 €, s pozivom na broj i uplatnicom.
+5. **Trener**, poslije sata (u automatskoj probi sat je pomaknut u prošlost), na stranici sata: **✓ Održan** jednim dodirom
+   (ili **✗ Nije došao**; uz ime je ikona liječničke svjedodžbe). **Treba:** kod mame paket i dalje pokazuje „ostalo 4“;
+   **Predsjednik**, konzola › Privatni sati › **Sati trenera**: Toni 1 održan sat u mjesecu, **Preuzmi CSV**.
+6. Na stranici sata s maloljetnikom jedina poruka je **Poruka igraču i roditeljima** (trener i svi skrbnici, nikad privatni
+   razgovor odraslog i djeteta).
+
+### R27 · Rang-lista i izazovi (§4.20)
+1. **Predsjednik**, konzola › **Rang-liste** › Nova rang-lista (trener to ne može): „Juniori do 14”, sport Tenis, mogu se
+   pridružiti članovi grupe U11, pravila kako su ponuđena (izazov do 3 mjesta gore, 7 dana za odgovor, 14 dana za meč,
+   neodgovoreni izazov je poraz, 7 dana zaštite; bez pada zbog neaktivnosti). **Treba:** rang-lista je u popisu, prazna.
+2. **Baka** (pratnja), aplikacija › ☰: nema **Rang-liste** za Luku (pratnja ne vidi rang-listu i ne upisuje dijete).
+3. **Mama**, aplikacija › ☰ › **Rang-lista** › Juniori do 14 › **Pridruži se** › Za koga? Luka. Stranica kaže jasno: ime,
+   mjesto i rezultati vide se članovima kluba na ovoj rang-listi › **Pridruži se**. **Treba:** Luka je 1. **Tata Kodić** isto za
+   Filipa: Filip je 2. (novi igrač ide na dno). Svatko vidi imena i mjesta, nikad kontakt.
+4. **Tata Kodić**, Rang-lista: na vrhu „Filip · 2. mjesto”, ispod **Koga može izazvati** › Luka › **Izazovi**. **Treba:** mama i
+   tata Proba dobiju obavijest i push („Filip Kodić izaziva Luku Probu …, odgovor do …”), baka ne.
+5. **Mama**, otvori izazov › **Prihvaćam** › predloži dva termina (dan i sat, do zadnjeg dana za meč) › **Pošalji**. Baka to ne
+   može. Izazov nema razgovora: termini i odgovori su polja izazova, pa se roditelji dvoje djece ne dopisuju privatno.
+6. **Tata Kodić**, izazov › odabere prvi termin › **Rezerviraj teren**: otvara se rezervacija terena s Filipom i Lukom kao
+   igračima › **Rezerviraj**. **Treba:** na izazovu piše teren i sat.
+7. Poslije meča **tata Kodić**, izazov › **Upiši rezultat** › 6:4 6:3 › **Spremi**. On sam ne može potvrditi. **Mama** dobije
+   obavijest „Potvrdite rezultat” › **Potvrđujem** (bez odgovora 48 sati rezultat se potvrdi sam; **Ne slažem se** šalje ga
+   upravi). **Treba:** Filip je 1., Luka 2.; u Rang-liste › Pomaci piše tko se pomaknuo, s kojeg mjesta i zbog kojeg izazova.
+8. **Predsjednik**, konzola › Rang-liste › Juniori do 14 › Luka › **Pomakni ručno** › 1. mjesto, razlog „Rezultat upisan
+   pogrešno, potvrdio trener.” **Treba:** Luka 1., Filip 2.; u Pomacima je predsjednik s razlogom, a radnja je u zapisu radnji.
+9. Nijedan razgovor nije otvoren između dvije obitelji ni u jednom koraku.
+
+### R28 · Turnir kluba (§4.21)
+1. **Predsjednik**, konzola › **Turniri** › Novi turnir (trener to ne može): „Proljetni turnir”, sport Tenis, jedan dan za tjedan
+   dana, meč na terenu 60 minuta › **Spremi** › **Objavi turnir**. Pa **Nova disciplina**: „Juniori do 12”, pojedinačno, svi
+   članovi rođeni od 1.1.2014., najviše 8 prijava, rok prijave dan prije, kotizacija 5,00 €, kup sustav › **Spremi**.
+2. **Baka** (pratnja), aplikacija › ☰: nema **Turnira** za Luku (pratnja ne vidi turnir i ne prijavljuje dijete).
+3. **Mama**, aplikacija › ☰ › **Turniri** › Proljetni turnir › Juniori do 12 › **Prijavi se** › Za koga? Luka › **Prijavi**.
+   **Treba:** Luka je prijavljen, a na njegovu računu je kotizacija 5,00 € s uplatnicom (Članarine i uplate). **Tata Kodić** isto
+   za Filipa. **Predsjednik**, konzola › disciplina › **Dodaj prijavu** › gost „Ivan Gost” (bez računa, bez kotizacije).
+4. **Predsjednik**, disciplina › nositelji **Uzmi s rang-liste** (Juniori do 14 iz R27, 1 nositelj: Luka) › **Zatvori prijave** ›
+   **Ždrijeb**. **Treba:** ždrijeb za 4: Luka kao nositelj ima slobodan prolaz u finale, Filip igra protiv gosta; slučajni broj
+   ždrijeba piše uz ždrijeb. U aplikaciji (mama, tata Kodić) ždrijeb je popis po kolima: Polufinale, Finale.
+5. **Tajnik**, konzola › meč Filip – Ivan Gost › **Raspored** › Teren 1, taj dan u 10:00 › **Spremi termin**. **Treba:** Teren 1 je
+   zauzet u to vrijeme (rezervacija člana se odbija), a tata Kodić dobije obavijest i push s terenom i satom; baka ništa.
+6. **Trener** (Toni), aplikacija › Klub › ☰ › **Turniri** › Proljetni turnir: raspored dana po terenima › meč › **Upiši rezultat**
+   › 6:3 6:2 za Filipa. **Treba:** rezultat s terena vrijedi odmah, a Filip je sam prešao u finale protiv Luke.
+7. Poslije finala **mama**, meč › **Upiši rezultat** › 6:4 7:5 za Luku › **Spremi** (čeka 48 sati drugu stranu). **Tata Kodić**
+   dobije „Potvrdite rezultat” › **Potvrđujem**. **Treba:** disciplina je završena, pobjednik je Luka.
+8. **Predsjednik**, konzola › disciplina › **PDF ždrijeba** (za oglasnu ploču): imena i kola. Javna stranica kluba ne pokazuje
+   nijedno ime iz ždrijeba, a turnir nije otvorio nijedan razgovor.
+
+### R29 · Na kraju
 1. **Trener** (Toni), aplikacija u načinu „Klub”, i dalje prijavljen od R5. **Predsjednik**, konzola › Uloge: **Ukloni ulogu**
    uz trenera. **Treba:** trenerova aplikacija **odmah** više ne otvara klub (vraća se u „Moje”), bez odjave i bez ponovne
    prijave; trener ostaje prijavljen.
@@ -268,16 +378,16 @@ The automated run's results, written by `RECORD=1 bash api/bin/rehearsal.sh` (be
 by hand). A failed step is fixed in the code or listed in `docs/GO-LIVE.md` with its reason.
 
 <!-- REHEARSAL-RESULTS:START -->
-Last run: **2026-11-20 17:12** (Zagreb), version 0.0.1, DB version 20, a fresh naTerenu_code with the demo seed, 187 s: **226 passed, 0 failed**.
+Last run: **2026-12-22 03:00** (Zagreb), version 0.0.1, DB version 26, a fresh naTerenu_code with the demo seed, 233 s: **339 passed, 0 failed**.
 
 | Step | Result | What was checked |
 |---|---|---|
 | **R0** | | **Prije početka: baza, API, provjera zdravlja** |
 | R0.1 | ok | GET /check answers: the database answers; the jobs worker is off here (JOBS=0), so ok is false |
 | R0.2 | ok | GET /check/health is 503 with the timer off -- the uptime check would mail |
-| R0.3 | ok | GET /health (public, no token): ok, the code profile, version 0.0.1 (read from package.json at runtime), the database up at DB version 20 -- those six fields and no one's name or address |
+| R0.3 | ok | GET /health (public, no token): ok, the code profile, version 0.0.1 (read from package.json at runtime), the database up at DB version 26 -- those six fields and no one's name or address |
 | R0.4 | ok | the API's documentation (Swagger, open on the laptop only) names the same version, 0.0.1 |
-| R0.5 | ok | a fresh naTerenu_code at DB version 20, the demo seed loaded |
+| R0.5 | ok | a fresh naTerenu_code at DB version 26, the demo seed loaded |
 | R0.6 | ok | the time-zone tables answer (event times are Zagreb's wall clock) |
 | R0.7 | ok | our admin signs in (the demo seed's account) |
 | R0.8 | ok | our admin turns maintenance ON (behind the password) |
@@ -297,14 +407,15 @@ Last run: **2026-11-20 17:12** (Zagreb), version 0.0.1, DB version 20, a fresh n
 | **R1** | | **Zahtjev kluba i odobrenje (PLAN §3.1 koraci 1 i 3)** |
 | R1.1 | ok | Petra makes an account and verifies her e-mail (the link from the log) |
 | R1.2 | ok | the lookup by OIB finds the club in our copy of the RNO register: name, RNO number, address, legal form |
-| R1.3 | ok | she asks for the club as its president, with the tax profile |
-| R1.4 | ok | and sees her request waiting |
-| R1.5 | ok | our admin sees what was typed beside the register's row |
-| R1.6 | ok | approval without the signed DPA is refused (117024) |
-| R1.7 | ok | the signed DPA's PDF is on the contract record |
-| R1.8 | ok | with the DPA, the approval still needs our admin's password again (the step-up, 46901) |
-| R1.9 | ok | approved: the club is in SETUP, Petra is its president |
-| R1.10 | ok | Petra's clubs: NK Proba, president, setup |
+| R1.3 | ok | Koji sport?: the list (Nogomet a team sport, Tenis a racket sport with its six features, Ostalo last) |
+| R1.4 | ok | she asks for the club as its president, with the tax profile and its sport (Nogomet) |
+| R1.5 | ok | and sees her request waiting |
+| R1.6 | ok | our admin sees what was typed beside the register's row, and the sport asked for |
+| R1.7 | ok | approval without the signed DPA is refused (117024) |
+| R1.8 | ok | the signed DPA's PDF is on the contract record |
+| R1.9 | ok | with the DPA, the approval still needs our admin's password again (the step-up, 46901) |
+| R1.10 | ok | approved: the club is in SETUP, Petra is its president, its Nogomet section made with the default 12 months |
+| R1.11 | ok | Petra's clubs: NK Proba, president, setup |
 | **R2** | | **Porezni profil (§3.1 korak 2)** |
 | R2.1 | ok | the plain case: an udruga outside VAT, single-entry -- the books offered, no fiscal notice |
 | R2.2 | ok | double-entry: the books are not offered |
@@ -314,9 +425,13 @@ Last run: **2026-11-20 17:12** (Zagreb), version 0.0.1, DB version 20, a fresh n
 | R3.1 | ok | the name exactly as the bank has it, the Registar udruga number, the activity code, the contact |
 | R3.2 | ok | the IBAN needs the password again (the step-up, 46901) |
 | R3.3 | ok | with it: the default account (the slips' IBAN), opening 1.000,00 on 1 January |
-| R3.4 | ok | the sport with its medical class: 12 months |
-| R3.5 | ok | a field |
-| R3.6 | ok | and a hall |
+| R3.4 | ok | the sport from the request is the club's section (Nogomet, a team sport: the Pravilnik's class IIC, 12 months) |
+| R3.5 | ok | a football club is offered no extra module (Postavke kluba › Moduli is empty) |
+| R3.6 | ok | one active section per sport (117028) |
+| R3.7 | ok | a module its sports do not offer cannot be switched (118036) |
+| R3.8 | ok | the sport with its medical class: 12 months (editable, 1 to 24) |
+| R3.9 | ok | a field |
+| R3.10 | ok | and a hall |
 | **R4** | | **Uprava: tajnica, blagajnik, osoba za zaštitu djece (§3.1 korak 5)** |
 | R4.1 | ok | the secretary's role (OIBs, medical certificates) needs the president's password again (46901) |
 | R4.2 | ok | with it, the president invites the secretary by e-mail |
@@ -384,13 +499,13 @@ Last run: **2026-11-20 17:12** (Zagreb), version 0.0.1, DB version 20, a fresh n
 | R10.4 | ok | the charge run's draft for this month |
 | R10.5 | ok | the draft lists U11 with Filip's discount (28,00) |
 | R10.6 | ok | issued: the charges are owed and their slips are made |
-| R10.7 | ok | Luka's reference: HR01 20-202611-11 (member-period-plan + MOD11INI) |
+| R10.7 | ok | Luka's reference: HR01 20-202612-19 (member-period-plan + MOD11INI) |
 | R10.8 | ok | THE SLIPS' MAIL: one per payer and child -- the mother and the father (every guardian pays unless one is named), never the grandmother |
 | R10.9 | ok | "Plati": the amount, the IBAN, HR01 and the reference, the barcode |
 | R10.10 | ok | the grandmother (not a payer) gets no slip (117302) |
 | R10.11 | ok | the slip by link (/u/<token>) opens with no account |
 | R10.12 | ok | the HUB-3A slip as a PDF |
-| R10.13 | ok | its PDF417 read back by macOS's own reader: HRVHUB30 ... HR01 20-202611-11 |
+| R10.13 | ok | its PDF417 read back by macOS's own reader: HRVHUB30 ... HR01 20-202612-19 |
 | **R11** | | **Bankovni izvadak: uvoz i uparivanje (§4.5)** |
 | R11.1 | ok | the camt.053 imported: 4 lines, LUKA'S AND FILIP'S FEES MATCHED WITH NO CLICK, a grant unmatched, an outgoing line; the balances add up |
 | R11.2 | ok | Luka's and Filip's charges are paid |
@@ -513,14 +628,127 @@ Last run: **2026-11-20 17:12** (Zagreb), version 0.0.1, DB version 20, a fresh n
 | R23.5 | ok | CSV, Excel and PDF: the members list, charges and payments, attendance, the treasury, both books, the register of decisions, a README |
 | R23.6 | ok | the members' CSV holds the club's records |
 | R23.7 | ok | no chat text, no health or criminal-record data unless the president asks |
-| **R24** | | **Na kraju** |
-| R24.1 | ok | Toni, still signed in on his phone since R5, opens the club as its coach |
-| R24.2 | ok | the president takes his coach's role away (Uloge › Ukloni) |
-| R24.3 | ok | AT ONCE the same token gets nothing of the club (117001), with no renewal and no sign-out |
-| R24.4 | ok | ... and his account stays signed in (the role went, not the person) |
-| R24.5 | ok | no procedure error was logged (Log4Procedures empty) |
-| R24.6 | ok | no mail was really sent (the code profile only logs them) |
-| R24.7 | ok | no request body in the API log: not one password, chat text or typed note of this run |
-| R24.8 | ok | the contact-details check (every member-facing GET as six demo personas) passes on this fresh database |
-| R24.9 | ok | every table of the fresh database is a row of docs/DATA-rights.md |
+| **R24** | | **Tereni i rezervacije (§4.18)** |
+| R24.1 | ok | a football club has no Tereni (118036: no racket sport) |
+| R24.2 | ok | the president adds Tenis (a racket sport) as a section |
+| R24.3 | ok | the mother's clubs now carry Rezervacije switched on (the app's Rezerviraj teren row) |
+| R24.4 | ok | Tereni: a clay court with lights, for the tennis section, bookable |
+| R24.5 | ok | the secretary sets the winter hours for every court: 07:00-22:00 every day |
+| R24.6 | ok | the rules: an hour's slot, 1-2 hours, 14 days ahead, 2 open bookings, cancel up to 48 h before, members see no names |
+| R24.7 | ok | Rezerviraj teren: tomorrow Teren 1 is open 07:00-22:00, and the mother may book for Luka |
+| R24.8 | ok | the mother books Teren 1 tomorrow 18-19 for Luka, with a guest by name |
+| R24.9 | ok | the same hour is refused to Filip's father (118058: never two bookings at one time) |
+| R24.10 | ok | the grandmother (pratnja) cannot book for Luka (118062) |
+| R24.11 | ok | Filip's father sees the hour as taken, with no name (zauzeto) |
+| R24.12 | ok | the board sees whose it is |
+| R24.13 | ok | the booking is in the mother's Raspored, beside the trainings |
+| R24.14 | ok | Otkaži rezervaciju: a booking in three days, more than 48 h away, is cancelled by the mother |
+| R24.15 | ok | one tomorrow is inside the 48 h: no longer hers to cancel (118066; the page shows the club's contact) |
+| R24.16 | ok | the coach's training on Teren 1 tomorrow 18:00 is saved, and the clash warning names Luka's booking |
+| R24.17 | ok | the secretary cancels it from the warning, with a reason |
+| R24.18 | ok | the mother gets the alert (booking_cancelled, pushed) |
+| R24.19 | ok | the booking's page: cancelled, with the club's reason |
+| R24.20 | ok | the hour is the training's now: a club event blocks the court by itself (118059) |
+| R24.21 | ok | the president blocks Teren 1 in three days 07-10 (maintenance) |
+| R24.22 | ok | a booking under the block is refused (118060) |
+| **R25** | | **Cijene terena na računu člana (§4.18 koraci 11-16)** |
+| R25.1 | ok | Tereni: with a racket section the prices are on, and the treasurer may set them |
+| R25.2 | ok | the secretary does not set prices (117002: the money is the president's and the treasurer's) |
+| R25.3 | ok | Cijene: in the day members free, guests 12 EUR an hour |
+| R25.4 | ok | after 18:00 members 8 EUR an hour, guests 12 EUR |
+| R25.5 | ok | a rule over another is refused, naming it (118078: Dan) |
+| R25.6 | ok | Naplata terena: a charge per booking, due in 8 days, a late cancel the whole price |
+| R25.7 | ok | the mother's day sheet carries the club's prices (the summary works the price out from them) |
+| R25.8 | ok | the mother books Teren 1 in two days 19-20 for Luka with a guest: 12,00 EUR, charged at once |
+| R25.9 | ok | the charge: Najam terena on Luka's account, 12,00 EUR, open, with its HR01 reference |
+| R25.10 | ok | ... and its slip, like every charge |
+| R25.11 | ok | Članarine i uplate: the court charge by its own name (Teren 1, <day> 19:00-20:00) |
+| R25.12 | ok | the next statement imported: the court's payment MATCHED WITH NO CLICK, the balances add up |
+| R25.13 | ok | the court charge is paid |
+| R25.14 | ok | the booking's page: 12,00 EUR, its charge paid |
+| R25.15 | ok | the payment is in Blagajna as Najam terena (the charge's income type) |
+| R25.16 | ok | the secretary books tomorrow 21-22 for Luka (the board for a member): 8,00 EUR |
+| R25.17 | ok | inside the 48 h the mother cannot cancel it (118066) |
+| R25.18 | ok | the secretary cancels it late: the club's rule keeps the whole price |
+| R25.19 | ok | ... and the charge stays on Luka's account |
+| **R26** | | **Privatni sati s trenerom (§4.19)** |
+| R26.1 | ok | the mother's clubs carry Privatni sati switched on (a racket section since R24) |
+| R26.2 | ok | the secretary marks Toni: Daje privatne sate |
+| R26.3 | ok | Toni's type: Privatni sat 60 min, 25 EUR, and a pack of 5 for 110 EUR valid 10 weeks |
+| R26.4 | ok | his page: he gives lessons, and minors too (his clear check since R18) |
+| R26.5 | ok | Otvori termine: Tuesdays 17-18 on Teren 1, four weeks |
+| R26.6 | ok | the court is the lesson's: Filip's father cannot book Teren 1 then (118083) |
+| R26.7 | ok | the grandmother (pratnja) cannot book a lesson for Luka (118103) |
+| R26.8 | ok | Privatni sati › Kada?: the mother sees Tuesday 17:00 on Teren 1 for Luka |
+| R26.9 | ok | Rezerviraj: Tuesday 17:00 for Luka, buying the pack of 5 -- 4 left |
+| R26.10 | ok | the pack's one charge on Luka's account: training, 110,00 EUR, with its HR01 reference |
+| R26.11 | ok | Toni is alerted (lesson_booked, pushed) |
+| R26.12 | ok | the lesson is in the mother's Raspored |
+| R26.13 | ok | ... and not in the grandmother's (a helper's never) |
+| R26.14 | ok | Održan waits for the lesson to start (118099) |
+| R26.15 | ok | the lesson took place: Toni marks it Održan in one tap (the pack paid: nothing more) |
+| R26.16 | ok | the pack shows 4 on the mother's page |
+| R26.17 | ok | Sati trenera: the president sees Toni's held lesson in the month |
+| **R27** | | **Rang-lista i izazovi (§4.20)** |
+| R27.1 | ok | the mother's clubs carry Rang-lista switched on (a racket section since R24) |
+| R27.2 | ok | the coach does not make ladders (117002: the president or the secretary) |
+| R27.3 | ok | Rang-liste: the president makes Juniori do 14 on Tenis, for U11 (3 places up, 7 days to answer, 14 to play) |
+| R27.4 | ok | ... audited (ladder.add), the coach's refused try too |
+| R27.5 | ok | the grandmother (pratnja) cannot put Luka on it -- she sees no ladder (118109) |
+| R27.6 | ok | the mother puts Luka on it (the join page said: name, place and results are shown to the club's members): 1st |
+| R27.7 | ok | Filip's father puts Filip on it: at the bottom, 2nd |
+| R27.8 | ok | Filip's father sees the ladder: two names and places, no contact |
+| R27.9 | ok | the grandmother does not (118109) |
+| R27.10 | ok | Izazovi: Filip (2nd) challenges Luka (1st) |
+| R27.11 | ok | Luka's mother and father are told (ladder_challenged), not the grandmother |
+| R27.12 | ok | the grandmother cannot answer for Luka (118116) |
+| R27.13 | ok | the mother: Prihvaćam, with two times -- fields, not a chat |
+| R27.14 | ok | Filip's father picks the first time |
+| R27.15 | ok | Rezerviraj teren: Filip's father books Teren 1 for Filip with Luka as the player (a minor, his opponent) |
+| R27.16 | ok | ... the court is the challenge's |
+| R27.17 | ok | Upiši rezultat: Filip's father enters 6:4 6:3, waiting 48 hours for Luka's side |
+| R27.18 | ok | he cannot confirm his own entry (118120) |
+| R27.19 | ok | the mother confirms: Potvrđujem |
+| R27.20 | ok | Filip takes Luka's place: Filip 1st, Luka 2nd |
+| R27.21 | ok | every move logged with the challenge (LadderMoves) |
+| R27.22 | ok | a move by hand needs a reason (118122) |
+| R27.23 | ok | the president moves Luka back to 1st by hand, with the reason |
+| R27.24 | ok | ... logged with who and why, and audited (ladder.move) |
+| R27.25 | ok | NO CONVERSATION WAS MADE between the two families by the challenge (PLAN §4.9 rule 1) |
+| **R28** | | **Turnir kluba (§4.21)** |
+| R28.1 | ok | the mother's clubs carry Turniri switched on (a racket section since R24) |
+| R28.2 | ok | the coach does not make tournaments (117002: the president or the secretary) |
+| R28.3 | ok | Turniri: the president makes Proljetni turnir on Tenis, one day, published |
+| R28.4 | ok | ... its event Juniori do 12: born 2014 or later, a knockout, kotizacija 5,00 EUR |
+| R28.5 | ok | the grandmother (pratnja) cannot enter Luka -- she sees no tournament (118130) |
+| R28.6 | ok | Prijavi se: the mother enters Luka, the fee on his account |
+| R28.7 | ok | the fee: 5,00 EUR on Luka's account, income type event_fee, with its slip |
+| R28.8 | ok | Filip's father enters Filip |
+| R28.9 | ok | the president adds a guest by name (no fee: not a member) |
+| R28.10 | ok | one seed from R27's ladder: Luka (1st) |
+| R28.11 | ok | the entries closed |
+| R28.12 | ok | Ždrijeb: four lines, three matches |
+| R28.13 | ok | the seed has the bye: Luka in the final already, Filip against the guest in the first round |
+| R28.14 | ok | Raspored mečeva: the secretary puts it on Teren 1 at 10:00 |
+| R28.15 | ok | the court is held: a booking then is refused (118060) |
+| R28.16 | ok | Filip's father is told when (tournament_match), the grandmother of nothing |
+| R28.17 | ok | the coach from the court side: Filip 6:3 6:2, confirmed at once |
+| R28.18 | ok | the final is ready: Luka against Filip (the winner moved on by himself) |
+| R28.19 | ok | the mother enters the final: Luka 6:4 7:5, waiting for Filip's side |
+| R28.20 | ok | Filip's father confirms |
+| R28.21 | ok | the event is finished, with its winner |
+| R28.22 | ok | ... the winner's entry is Luka's |
+| R28.23 | ok | Ždrijeb (PDF) for the notice board opens, with the names |
+| R28.24 | ok | the club's public page names no player of the draw (the names are the members' only) |
+| R28.25 | ok | NO CONVERSATION WAS MADE by the tournament (PLAN §4.9 rule 1) |
+| **R29** | | **Na kraju** |
+| R29.1 | ok | Toni, still signed in on his phone since R5, opens the club as its coach |
+| R29.2 | ok | the president takes his coach's role away (Uloge › Ukloni) |
+| R29.3 | ok | AT ONCE the same token gets nothing of the club (117001), with no renewal and no sign-out |
+| R29.4 | ok | ... and his account stays signed in (the role went, not the person) |
+| R29.5 | ok | no procedure error was logged (Log4Procedures empty) |
+| R29.6 | ok | no mail was really sent (the code profile only logs them) |
+| R29.7 | ok | no request body in the API log: not one password, chat text or typed note of this run |
+| R29.8 | ok | the contact-details check (every member-facing GET as nine demo personas) passes on this fresh database |
+| R29.9 | ok | every table of the fresh database is a row of docs/DATA-rights.md |
 <!-- REHEARSAL-RESULTS:END -->

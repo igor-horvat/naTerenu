@@ -42,7 +42,7 @@ ON DUPLICATE KEY UPDATE `LangISO` = VALUES(`LangISO`), `LangName` = VALUES(`Lang
 -- console's database screen lists a transform whose row is missing as not applied).
 -- Add the new number when a task adds a transform (mysql/transform/README.md);
 -- bin/tagVersion.sh checks the form (task 31, eventDrawMe's form, the same in every app).
-INSERT INTO `VersionDB` (`Version`) VALUES (1), (2), (3), (4), (5), (6), (7), (8), (9), (10), (11), (12), (13), (14), (15), (16), (17), (18), (19), (20);
+INSERT INTO `VersionDB` (`Version`) VALUES (1), (2), (3), (4), (5), (6), (7), (8), (9), (10), (11), (12), (13), (14), (15), (16), (17), (18), (19), (20), (21), (22), (23), (24), (25), (26);
 
 -- Client version floor, read by GET /check/version alongside AppConfig.
 INSERT INTO `VersionAPP` (`Version`, `ExpireDate`) VALUES ('0.0.1', '2099-12-31 00:00:00');

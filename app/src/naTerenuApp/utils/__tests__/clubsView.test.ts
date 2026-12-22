@@ -10,7 +10,7 @@ import { rolesOf } from '../clubMode';
 import { CLUB_STATUS_KEY, MEMBERSHIP_LEVEL_KEY, ROLE_KEY } from '../labels';
 import {
     clubInviteTile, clubTile, clubsOffReasons, clubsWhatIs, inviteAcceptReason, inviteDecision, inviteOutcome, inviteRelation, isSelfInvite, joinSlug,
-    membershipRow, membershipsByClub, signupActions, signupAnswered, signupAsked, signupDay, signupNeedsAnswer, signupRequestRow, signupTone,
+    membershipRow, membershipsByClub, signupActions, signupAnswered, signupAsked, signupDay, signupNeedsAnswer, signupRequestRow, signupTone, clubSportsLine,
 } from '../clubsView';
 
 /**
@@ -137,6 +137,27 @@ describe('the clubs with a role (A 235): a tile that acts, off exactly when the 
         for (const k of ['klub.offline', 'clubs.closedOff', 'clubs.chosen', 'clubs.tileLabel']) {
             for (const set of [HR, EN]) assert.equal(typeof lookup(set, k), 'string', k);
         }
+    });
+});
+
+describe('the clubs\' sports (task 69): on each tile and over each club\'s memberships, in the reader\'s language', () => {
+    const sports = [
+        { ClubID: 30, SportID: 7, Code: 'tenis', Kind: 'racket' as const, NameHr: 'Tenis', NameEn: 'Tennis', Name: 'Tenis' },
+        { ClubID: 30, SportID: 17, Code: 'ostalo', Kind: 'other' as const, NameHr: 'Ostalo', NameEn: 'Other', Name: 'Šah' },
+        { ClubID: 10, SportID: 1, Code: 'nogomet', Kind: 'team' as const, NameHr: 'Nogomet', NameEn: 'Football', Name: 'Nogomet' },
+    ];
+    it('"Tenis · Šah" / "Tennis · Šah"; another club\'s not; none = no words', () => {
+        assert.equal(clubSportsLine(sports, 30, 'hr'), 'Tenis · Šah');
+        assert.equal(clubSportsLine(sports, 30, 'en'), 'Tennis · Šah');
+        assert.equal(clubSportsLine(sports, 10, 'en'), 'Football');
+        assert.equal(clubSportsLine(sports, 99, 'hr'), '');
+        assert.equal(clubSportsLine(undefined, 30, 'hr'), '');
+    });
+    it('the tile\'s context ends with them; without them it is the old one', () => {
+        const c = { ClubID: 30, ShortName: 'TK Primjer', LegalName: 'Teniski klub Primjer', Slug: 'tk-primjer', City: 'Zagreb', Status: 'active' as const, HasLogo: 0, Roles: 'president', IsActive: 1 };
+        const t = (k: string) => k;
+        assert.equal(clubTile(c, { activeClubID: 30, offline: false, busyID: null, sports: 'Tenis' }, t).context, 'app:role.president · Zagreb · Tenis');
+        assert.equal(clubTile(c, { activeClubID: 30, offline: false, busyID: null }, t).context, 'app:role.president · Zagreb');
     });
 });
 

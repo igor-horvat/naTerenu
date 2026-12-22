@@ -11,7 +11,8 @@ MyProc:BEGIN
     -- NOT the bank accounts' balances, and never members' data: our admin's support view of a
     -- club hides health data, criminal-record data, chat texts and OIBs (PLAN §2.1).
     -- Codes: 115203 | 117001.
-    -- Sets: club, roles, invites, contracts, plan { EffectivePlanID }.
+    -- Sets: club, roles, invites, contracts, plan { EffectivePlanID }, sections (task 69: SectionID, Sport, Active,
+    --       MedicalMonths, SportID, Code, Kind, NameHr, NameEn), features (the offered ones: Feature, Task, Enabled, IsOn).
     DECLARE mysysrole TINYINT UNSIGNED DEFAULT NULL;
     DECLARE myeff TINYINT UNSIGNED DEFAULT 1;
     SELECT `Role` INTO mysysrole FROM `Users`
@@ -44,6 +45,14 @@ MyProc:BEGIN
         k.`PlanTerms`, k.`Notes`, IF(k.`FileS3Key` IS NULL, 0, 1) AS `HasFile`, k.`FileName`, k.`CreatedAt`
         FROM `ClubContracts` k WHERE k.`ClubID` = _ClubID ORDER BY k.`ContractID` DESC;
     SELECT 'plan' AS _set, myeff AS `EffectivePlanID`;
+    SELECT 'sections' AS _set, s.`SectionID`, s.`Sport`, s.`Active`, s.`MedicalMonths`, s.`SportID`, sp.`Code`, sp.`Kind`,
+           sp.`NameHr`, sp.`NameEn`
+        FROM `Sections` s INNER JOIN `Sports` sp ON sp.`SportID` = s.`SportID`
+        WHERE s.`ClubID` = _ClubID ORDER BY s.`Active` DESC, sp.`SortOrder`, s.`Sport`;
+    CALL `ClubFeaturesGet`(_ClubID);
+    SELECT 'features' AS _set, f.`Feature`, f.`Task`, f.`Enabled`, f.`IsOn`
+        FROM `tmpClubFeatures` f WHERE f.`Offered` = 1 ORDER BY f.`SortOrder`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpClubFeatures`;
     SELECT 0 AS exit_code;
 END $$
 

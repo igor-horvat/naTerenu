@@ -137,6 +137,7 @@ native side, and an update made after a native change has a new fingerprint and 
 
 | build | made | channel | runtime (fingerprint) | where |
 |---|---|---|---|---|
+| Na Terenu Dev **0.0.2 (4)**, iOS, EAS `fca5a1eb-ec9d-474d-b547-29e596a07ea8` | 2026-12-23 (finished 00:23 Zagreb), with git: expo.dev's *Commit* says `aaf4e8b HI: 0.0.1` (HEAD then), but the build carries the uncommitted 0.0.2 tree, which is the commit `HI: 0.0.2` (tag `v0.0.2`): branch an update from that tag, not from expo.dev's commit | `development` | `1a68b1d97da774813b4a630081808ebaaf2f8a68` (= this Mac's `runtimeversion:resolve` that day; the new icon) | TestFlight (`npm run submit:dev:ios -- --id fca5a1eb-…`). The 0.0.1 (3) build gets no update from 0.0.2's tree. |
 | Na Terenu Dev **0.0.1 (3)**, iOS, EAS `12eb99fb…` | 2026-12-18, without git (`EAS_NO_VCS`, part A step 3) | `development` | `8cb621c300dca07715f681c3e1ed08e1e52fae06` (= this Mac's `runtimeversion:resolve` that day) | TestFlight (submission `879503f5…`); installed and checked on the owner's iPhone 18.12. |
 
 No Android build (the owner, 2026-12-17) and no prod project. Since 2026-12-11 the dev project exists, so the

@@ -32,7 +32,9 @@ export const AUDIT_TARGET_TYPES = ['user', 'club', 'contract', 'invite', 'guardi
     // task 22
     'treasury_entry', 'treasury_file',
     // task 24
-    'poll', 'decision', 'obligation'] as const;
+    'poll', 'decision', 'obligation',
+    // task 69
+    'sport'] as const;
 
 /**
  * Every Action the API writes (runAudited / @RequireReauth callers, 2026-11-11). The label key is
@@ -81,6 +83,8 @@ const KNOWN_ACTIONS: readonly string[] = [
     // task 26: the club's export (asked, downloaded), closing (asked, withdrawn, our admin's confirmation), our admin's panel and the
     // read-only support view (every opening)
     'club.export', 'club.export-download', 'club.close-ask', 'club.close-withdraw', 'club.close-confirm', 'club.exit-view', 'club.support-view',
+    // task 69: a feature switched in Postavke kluba › Moduli (the president), a sport of the list added or changed (our admin)
+    'club.feature', 'sport.save',
     'rno.dry-run', 'rno.apply', 'club-request.view', 'club-request.approve', 'club-request.refuse',
     'contract.save', 'contract.file', 'contract.file-view',
     'guardian.view', 'guardian.remove',

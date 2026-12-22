@@ -1,5 +1,18 @@
 [
     {
+        "version": "0.0.2",
+        "date": "2026-12-22",
+        "changes": [
+            "Nova ikona u kartici preglednika: teren s četiri sporta (dosad „NT”). / A new icon in the browser tab: a court of four sports (it was \"NT\").",
+            "Sportovi: sekcija je sport s popisa, rok liječničkog pregleda po sportu, Postavke kluba › Sportovi i Moduli; naš administrator vidi sportove na zahtjevima i klubovima i uređuje popis sportova. / Sports: a section is a sport from the list, the medical period per sport, Club settings › Sports and Modules; our admin sees the sports on requests and clubs and edits the sports list.",
+            "Tereni i Rezervacije: tereni, radno vrijeme po razdobljima, pravila i blokade; dan i tjedan po terenima, popis s CSV-om, otkazivanje s razlogom. / Courts and Bookings: courts, opening hours by period, the rules and blocks; the day and the week by court, the list with CSV, cancelling with a reason.",
+            "Cijene terena: cjenik po terenu, danu i satu, za člana i gosta, s rasvjetom; naplata po rezervaciji ili mjesečno s uplatnicom, kasno otkazivanje i nedolazak. / Court prices: a price list by court, day and hour, for a member and a guest, with lights; charged per booking or monthly with a slip, late cancellation and no-show.",
+            "Privatni sati: treneri koji daju sate, vrste sati i paketi, satovi, sati trenera po mjesecu (CSV) i kupljeni paketi. / Private lessons: the coaches who give lessons, lesson types and packs, the lessons, a coach's hours by month (CSV) and the packs bought.",
+            "Rang-liste: rang-liste s pravilima, izazovi, rezultati i sporovi, ručni pomak igrača s razlogom. / Ladders: ladders with their rules, challenges, results and disputes, moving a player by hand with a reason.",
+            "Turniri: discipline, prijave i kotizacija, nositelji, ždrijeb, raspored po terenima i rezultati; PDF ždrijeba i rasporeda za oglasnu ploču. / Tournaments: events, entries and the fee, seeds, the draw, the order of play by court and the results; the draw's and the order's PDFs for the notice board."
+        ]
+    },
+    {
         "version": "0.0.1",
         "date": "2026-12-18",
         "changes": [

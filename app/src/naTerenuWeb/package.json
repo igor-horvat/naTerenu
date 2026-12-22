@@ -1,6 +1,6 @@
 {
   "name": "naterenu-web",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "type": "module",
   "description": "Na Terenu site (naTerenuWeb): the landing for club boards, the legal drafts, the mailed links (/verifyemail, /newpassword, /invite) and, later, a club's public page (/k) and the slip by link (/u). Plain React + Vite, no Expo. Builds to a static dist/ for an httpd document root.",

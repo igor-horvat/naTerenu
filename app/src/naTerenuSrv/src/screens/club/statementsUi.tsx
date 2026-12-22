@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { FiscalNotice } from '@/components/FiscalNotice';
-import { periodLabel } from '@library/services/feesService';
+import { chargeName, periodLabel } from '@library/services/feesService';
 import type { CsvField, LineAllocation, LineStatus, NotFeeType, SuggestWhy } from '@library/services/statementsService';
 import { Badge } from '@/components/ui';
 
@@ -44,7 +44,7 @@ export const LineStatusBadge: React.FC<{ status: LineStatus; testid?: string }> 
 
 /** "Trenarina U11 11/2026" / "Početno stanje 10/2026" */
 export const allocationTitle = (t: TFunction, a: Pick<LineAllocation, 'Kind' | 'PlanName' | 'Period'>): string =>
-    (a.Kind === 'opening' ? `${t('fees.kind.opening')} ${periodLabel(a.Period)}` : `${a.PlanName} ${periodLabel(a.Period)}`).trim();
+    (a.Kind === 'opening' ? `${t('fees.kind.opening')} ${periodLabel(a.Period)}` : chargeName(a.PlanName, a.Period)).trim();
 
 /** "HR29 2360 0001 1023 4567 8" */
 export const ibanSpaced = (iban: string): string => iban.replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim();

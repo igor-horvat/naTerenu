@@ -35,7 +35,8 @@ MyProc:BEGIN
     IF myname = '' OR IFNULL(_Kind, '') NOT IN ('field', 'hall', 'other') THEN
         SELECT 117006 AS exit_code; LEAVE MyProc;
     END IF;
-    IF myid > 0 AND NOT EXISTS (SELECT 1 FROM `Places` p WHERE p.`PlaceID` = myid AND p.`ClubID` = _ClubID) THEN
+    -- a court (task 70) is kept on Tereni (ClubCourtSave): never here
+    IF myid > 0 AND NOT EXISTS (SELECT 1 FROM `Places` p WHERE p.`PlaceID` = myid AND p.`ClubID` = _ClubID AND p.`Kind` <> 'court') THEN
         SELECT 117019 AS exit_code; LEAVE MyProc;
     END IF;
     IF EXISTS (SELECT 1 FROM `Places` p WHERE p.`ClubID` = _ClubID AND p.`Name` = myname AND p.`PlaceID` <> myid) THEN

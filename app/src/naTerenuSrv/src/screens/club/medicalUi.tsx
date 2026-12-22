@@ -28,7 +28,7 @@ export const ACTION_KEY: Record<string, string> = {
 export const CONTEXT_KEY: Record<string, string> = {
     roster: 'srv:sensitiveLog.context.roster', occurrence: 'srv:sensitiveLog.context.occurrence', list: 'srv:sensitiveLog.context.list',
     member: 'srv:sensitiveLog.context.member', check: 'srv:sensitiveLog.context.check', export: 'srv:sensitiveLog.context.export',
-    obligations: 'srv:sensitiveLog.context.obligations',
+    obligations: 'srv:sensitiveLog.context.obligations', lesson: 'srv:sensitiveLog.context.lesson',
 };
 /** Task 21: the log's criminal-record rows (Kind 'background'). */
 export const BG_ACTION_KEY: Record<string, string> = {

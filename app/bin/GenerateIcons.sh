@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Regenerate every naTerenu icon from the brand, and drop each one where it belongs.
 #
-# There is no source image anywhere in this repo -- the mark (a PLACEHOLDER since task
-# 03: "NT" on a pitch-green tile, SF Rounded, until the owner's real mark) is drawn in
-# code, so the icons are generated rather than stored as someone's export that
-# nobody can reproduce. Run this after changing the brand colour or the mark.
+# There is no source image anywhere in this repo -- the mark (one court of four sports
+# since 2026-12-22: football, tennis, basketball, a pool; "NT" on a pitch-green tile from
+# task 03 until then) is drawn in code, so the icons are generated rather than stored as
+# someone's export that nobody can reproduce. Run this after changing the brand colour or the mark.
+#
+# icon.png and splash.png are in the app's fingerprint (the runtime version): new ones
+# reach a phone only with a new build, never over the air.
 #
 # Requires Xcode's swift (already needed to build the iOS app) and python3. No
 # image library is involved: CoreGraphics draws, python3 assembles the .ico.

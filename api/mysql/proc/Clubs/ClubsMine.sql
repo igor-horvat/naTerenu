@@ -10,8 +10,13 @@ MyProc:BEGIN
     -- ActiveClubID (the role is gone, the club closed) reads as none -- this is the re-check
     -- 33_UserSettings.sql promises. Clubs where the caller is only a parent come from the
     -- member records (task 08), not from here.
+    -- TASK 69 (PLAN §4.17): the sports and the features of every club of mine -- a club role's, and a member record's
+    -- (own, or a child's through an active guardian link; the club active or paused, as MembersMine) -- so the app's
+    -- menus (KLUB_MENU, MOJE_MENU's `feature`) and Moji klubovi follow them. Only the OFFERED features are sent.
     -- Sets: clubs (ClubID, ShortName, LegalName, Slug, City, Status, HasLogo, Roles 'coach,treasurer',
-    --       IsActive), roles (ClubRoleID, ClubID, Role, GroupIDs '3,5'), settings { ActiveClubID }.
+    --       IsActive), roles (ClubRoleID, ClubID, Role, GroupIDs '3,5'), settings { ActiveClubID },
+    --       sports (ClubID, SportID, Code, Kind, NameHr, NameEn, Name: the section's name), features (ClubID, Feature,
+    --       Task, Enabled, IsOn).
     DECLARE myactive INT UNSIGNED DEFAULT NULL;
     SELECT s.`ActiveClubID` INTO myactive FROM `UserSettings` s WHERE s.`UserID` = _UserID LIMIT 1;
     IF myactive IS NOT NULL AND NOT EXISTS (
@@ -36,6 +41,29 @@ MyProc:BEGIN
         WHERE r.`UserID` = _UserID AND r.`Active` = 1
         ORDER BY r.`ClubID`, r.`Role`;
     SELECT 'settings' AS _set, myactive AS `ActiveClubID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpFeatureClubs`;
+    CREATE TEMPORARY TABLE `tmpFeatureClubs` (`ClubID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=MEMORY;
+    INSERT IGNORE INTO `tmpFeatureClubs` (`ClubID`)
+        SELECT r.`ClubID` FROM `ClubRoles` r WHERE r.`UserID` = _UserID AND r.`Active` = 1;
+    INSERT IGNORE INTO `tmpFeatureClubs` (`ClubID`)
+        SELECT m.`ClubID` FROM `ClubMembers` m
+        INNER JOIN `Clubs` c ON c.`ClubID` = m.`ClubID` AND c.`Status` IN ('active', 'paused')
+        INNER JOIN (
+            SELECT p.`PersonID` FROM `Persons` p WHERE p.`UserID` = _UserID
+            UNION ALL
+            SELECT g.`ChildPersonID` FROM `Guardians` g WHERE g.`AdultUserID` = _UserID AND g.`EndedAt` IS NULL
+        ) x ON x.`PersonID` = m.`PersonID`
+        WHERE IFNULL(_UserID, 0) > 0;
+    SELECT 'sports' AS _set, s.`ClubID`, sp.`SportID`, sp.`Code`, sp.`Kind`, sp.`NameHr`, sp.`NameEn`, s.`Sport` AS `Name`
+        FROM `tmpFeatureClubs` t
+        INNER JOIN `Sections` s ON s.`ClubID` = t.`ClubID` AND s.`Active` = 1
+        INNER JOIN `Sports` sp ON sp.`SportID` = s.`SportID`
+        ORDER BY s.`ClubID`, sp.`SortOrder`, s.`Sport`;
+    CALL `ClubFeaturesFill`();
+    SELECT 'features' AS _set, f.`ClubID`, f.`Feature`, f.`Task`, f.`Enabled`, f.`IsOn`
+        FROM `tmpClubFeatures` f WHERE f.`Offered` = 1 ORDER BY f.`ClubID`, f.`SortOrder`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpClubFeatures`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpFeatureClubs`;
     SELECT 0 AS exit_code;
 END $$
 

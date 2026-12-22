@@ -4,6 +4,7 @@ import { Response } from 'express';
 import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Inject, Logger } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 
+import { CodedException } from './codedException';
 import { ErrorCodeService } from './errorCode.service';
 import { redactLocationParams } from '../middlewares/startEnd.middleware';
 
@@ -77,10 +78,12 @@ export class AllExceptionFilter implements ExceptionFilter {
             path: pathReq
         }
         if (exception instanceof HttpException) {
-            const additionToBody = {
+            const additionToBody: { message: string; descMessage: string; params?: Record<string, string> } = {
                 message: message,
                 descMessage: this.errorCodeService.giveMeMessage(message)
             }
+            // A refusal that names something (CodedException, task 71): its params fill the text's {{…}} in the clients.
+            if (exception instanceof CodedException) additionToBody.params = exception.params;
             responseBody = Object.assign(responseBody, additionToBody);
             // The code and its description only -- never the request body.
             const kind = (Number(message) < 10000 || Number(message) > 100000) ? 'SystemError' : 'ValidError';

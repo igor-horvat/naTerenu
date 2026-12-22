@@ -30,7 +30,7 @@ export function useClubs() {
     const loadMine = useCallback(async (): Promise<boolean> => {
         const res = await mine();
         if (res.success && res.data) {
-            useClubsStore.getState().setMine(res.data.clubs ?? [], res.data.roles ?? [], res.data.ActiveClubID ?? null);
+            useClubsStore.getState().setMine(res.data.clubs ?? [], res.data.roles ?? [], res.data.ActiveClubID ?? null, res.data.sports ?? [], res.data.features ?? []);
             return true;
         }
         return false;

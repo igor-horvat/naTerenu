@@ -253,16 +253,20 @@ describe('club data: sports with the medical interval, places, the safeguarding 
         expect(codes(plainToInstance(SectionDto, { Sport: 'Nogomet', MedicalMonths: 12 }))).toEqual([]);
         expect(codes(plainToInstance(SectionDto, { Sport: 'Nogomet', MedicalMonths: 36 }))).toContain('42046');
         expect(codes(plainToInstance(SectionDto, { Sport: ' ', MedicalMonths: 12 }))).toContain('42045');
-        expect(strip(proc('Clubs', 'ClubSectionSave'))).toMatch(/IFNULL\(_MedicalMonths, 0\) < 1 OR _MedicalMonths > 24 THEN\s+SELECT 117006/);
+        // task 69: the months are the sport's default when none is sent (0), and stay 1..24
+        expect(codes(plainToInstance(SectionDto, { SportID: 7 }))).toEqual([]);
+        expect(codes(plainToInstance(SectionDto, { SportID: 0 }))).toContain('42204');
+        expect(strip(proc('Clubs', 'ClubSectionSave'))).toMatch(/SET mymonths = IF\(IFNULL\(_MedicalMonths, 0\) = 0, mydefault, _MedicalMonths\);\s+IF mymonths < 1 OR mymonths > 24 THEN\s+SELECT 117006/);
     });
 
     it('places: a field, a hall or another place; an id is of this club or refused', () => {
         expect(PLACE_KINDS).toEqual(['field', 'hall', 'other']);
-        expect(table('214_Places.sql')).toMatch(/enum\('field','hall','other'\)/);
+        // Task 70: a court is a place of its own kind, kept on Tereni (ClubCourtSave); Postavke' places stay the three.
+        expect(table('214_Places.sql')).toMatch(/enum\('field','hall','other','court'\)/);
         expect(codes(plainToInstance(PlaceDto, { Name: 'Glavno igralište', Kind: 'field' }))).toEqual([]);
         expect(codes(plainToInstance(PlaceDto, { Name: 'Bazen', Kind: 'pool' }))).toContain('42047');
-        expect(strip(proc('Clubs', 'ClubPlaceSave'))).toMatch(/p\.`PlaceID` = myid AND p\.`ClubID` = _ClubID\) THEN\s+SELECT 117019/);
-        expect(strip(proc('Clubs', 'ClubSectionSave'))).toMatch(/s\.`SectionID` = myid AND s\.`ClubID` = _ClubID\) THEN\s+SELECT 117019/);
+        expect(strip(proc('Clubs', 'ClubPlaceSave'))).toMatch(/p\.`PlaceID` = myid AND p\.`ClubID` = _ClubID AND p\.`Kind` <> 'court'\) THEN\s+SELECT 117019/);
+        expect(strip(proc('Clubs', 'ClubSectionSave'))).toMatch(/s\.`SectionID` = myid AND s\.`ClubID` = _ClubID LIMIT 1;\s+IF IFNULL\(myhad, 0\) = 0 THEN\s+SELECT 117019/);
     });
 
     it('the safeguarding contact: named by the president, and somebody with an active role in THIS club', () => {

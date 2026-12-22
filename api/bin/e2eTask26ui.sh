@@ -72,7 +72,7 @@ NAME="E2E26U $RUN"
 C=$(Q -N -e "INSERT INTO Clubs (Oib, LegalName, ShortName, Slug, Status, City) VALUES (LPAD(RIGHT('$RUN', 10), 11, '6'), 'E2E UI klub $RUN', '$NAME', 'e2e26u-$RUN', 'active', 'Zagreb'); SELECT LAST_INSERT_ID();")
 Q -e "INSERT INTO ClubRoles (ClubID, UserID, Role, FromDate) VALUES ($C, $PRES_ID, 'president', CURDATE());
       INSERT INTO Seasons (ClubID, Name, StartDate, EndDate, IsCurrent) VALUES ($C, '2026/27', '2026-08-01', '2027-07-31', 1);
-      INSERT INTO Sections (ClubID, Sport) VALUES ($C, 'Nogomet');
+      INSERT INTO Sections (ClubID, SportID, Sport) VALUES ($C, (SELECT SportID FROM Sports WHERE Code = 'nogomet'), 'Nogomet');
       INSERT INTO ClubGroups (ClubID, SeasonID, SectionID, Name) SELECT $C, (SELECT SeasonID FROM Seasons WHERE ClubID=$C), (SELECT SectionID FROM Sections WHERE ClubID=$C), 'U11';
       INSERT INTO ClubMembers (ClubID, MemberNo, Name, Surname, BirthDate, JoinedDate, Category) VALUES ($C, 1, 'Iva', 'E2E', '2015-02-02', '2025-09-01', 'active'), ($C, 2, 'Ante', 'E2E', '2016-03-03', '2025-09-01', 'active');
       INSERT INTO UserSettings (UserID, ActiveClubID) VALUES ($PRES_ID, $C) ON DUPLICATE KEY UPDATE ActiveClubID = $C;" 2>&1 | grep -v Warning

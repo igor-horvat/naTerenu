@@ -28,6 +28,7 @@ import configEnv from '../../environment/configEnv';
 import { ROLE_KEY } from '../../utils/labels';
 import { accountCardView } from '../../utils/settingsView';
 import { menuRowValue, menuView, modeTileView } from '../../utils/menuView';
+import { menuItemShown } from '../../utils/featureGate';
 import { makeStyles } from './styles';
 
 /**
@@ -73,7 +74,8 @@ export default function YouScreen({ activeTab, onTabPress, onOpenProfile, onOpen
     const mineKlub = klubClubs(clubs);
     // The server's active club when there is one, else the only one, else none named.
     const named = activeClub ?? (mineKlub.length === 1 ? mineKlub[0] : null);
-    const view = menuView(mode, rolesOf(activeClub));
+    const features = useClubsStore((s) => s.features);
+    const view = menuView(mode, rolesOf(activeClub), (m) => menuItemShown(m, { mode, activeClubID, features }));
     const tile = modeTileView({
         mode,
         klubClubs: mineKlub.length,

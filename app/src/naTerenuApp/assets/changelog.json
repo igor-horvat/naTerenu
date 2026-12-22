@@ -1,5 +1,31 @@
 [
     {
+        "version": "0.0.2",
+        "date": "2026-12-22",
+        "changes": {
+            "hr": [
+                "Nova ikona: teren s četiri sporta – nogomet, tenis, košarka i plivanje (dosad „NT”), a početni ekran pokazuje cijeli naziv Na Terenu.",
+                "Za klubove s tenisom, padelom ili drugim sportom s reketom: tereni, privatni sati, rang-lista i turniri. Klub bez takvog sporta od toga ne vidi ništa.",
+                "Prijava kluba pita „Koji sport?” i odmah kaže što sport uključuje, a Moji klubovi pokazuju sportove kluba.",
+                "Izbornik › Rezerviraj teren: za sebe ili dijete, dan, slobodni termini, trajanje i suigrači. Rezervacija je u Rasporedu, otkazuje se do roka kluba, a na taj dan Početna ima pločicu Teren danas. Trener i uprava u načinu Klub imaju Izbornik › Tereni.",
+                "Cijena terena vidi se prije Rezerviraj i ide na račun člana s uplatnicom, kao članarina; u Članarinama i uplatama zaduženje piše teren i termin.",
+                "Privatni sati s trenerom: Izbornik › Privatni sati › Rezerviraj sat – trener, sat, za koga i termin, jedan sat ili iz paketa. Trener u načinu Klub otvara termine i nakon sata jednim dodirom upiše je li igrač došao.",
+                "Rang-lista: Izbornik › Rang-lista › Pridruži se, izazov s Prihvaćam (do tri termina) ili Odbijam, iz izazova Rezerviraj teren, a rezultat po setovima druga strana potvrđuje u 48 sati.",
+                "Turniri: Izbornik › Turniri › Prijavi se (sebe ili dijete; u parovima partner potvrđuje s Igram u paru), ždrijeb po kolima, „Meč danas” na Početnoj i rezultat koji potvrđuje drugi igrač. Trener i uprava u načinu Klub vide raspored dana po terenima i upisuju rezultate."
+            ],
+            "en": [
+                "A new icon: one court of four sports – football, tennis, basketball and swimming (it was \"NT\"), and the start screen shows the whole name Na Terenu.",
+                "For clubs with tennis, padel or another racket sport: courts, private lessons, the ladder and tournaments. A club without such a sport sees none of it.",
+                "Registering a club asks \"Which sport?\" and says at once what the sport switches on; My clubs shows the club's sports.",
+                "Menu › Book a court: for yourself or a child, the day, the free times, the length and the other players. The booking is in the Schedule, it can be cancelled until the club's deadline, and on the day Home has a Court today tile. Coaches and the board have Menu › Courts in Klub mode.",
+                "A court's price shows before Book and goes on the member's account with a payment slip, like a fee; in Fees and payments the charge names the court and the time.",
+                "Private lessons with a coach: Menu › Private lessons › Book a lesson -- the coach, the lesson, who for and the time, one lesson or from a pack. The coach opens the times in Klub mode and marks with one tap after the lesson whether the player came.",
+                "The ladder: Menu › Ladder › Join, a challenge answered with Accept (up to three times) or Decline, Book a court from the challenge, and a result by sets that the other side confirms within 48 hours.",
+                "Tournaments: Menu › Tournaments › Enter (yourself or a child; in doubles the partner confirms with I play as a pair), the draw round by round, \"Match today\" on Home and a result the other player confirms. Coaches and the board see the day's order of play by court in Klub mode and enter results."
+            ]
+        }
+    },
+    {
         "version": "0.0.1",
         "date": "2026-12-18",
         "changes": {

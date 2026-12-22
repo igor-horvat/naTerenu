@@ -74,7 +74,7 @@ describeWithMysql('attendance on the real database: the 7-day rule, the writer, 
         clubID = await ins('INSERT INTO `Clubs` (`Oib`, `LegalName`, `ShortName`, `Slug`, `Status`) VALUES (?, ?, ?, ?, ?)',
             [stamp.slice(-11).padStart(11, '7'), `Attendance spec ${stamp}`, `Att spec ${stamp}`, `att-spec-${stamp}`, 'active']);
         const season = await ins('INSERT INTO `Seasons` (`ClubID`, `Name`, `StartDate`, `EndDate`, `IsCurrent`) VALUES (?, ?, ?, ?, 1)', [clubID, 'Spec', addDays(today, -200), addDays(today, 100)]);
-        const section = await ins("INSERT INTO `Sections` (`ClubID`, `Sport`) VALUES (?, 'Spec')", [clubID]);
+        const section = await ins("INSERT INTO `Sections` (`ClubID`, `SportID`, `Sport`) VALUES (?, (SELECT `SportID` FROM `Sports` WHERE `Code` = 'ostalo'), 'Spec')", [clubID]);
         g1 = await ins("INSERT INTO `ClubGroups` (`ClubID`, `SeasonID`, `SectionID`, `Name`) VALUES (?, ?, ?, 'G1')", [clubID, season, section]);
         g2 = await ins("INSERT INTO `ClubGroups` (`ClubID`, `SeasonID`, `SectionID`, `Name`) VALUES (?, ?, ?, 'G2')", [clubID, season, section]);
         for (let i = 1; i <= 15; i++) {

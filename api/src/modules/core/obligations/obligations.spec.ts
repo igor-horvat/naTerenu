@@ -290,7 +290,7 @@ describe('THE LOOK IS LOGGED (PLAN §5.8): the list names members\' certificates
         expect(t).toMatch(/IF\(mypres = 1 OR mytreas = 1, CAST\(IFNULL\(SUM\(fs\.`OverdueCents`\), 0\) AS SIGNED\), NULL\) AS `OverdueCents`/);
     });
     it('the log\'s Context knows "obligations" (the table and the transform)', () => {
-        expect(raw('mysql/tables/286_SensitiveAccessLog.sql')).toMatch(/'ban','obligations'\)/);
+        expect(raw('mysql/tables/286_SensitiveAccessLog.sql')).toMatch(/'ban','obligations'(,'lesson')?\)/);   // task 72 added 'lesson'
         expect(raw('mysql/transform/ver18_to_ver19.sql')).toMatch(/MODIFY COLUMN `Context` ENUM\([^)]*'ban','obligations'\)/);
     });
     it('the due helpers say what the lists say', () => {

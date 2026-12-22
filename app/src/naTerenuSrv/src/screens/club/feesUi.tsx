@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { FiscalNotice } from '@/components/FiscalNotice';
 import {
-    formatEur, formatReference, periodLabel, type Charge, type ChargeFilter, type ChargeStatus, type FeeRuleKind, type FeeRuleReason, type FeeState,
+    chargeName, formatEur, formatReference, type Charge, type ChargeFilter, type ChargeStatus, type FeeRuleKind, type FeeRuleReason, type FeeState,
     type IncomeType, type OpeningReason, type Rhythm,
 } from '@library/services/feesService';
 import { Badge } from '@/components/ui';
@@ -71,14 +71,14 @@ export const FeeStateBadge: React.FC<{ state: FeeState | undefined; testid?: str
 export const chargeTitle = (t: TFunction, c: Pick<Charge, 'Kind' | 'PlanName' | 'Period'>): string => {
     if (c.Kind === 'opening') return t('fees.kind.opening');
     if (c.Kind === 'opening_credit') return t('fees.kind.opening_credit');
-    return `${c.PlanName} ${periodLabel(c.Period)}`.trim();
+    return chargeName(c.PlanName, c.Period);
 };
 /** A ledger line's title (EntryKind: charge | opening | opening_credit | payment -- task 14: its PlanName is the method). */
 export const ledgerTitle = (t: TFunction, l: { EntryKind: string; PlanName: string; Period: string }): string => {
     if (l.EntryKind === 'opening') return t('fees.kind.opening');
     if (l.EntryKind === 'opening_credit') return t('fees.kind.opening_credit');
     if (l.EntryKind === 'payment') return l.PlanName === 'cash' ? t('fees.kind.paymentCash') : t('fees.kind.paymentBank');
-    if (l.EntryKind === 'charge') return `${l.PlanName} ${periodLabel(l.Period)}`.trim();
+    if (l.EntryKind === 'charge') return chargeName(l.PlanName, l.Period);
     return l.EntryKind;
 };
 export const referenceText = (c: Pick<Charge, 'Model' | 'Reference'>): string => formatReference(c.Model, c.Reference);

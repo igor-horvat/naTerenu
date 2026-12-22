@@ -51,6 +51,17 @@ export function parseEurToCents(raw: string): number | null {
 export const isPeriod = (p: string): boolean => /^20\d{2}(0[1-9]|1[0-2])$/.test(p);
 /** '202611' -> '11/2026'. */
 export const periodLabel = (period: string): string => (isPeriod(period) ? `${period.slice(4, 6)}/${period.slice(0, 4)}` : period);
+/**
+ * A COURT'S CHARGE (task 71; IncomeType 'court') names its own day or month -- 'Teren 1, 12.11. 19:00-20:00' (+ ', kasno otkazano'),
+ * 'Tereni, studeni 2026: 6 h', 'Nedolazak: Teren 1, 12.11. 19:00' (the API's courtPriceRules.ts builds them; always Croatian, as
+ * the slips): shown by that name alone, without the period after it. A PRIVATE LESSON'S (task 72; IncomeType 'training', the API's
+ * lessonRules.ts) the same way: 'Privatni sat 60 min, 22.12. 17:00-18:00', 'Nedolazak: Privatni sat 60 min, 22.12. 17:00' and a pack's
+ * 'Paket 5 × Privatni sat 60 min' (bought once, no period of its own).
+ */
+export const COURT_CHARGE_NAME = /^(Tereni, \S+ \d{4}: [\d,]+ h|Paket \d+ × .+|Nedolazak: .+, \d{1,2}\.\d{1,2}\. \d{2}:\d{2}|.+, \d{1,2}\.\d{1,2}\. \d{2}:\d{2}-\d{2}:\d{2}(, kasno otkazano)?)$/;
+/** "Trenarina U11 11/2026"; a court's charge by its own name. */
+export const chargeName = (planName: string, period: string): string =>
+    (COURT_CHARGE_NAME.test(planName) ? planName : `${planName} ${periodLabel(period)}`.trim());
 /** 'YYYY-MM' (an <input type="month">) <-> 'YYYYMM'. */
 export const periodFromMonthInput = (v: string): string => v.replace('-', '');
 export const periodToMonthInput = (p: string): string => (isPeriod(p) ? `${p.slice(0, 4)}-${p.slice(4, 6)}` : '');

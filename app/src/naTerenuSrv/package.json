@@ -1,6 +1,6 @@
 {
   "name": "naterenu-srv",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "type": "module",
   "description": "Na Terenu console (naTerenuSrv): our admin and the clubs' boards. Plain React + Vite, no Expo. Builds to a static dist/ for an httpd document root.",

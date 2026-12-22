@@ -47,15 +47,15 @@ export class ClubRequestsController {
     @Post('/')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ RequestID, Status: open, InRegistry }' })
-    @ApiNotAcceptableResponse({ description: 'A bad field (42010-42018, 42034, 42042, 42043), the OIB\'s checksum (117011), the club is in Na Terenu (117021), a request is waiting (117022), too many open requests (117029).' })
+    @ApiOkResponse({ description: '{ RequestID, Status: open, InRegistry, Sports: how many sports were stored (task 69) }' })
+    @ApiNotAcceptableResponse({ description: 'A bad field (42010-42018, 42034, 42042, 42043, 42205), the OIB\'s checksum (117011), the club is in Na Terenu (117021), a request is waiting (117022), too many open requests (117029), a sport not on the list (118031), Ostalo without its name (118032), more than 10 sports (118033).' })
     async create(@RequestID() requestID: string, @Body() body: ClubRequestDto, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router POST club-requests => validationOK' });
         const shortName = (body.ShortName ?? body.LegalName).trim().slice(0, 60).trim();
         let slug = slugOf(shortName);
         if (slug.length < 3) slug = `klub-${body.Oib.slice(-4)}`;
         const row = pickRow((await this.clubs.requestCreate(requestID, uid(res), body, shortName, slug))['data'], 'request') ?? {};
-        res.json({ RequestID: row['RequestID'], Status: row['Status'], InRegistry: row['InRegistry'] });
+        res.json({ RequestID: row['RequestID'], Status: row['Status'], InRegistry: row['InRegistry'], Sports: row['Sports'] ?? 0 });
     }
 
     /** My requests and their status: waiting, approved, or refused with the reason. */

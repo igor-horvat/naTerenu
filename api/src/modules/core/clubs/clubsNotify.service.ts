@@ -53,6 +53,31 @@ const PUSH_TEXT: Record<string, { title: string; body: (m: string) => string }> 
     club_export_failed:     { title: 'Na Terenu', body: (m) => `Izvoz podataka kluba ${m} nije uspio: zatražite ga ponovno.` },
     club_close_asked:       { title: 'Na Terenu', body: (m) => `Predsjednik traži zatvaranje kluba ${m}.` },
     club_closed:            { title: 'Na Terenu', body: (m) => `Klub ${m} je zatvoren. Podaci kluba ostaju dostupni upravi za čitanje.` },
+    // task 70: the club cancelled a booking -- the message IS the sentence, in the booker's language (BookingCancel):
+    // "Rezervacija je otkazana: Teren 1, uto 22.12. 18:00–19:00 (Turnir)"
+    booking_cancelled:      { title: 'Na Terenu', body: (m) => m },
+    // task 72: a private lesson booked (the coach) or cancelled (the players' adults, or the coach): the proc's sentence
+    lesson_booked:          { title: 'Na Terenu', body: (m) => m },
+    lesson_cancelled:       { title: 'Na Terenu', body: (m) => m },
+    // task 73: the ladder -- challenged, answered (accepted with times, declined, a time picked, withdrawn), a deadline (the last
+    // day to answer or to play, expired, lapsed), a result to confirm (or confirmed), a dispute for the board, the board's decision,
+    // a move by hand or for inactivity: the proc's sentence, in the receiver's language
+    ladder_challenged:      { title: 'Na Terenu', body: (m) => m },
+    ladder_answered:        { title: 'Na Terenu', body: (m) => m },
+    ladder_deadline:        { title: 'Na Terenu', body: (m) => m },
+    ladder_result:          { title: 'Na Terenu', body: (m) => m },
+    ladder_disputed:        { title: 'Na Terenu', body: (m) => m },
+    ladder_decided:         { title: 'Na Terenu', body: (m) => m },
+    ladder_moved:           { title: 'Na Terenu', body: (m) => m },
+    // task 74: tournaments -- a doubles partner asked to confirm, an entry's news (the partner's answer, the board's entry or
+    // withdrawal, the event cancelled), the draw out, a match on the order of play, a result to confirm (or confirmed), a dispute for
+    // the board: the proc's sentence, in the receiver's language
+    tournament_partner:     { title: 'Na Terenu', body: (m) => m },
+    tournament_entry:       { title: 'Na Terenu', body: (m) => m },
+    tournament_draw:        { title: 'Na Terenu', body: (m) => m },
+    tournament_match:       { title: 'Na Terenu', body: (m) => m },
+    tournament_result:      { title: 'Na Terenu', body: (m) => m },
+    tournament_disputed:    { title: 'Na Terenu', body: (m) => m },
 };
 
 /** A mail subject is one line, whatever somebody typed as a club's name. */

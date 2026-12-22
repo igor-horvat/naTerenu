@@ -4,8 +4,10 @@
 -- An upsert by (Direction, Code): a name or an order changes in place; an EXPENSE code taken out of the list below is switched
 -- off (Active 0), never deleted -- entries keep their code and still print its name. Never change a code that entries use.
 --
--- INCOME ('in'): fixed by the plan -- the fee plans' five (Source 'plan': FeePlans.IncomeType) and what a bank line "not a
--- fee" may be (Source 'line': BankTransactions.NotFeeType).
+-- INCOME ('in'): fixed by the plan -- the fee plans' five (Source 'plan': FeePlans.IncomeType), task 71's court charges
+-- ('court', Najam terena: Charges.IncomeType, kept apart from 'rental' because the accountant may treat renting courts to
+-- guests as the club's economic activity -- ACCOUNTANT-questions.md H) and what a bank line "not a fee" may be (Source 'line':
+-- BankTransactions.NotFeeType).
 -- EXPENSES ('out'): A DRAFT LIST FOR THE ACCOUNTANT TO CONFIRM (PLAN §4.14 step 2: hall and field rent, equipment, referees
 -- and competition, travel, coaches' fees, bank fees, other). Change only the rows marked 'list'.
 DROP TEMPORARY TABLE IF EXISTS `tmpTreasuryTypeSeed`;
@@ -20,6 +22,7 @@ INSERT INTO `tmpTreasuryTypeSeed` (`Direction`, `Code`, `NameHr`, `NameEn`, `Sou
     ('in',  'ticket',      'Ulaznice',                          'Tickets',                   'line', 50),
     ('in',  'bar',         'Šank',                              'Bar',                       'line', 60),
     ('in',  'rental',      'Najam',                             'Rental',                    'line', 70),
+    ('in',  'court',       'Najam terena',                      'Court rental',              'plan', 75),
     ('in',  'sponsorship', 'Sponzorstvo',                       'Sponsorship',               'line', 80),
     ('in',  'donation',    'Donacija',                          'Donation',                  'line', 90),
     ('in',  'grant',       'Potpora (proračun, zajednica)',     'Grant',                     'line', 100),

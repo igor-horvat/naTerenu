@@ -14,7 +14,8 @@ USE `naTerenu`;
 --                      SensitiveAccessSubjects) | view (one member's page) | create | change | delete | export
 --   Context            roster | occurrence | list | member | check | export: where it happened; task 21 (background):
 --                      list (Posebna uvjerenja), person (one person's record), check (a certificate written), ban (a
---                      child-work ban written); task 25: obligations (Obveze: the list that names a member's certificate or a person's check, and a decision on one)
+--                      child-work ban written); task 25: obligations (Obveze: the list that names a member's certificate or a person's check, and a decision on one);
+--                      task 72: lesson (a private lesson's players' medical icons: MedicalLessonStatus)
 --   GroupID / EventID / OccurDate   what was opened (a roster's group, an occurrence)
 --   Subjects           how many people's data the row covers (its SensitiveAccessSubjects rows)
 --   App                the session's app (UserSessions.AppName by the token's jti): naterenu (the app and its web
@@ -31,7 +32,7 @@ CREATE TABLE IF NOT EXISTS `SensitiveAccessLog` (
     `ByRole`     enum('president','secretary','coach','team_manager','treasurer') COLLATE utf8mb4_unicode_ci NOT NULL,
     `Kind`       enum('medical','background') COLLATE utf8mb4_unicode_ci NOT NULL,
     `Action`     enum('list','view','create','change','delete','export') COLLATE utf8mb4_unicode_ci NOT NULL,
-    `Context`    enum('roster','occurrence','list','member','check','export','person','ban','obligations') COLLATE utf8mb4_unicode_ci NOT NULL,
+    `Context`    enum('roster','occurrence','list','member','check','export','person','ban','obligations','lesson') COLLATE utf8mb4_unicode_ci NOT NULL,
     `GroupID`    int(11) UNSIGNED NULL DEFAULT NULL,
     `EventID`    int(11) UNSIGNED NULL DEFAULT NULL,
     `OccurDate`  date NULL DEFAULT NULL,

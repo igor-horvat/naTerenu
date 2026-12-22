@@ -247,7 +247,10 @@ MyProc:BEGIN
         IF(q.`UserID` = _UserID, q.`PresidentName`, '') AS `PresidentName`,
         IF(q.`UserID` = _UserID, q.`Note`, '') AS `Note`,
         IF(q.`UserID` = _UserID, 'asked', 'named_president') AS `YourPart`,
-        q.`Status`, q.`RefuseReason`, q.`CreatedAt`, q.`DecidedAt`
+        q.`Status`, q.`RefuseReason`, q.`CreatedAt`, q.`DecidedAt`,
+        (SELECT IFNULL(GROUP_CONCAT(IF(sp.`Kind` = 'other', rs.`Name`, sp.`NameHr`) ORDER BY sp.`SortOrder`, rs.`Name` SEPARATOR ', '), '')
+            FROM `ClubRequestSports` rs INNER JOIN `Sports` sp ON sp.`SportID` = rs.`SportID`
+            WHERE rs.`RequestID` = q.`RequestID`) AS `Sports`
     FROM `ClubRequests` q
     WHERE q.`UserID` = _UserID OR (myemail <> '' AND q.`PresidentEmail` = myemail)
     ORDER BY q.`RequestID`;
@@ -441,6 +444,211 @@ MyProc:BEGIN
     SELECT 'rsvpRemindersToYou' AS _set, rr.`ReminderID`, c.`ShortName` AS `Club`, rr.`EventID`, rr.`OccurDate`, rr.`Step`, rr.`Channel`, rr.`FireAt`
     FROM `EventRsvpReminders` rr INNER JOIN `Clubs` c ON c.`ClubID` = rr.`ClubID`
     WHERE rr.`UserID` = _UserID ORDER BY rr.`ReminderID`;
+
+    -- task 70, courts and booking. The bookings THEY MADE (for themselves, a child, or -- as staff -- for somebody), the bookings
+    -- made for their own member record or their child's by somebody else, the bookings they play in (a player of the club),
+    -- those they cancelled as staff, and the board's blocks they set or removed. Who booked another family's court is the club's.
+    -- Task 71: each booking's price and what it owes (BillCents, late, no-show) -- the charge itself is in the member's charges --,
+    -- and the no-shows they marked as staff.
+    SELECT 'bookingsByYou' AS _set, b.`BookingID`, c.`ShortName` AS `Club`, p.`Name` AS `Court`, b.`StartLocal`, b.`EndLocal`, b.`ForName`,
+        b.`Source`, b.`Status`, b.`CancelledBy`, b.`CancelReason`, b.`CreatedAt`, b.`PriceCents`, b.`BillCents`, b.`CancelLate`, b.`NoShow`
+    FROM `Bookings` b INNER JOIN `Clubs` c ON c.`ClubID` = b.`ClubID` INNER JOIN `Places` p ON p.`PlaceID` = b.`PlaceID`
+    WHERE b.`BookedByUserID` = _UserID ORDER BY b.`BookingID`;
+    SELECT 'bookingsForYou' AS _set, b.`BookingID`, c.`ShortName` AS `Club`, p.`Name` AS `Court`, b.`StartLocal`, b.`EndLocal`, b.`ForName`,
+        b.`Source`, b.`Status`, b.`CancelReason`, b.`PriceCents`, b.`BillCents`, b.`CancelLate`, b.`NoShow`
+    FROM `Bookings` b INNER JOIN `Clubs` c ON c.`ClubID` = b.`ClubID` INNER JOIN `Places` p ON p.`PlaceID` = b.`PlaceID`
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = b.`ForMemberID` INNER JOIN `Persons` pe ON pe.`PersonID` = m.`PersonID`
+    WHERE NOT (b.`BookedByUserID` <=> _UserID)
+      AND (pe.`UserID` = _UserID
+           OR EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = pe.`PersonID` AND g.`AdultUserID` = _UserID
+                        AND g.`EndedAt` IS NULL AND g.`Level` = 'full'))
+    ORDER BY b.`BookingID`;
+    SELECT 'bookingsYouPlayIn' AS _set, b.`BookingID`, c.`ShortName` AS `Club`, p.`Name` AS `Court`, b.`StartLocal`, b.`EndLocal`, b.`Status`
+    FROM `BookingPlayers` bp INNER JOIN `Bookings` b ON b.`BookingID` = bp.`BookingID` INNER JOIN `Clubs` c ON c.`ClubID` = b.`ClubID`
+        INNER JOIN `Places` p ON p.`PlaceID` = b.`PlaceID`
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = bp.`MemberID` INNER JOIN `Persons` pe ON pe.`PersonID` = m.`PersonID`
+    WHERE pe.`UserID` = _UserID ORDER BY b.`BookingID`;
+    SELECT 'bookingsCancelledByYou' AS _set, b.`BookingID`, b.`CancelledAt`, b.`CancelReason`
+    FROM `Bookings` b WHERE b.`CancelledByUserID` = _UserID AND NOT (b.`BookedByUserID` <=> _UserID) ORDER BY b.`BookingID`;
+    SELECT 'bookingsNoShowByYou' AS _set, b.`BookingID`, c.`ShortName` AS `Club`, b.`StartLocal`, b.`NoShowAt`
+    FROM `Bookings` b INNER JOIN `Clubs` c ON c.`ClubID` = b.`ClubID` WHERE b.`NoShowByUserID` = _UserID ORDER BY b.`BookingID`;
+    SELECT 'courtBlocksByYou' AS _set, k.`BlockID`, c.`ShortName` AS `Club`, k.`Reason`, k.`StartLocal`, k.`EndLocal`, k.`RepeatDays`, k.`RepeatUntil`,
+        IF(k.`CreatedByUserID` = _UserID, k.`CreatedAt`, NULL) AS `SetByYouAt`, IF(k.`RemovedByUserID` = _UserID, k.`RemovedAt`, NULL) AS `RemovedByYouAt`
+    FROM `CourtBlocks` k INNER JOIN `Clubs` c ON c.`ClubID` = k.`ClubID`
+    WHERE k.`CreatedByUserID` = _UserID OR k.`RemovedByUserID` = _UserID ORDER BY k.`BlockID`;
+
+    -- task 72, private lessons. The lessons THEY BOOKED (for themselves, a child, or -- as staff -- for somebody), the lessons of
+    -- their own member record or their child's (full) booked by somebody else, with what each owed and the mark; the packs bought
+    -- for them or by them; as a coach: the board's mark (Daje privatne sate), their free times, their types, the lessons they gave
+    -- and the marks and cancels they made. Another family's lesson is the club's.
+    SELECT 'lessonsByYou' AS _set, lp.`LessonPlayerID`, c.`ShortName` AS `Club`, l.`TypeName`, l.`CoachName`, l.`StartLocal`, l.`EndLocal`,
+        lp.`ForName`, lp.`Source`, lp.`Status`, lp.`CancelReason`, lp.`PriceCents`, lp.`BillCents`, lp.`CancelLate`, lp.`Outcome`, lp.`CreatedAt`
+    FROM `LessonPlayers` lp INNER JOIN `Lessons` l ON l.`LessonID` = lp.`LessonID` INNER JOIN `Clubs` c ON c.`ClubID` = l.`ClubID`
+    WHERE lp.`BookedByUserID` = _UserID ORDER BY lp.`LessonPlayerID`;
+    SELECT 'lessonsForYou' AS _set, lp.`LessonPlayerID`, c.`ShortName` AS `Club`, l.`TypeName`, l.`CoachName`, l.`StartLocal`, l.`EndLocal`,
+        lp.`ForName`, lp.`Source`, lp.`Status`, lp.`CancelReason`, lp.`PriceCents`, lp.`BillCents`, lp.`CancelLate`, lp.`Outcome`
+    FROM `LessonPlayers` lp INNER JOIN `Lessons` l ON l.`LessonID` = lp.`LessonID` INNER JOIN `Clubs` c ON c.`ClubID` = l.`ClubID`
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = lp.`MemberID` INNER JOIN `Persons` pe ON pe.`PersonID` = m.`PersonID`
+    WHERE NOT (lp.`BookedByUserID` <=> _UserID)
+      AND (pe.`UserID` = _UserID
+           OR EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = pe.`PersonID` AND g.`AdultUserID` = _UserID
+                        AND g.`EndedAt` IS NULL AND g.`Level` = 'full'))
+    ORDER BY lp.`LessonPlayerID`;
+    SELECT 'lessonsCancelledOrMarkedByYou' AS _set, lp.`LessonPlayerID`, lp.`ForName`, l.`StartLocal`,
+        IF(lp.`CancelledByUserID` = _UserID, lp.`CancelledAt`, NULL) AS `CancelledByYouAt`, IF(lp.`CancelledByUserID` = _UserID, lp.`CancelReason`, NULL) AS `Reason`,
+        IF(lp.`MarkedByUserID` = _UserID, lp.`Outcome`, NULL) AS `MarkedByYou`, IF(lp.`MarkedByUserID` = _UserID, lp.`MarkedAt`, NULL) AS `MarkedAt`
+    FROM `LessonPlayers` lp INNER JOIN `Lessons` l ON l.`LessonID` = lp.`LessonID`
+    WHERE (lp.`CancelledByUserID` = _UserID AND NOT (lp.`BookedByUserID` <=> _UserID)) OR lp.`MarkedByUserID` = _UserID
+    ORDER BY lp.`LessonPlayerID`;
+    SELECT 'lessonPacks' AS _set, pk.`PackID`, c.`ShortName` AS `Club`, pk.`Name`, pk.`Lessons`, pk.`Used`, pk.`PriceCents`, pk.`ValidUntil`, pk.`Status`,
+        pk.`BoughtAt`, IF(pk.`BoughtByUserID` = _UserID, 1, 0) AS `BoughtByYou`, IF(pk.`CancelledByUserID` = _UserID, pk.`CancelReason`, NULL) AS `CancelledByYou`
+    FROM `LessonPacks` pk INNER JOIN `Clubs` c ON c.`ClubID` = pk.`ClubID`
+        LEFT JOIN `ClubMembers` m ON m.`MemberID` = pk.`MemberID` LEFT JOIN `Persons` pe ON pe.`PersonID` = m.`PersonID`
+    WHERE pk.`BoughtByUserID` = _UserID OR pk.`CancelledByUserID` = _UserID OR pe.`UserID` = _UserID
+       OR EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = pe.`PersonID` AND g.`AdultUserID` = _UserID
+                    AND g.`EndedAt` IS NULL AND g.`Level` = 'full')
+    ORDER BY pk.`PackID`;
+    SELECT 'lessonCoachMarks' AS _set, c.`ShortName` AS `Club`, lc.`GivesLessons`, lc.`SetAt`, IF(lc.`CoachUserID` = _UserID, 1, 0) AS `AboutYou`,
+        IF(lc.`SetByUserID` = _UserID, 1, 0) AS `SetByYou`
+    FROM `LessonCoaches` lc INNER JOIN `Clubs` c ON c.`ClubID` = lc.`ClubID`
+    WHERE lc.`CoachUserID` = _UserID OR lc.`SetByUserID` = _UserID ORDER BY lc.`ClubID`;
+    SELECT 'lessonTypesYours' AS _set, lt.`TypeID`, c.`ShortName` AS `Club`, lt.`Name`, lt.`Minutes`, lt.`MaxPlayers`, lt.`PriceCents`, lt.`Active`,
+        IF(lt.`CoachUserID` = _UserID, 1, 0) AS `YourOwn`, lt.`CreatedAt`
+    FROM `LessonTypes` lt INNER JOIN `Clubs` c ON c.`ClubID` = lt.`ClubID`
+    WHERE lt.`CoachUserID` = _UserID OR lt.`CreatedByUserID` = _UserID OR lt.`UpdatedByUserID` = _UserID ORDER BY lt.`TypeID`;
+    SELECT 'lessonSlotsYours' AS _set, s.`SlotID`, c.`ShortName` AS `Club`, s.`StartLocal`, s.`EndLocal`, p.`Name` AS `Court`, s.`Status`,
+        IF(s.`CoachUserID` = _UserID, 1, 0) AS `YourTime`, IF(s.`CreatedByUserID` = _UserID, s.`CreatedAt`, NULL) AS `OpenedByYouAt`,
+        IF(s.`RemovedByUserID` = _UserID, s.`RemovedAt`, NULL) AS `RemovedByYouAt`
+    FROM `LessonSlots` s INNER JOIN `Clubs` c ON c.`ClubID` = s.`ClubID` LEFT JOIN `Places` p ON p.`PlaceID` = s.`PlaceID`
+    WHERE s.`CoachUserID` = _UserID OR s.`CreatedByUserID` = _UserID OR s.`RemovedByUserID` = _UserID ORDER BY s.`SlotID`;
+    SELECT 'lessonsAsCoach' AS _set, l.`LessonID`, c.`ShortName` AS `Club`, l.`TypeName`, l.`StartLocal`, l.`EndLocal`, l.`Status`,
+        IF(l.`CancelledByUserID` = _UserID, l.`CancelReason`, NULL) AS `CancelledByYou`
+    FROM `Lessons` l INNER JOIN `Clubs` c ON c.`ClubID` = l.`ClubID`
+    WHERE l.`CoachUserID` = _UserID OR l.`CancelledByUserID` = _UserID ORDER BY l.`LessonID`;
+
+    -- task 73, the ladder. The places of their own member record and of their children's (full) on every ladder, with the moves of
+    -- those places; the challenges of those players (the times, the answer, the deadlines) and the results of those matches (the
+    -- score, who entered, confirmed, disputed and why, the board's decision); what they did for anybody else as the board (a ladder
+    -- made or changed, a result entered, confirmed or decided, a move by hand with its reason). The other players' places and
+    -- results are the club's and theirs.
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportLadder`;
+    CREATE TEMPORARY TABLE `tmpExportLadder` (`LadderPlayerID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportLadder` (`LadderPlayerID`)
+        SELECT lp.`LadderPlayerID` FROM `LadderPlayers` lp
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = lp.`MemberID` INNER JOIN `Persons` pe ON pe.`PersonID` = m.`PersonID`
+        WHERE pe.`UserID` = _UserID
+           OR EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = pe.`PersonID` AND g.`AdultUserID` = _UserID
+                        AND g.`EndedAt` IS NULL AND g.`Level` = 'full');
+    SELECT 'ladderPlaces' AS _set, lp.`LadderPlayerID`, c.`ShortName` AS `Club`, l.`Name` AS `Ladder`, lp.`Name`, lp.`Position`, lp.`Status`,
+        lp.`JoinedAt`, IF(lp.`JoinedByUserID` = _UserID, 1, 0) AS `JoinedByYou`, lp.`LastPlayedAt`, lp.`LeftAt`, lp.`LeftReason`
+    FROM `LadderPlayers` lp INNER JOIN `tmpExportLadder` t ON t.`LadderPlayerID` = lp.`LadderPlayerID`
+        INNER JOIN `Ladders` l ON l.`LadderID` = lp.`LadderID` INNER JOIN `Clubs` c ON c.`ClubID` = l.`ClubID`
+    ORDER BY lp.`LadderPlayerID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportLadderB`;
+    CREATE TEMPORARY TABLE `tmpExportLadderB` (`LadderPlayerID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportLadderB` (`LadderPlayerID`) SELECT t.`LadderPlayerID` FROM `tmpExportLadder` t;
+    SELECT 'ladderChallenges' AS _set, ch.`ChallengeID`, c.`ShortName` AS `Club`, l.`Name` AS `Ladder`, pa.`Name` AS `Challenger`, pb.`Name` AS `Challenged`,
+        ch.`ChallengerPos`, ch.`ChallengedPos`, ch.`Status`, ch.`Outcome`, ch.`Moved`, ch.`AnswerBy`, ch.`PlayBy`, ch.`Time1Local`, ch.`Time2Local`,
+        ch.`Time3Local`, ch.`PickedTime`, ch.`CreatedAt`, IF(ch.`CreatedByUserID` = _UserID, 1, 0) AS `MadeByYou`, ch.`AnsweredAt`,
+        IF(ch.`AnsweredByUserID` = _UserID, 1, 0) AS `AnsweredByYou`, ch.`ClosedAt`
+    FROM `LadderChallenges` ch INNER JOIN `Ladders` l ON l.`LadderID` = ch.`LadderID` INNER JOIN `Clubs` c ON c.`ClubID` = ch.`ClubID`
+        INNER JOIN `LadderPlayers` pa ON pa.`LadderPlayerID` = ch.`ChallengerID` INNER JOIN `LadderPlayers` pb ON pb.`LadderPlayerID` = ch.`ChallengedID`
+        LEFT JOIN `tmpExportLadder` ta ON ta.`LadderPlayerID` = ch.`ChallengerID` LEFT JOIN `tmpExportLadderB` tb ON tb.`LadderPlayerID` = ch.`ChallengedID`
+    WHERE ta.`LadderPlayerID` IS NOT NULL OR tb.`LadderPlayerID` IS NOT NULL OR ch.`CreatedByUserID` = _UserID OR ch.`AnsweredByUserID` = _UserID
+    ORDER BY ch.`ChallengeID`;
+    SELECT 'ladderResults' AS _set, r.`ResultID`, c.`ShortName` AS `Club`, r.`RefID` AS `ChallengeID`, r.`Kind`, r.`Sets`, r.`ScoreText`, r.`WinnerSide`,
+        r.`Status`, r.`EnteredAt`, IF(r.`EnteredByUserID` = _UserID, 1, 0) AS `EnteredByYou`, r.`ConfirmedAt`, r.`ConfirmedHow`,
+        IF(r.`ConfirmedByUserID` = _UserID, 1, 0) AS `ConfirmedByYou`, r.`DisputedAt`, IF(r.`DisputedByUserID` = _UserID, r.`DisputeReason`, NULL) AS `YourDispute`,
+        r.`Decision`, r.`DecisionNote`, IF(r.`DecidedByUserID` = _UserID, 1, 0) AS `DecidedByYou`
+    FROM `MatchResults` r INNER JOIN `Clubs` c ON c.`ClubID` = r.`ClubID`
+        LEFT JOIN `LadderChallenges` ch ON r.`Context` = 'ladder' AND ch.`ChallengeID` = r.`RefID`
+        LEFT JOIN `tmpExportLadder` ta ON ta.`LadderPlayerID` = ch.`ChallengerID` LEFT JOIN `tmpExportLadderB` tb ON tb.`LadderPlayerID` = ch.`ChallengedID`
+    WHERE ta.`LadderPlayerID` IS NOT NULL OR tb.`LadderPlayerID` IS NOT NULL
+       OR (r.`Context` = 'ladder' AND (r.`EnteredByUserID` = _UserID OR r.`ConfirmedByUserID` = _UserID OR r.`DisputedByUserID` = _UserID
+                                     OR r.`DecidedByUserID` = _UserID))
+    ORDER BY r.`ResultID`;
+    SELECT 'ladderMoves' AS _set, mv.`MoveID`, l.`Name` AS `Ladder`, p.`Name`, mv.`FromPos`, mv.`ToPos`, mv.`Reason`, mv.`ChallengeID`, mv.`At`,
+        IF(mv.`ByUserID` = _UserID, 1, 0) AS `ByYou`, IF(mv.`ByUserID` = _UserID OR t.`LadderPlayerID` IS NOT NULL, mv.`Note`, NULL) AS `Note`
+    FROM `LadderMoves` mv INNER JOIN `Ladders` l ON l.`LadderID` = mv.`LadderID` INNER JOIN `LadderPlayers` p ON p.`LadderPlayerID` = mv.`LadderPlayerID`
+        LEFT JOIN `tmpExportLadder` t ON t.`LadderPlayerID` = mv.`LadderPlayerID`
+    WHERE t.`LadderPlayerID` IS NOT NULL OR mv.`ByUserID` = _UserID
+    ORDER BY mv.`MoveID`;
+    SELECT 'laddersYouKept' AS _set, l.`LadderID`, c.`ShortName` AS `Club`, l.`Name`, l.`CreatedAt`, IF(l.`CreatedByUserID` = _UserID, 1, 0) AS `MadeByYou`,
+        IF(l.`UpdatedByUserID` = _UserID, 1, 0) AS `LastChangedByYou`
+    FROM `Ladders` l INNER JOIN `Clubs` c ON c.`ClubID` = l.`ClubID`
+    WHERE l.`CreatedByUserID` = _UserID OR l.`UpdatedByUserID` = _UserID ORDER BY l.`LadderID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportLadder`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportLadderB`;
+
+    -- task 74, tournaments. The entries of their own member record and of their children's (full) -- as the player or the doubles
+    -- partner: the event, the state, the seed, the fee, who entered, the partner's answer, a withdrawal and why --, the matches of
+    -- those entries (the round, the opponent's name, the court and time, the result as tennis writes it, who entered, confirmed,
+    -- disputed it and why), and what they did for anybody else (a tournament or an event made, an entry entered, answered or withdrawn,
+    -- a draw made, a match put on the order of play, a result entered or confirmed). The draw itself is the club's.
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportTEntries`;
+    CREATE TEMPORARY TABLE `tmpExportTEntries` (`EntryID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportTEntries` (`EntryID`)
+        SELECT en.`EntryID` FROM `TournamentEntries` en
+        INNER JOIN `ClubMembers` m ON m.`MemberID` IN (en.`MemberID`, en.`PartnerMemberID`) INNER JOIN `Persons` pe ON pe.`PersonID` = m.`PersonID`
+        WHERE pe.`UserID` = _UserID
+           OR EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = pe.`PersonID` AND g.`AdultUserID` = _UserID
+                        AND g.`EndedAt` IS NULL AND g.`Level` = 'full');
+    SELECT 'tournamentEntriesOfYou' AS _set, en.`EntryID`, c.`ShortName` AS `Club`, t.`Name` AS `Tournament`, e.`Name` AS `Event`, en.`Name`,
+        en.`PartnerName`, en.`Status`, en.`Seed`, en.`FeeCents`, en.`EnteredAt`, IF(en.`EnteredByUserID` = _UserID, 1, 0) AS `EnteredByYou`,
+        en.`PartnerAnsweredAt`, IF(en.`PartnerAnsweredByUserID` = _UserID, 1, 0) AS `AnsweredByYou`, en.`WithdrawnAt`, en.`WithdrawnReason`
+    FROM `TournamentEntries` en INNER JOIN `tmpExportTEntries` x ON x.`EntryID` = en.`EntryID`
+        INNER JOIN `TournamentEvents` e ON e.`TournamentEventID` = en.`TournamentEventID` INNER JOIN `Tournaments` t ON t.`TournamentID` = en.`TournamentID`
+        INNER JOIN `Clubs` c ON c.`ClubID` = en.`ClubID`
+    ORDER BY en.`EntryID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportTEntriesB`;
+    CREATE TEMPORARY TABLE `tmpExportTEntriesB` (`EntryID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportTEntriesB` (`EntryID`) SELECT x.`EntryID` FROM `tmpExportTEntries` x;
+    SELECT 'tournamentMatchesOfYou' AS _set, mt.`MatchID`, c.`ShortName` AS `Club`, e.`Name` AS `Event`, mt.`Stage`, mt.`GroupNo`, mt.`Round`,
+        TRIM(CONCAT(IFNULL(ea.`Name`, ''), IF(IFNULL(ea.`PartnerName`, '') <> '', CONCAT(' / ', ea.`PartnerName`), ''))) AS `Side1`,
+        TRIM(CONCAT(IFNULL(eb.`Name`, ''), IF(IFNULL(eb.`PartnerName`, '') <> '', CONCAT(' / ', eb.`PartnerName`), ''))) AS `Side2`,
+        mt.`StartLocal`, IFNULL(p.`Name`, '') AS `Court`, mt.`Status`, r.`Kind`, r.`ScoreText`, r.`WinnerSide`, r.`Status` AS `ResultStatus`,
+        r.`EnteredAt`, IF(r.`EnteredByUserID` = _UserID, 1, 0) AS `EnteredByYou`, r.`ConfirmedAt`, r.`ConfirmedHow`,
+        IF(r.`ConfirmedByUserID` = _UserID, 1, 0) AS `ConfirmedByYou`, r.`DisputedAt`, IF(r.`DisputedByUserID` = _UserID, r.`DisputeReason`, NULL) AS `YourDispute`
+    FROM `TournamentMatches` mt INNER JOIN `TournamentEvents` e ON e.`TournamentEventID` = mt.`TournamentEventID`
+        INNER JOIN `Clubs` c ON c.`ClubID` = mt.`ClubID`
+        LEFT JOIN `TournamentEntries` ea ON ea.`EntryID` = mt.`Entry1ID` LEFT JOIN `TournamentEntries` eb ON eb.`EntryID` = mt.`Entry2ID`
+        LEFT JOIN `Places` p ON p.`PlaceID` = mt.`PlaceID` LEFT JOIN `MatchResults` r ON r.`ResultID` = mt.`ResultID`
+        LEFT JOIN `tmpExportTEntries` xa ON xa.`EntryID` = mt.`Entry1ID` LEFT JOIN `tmpExportTEntriesB` xb ON xb.`EntryID` = mt.`Entry2ID`
+    WHERE xa.`EntryID` IS NOT NULL OR xb.`EntryID` IS NOT NULL
+    ORDER BY mt.`MatchID`;
+    SELECT 'tournamentResultsByYou' AS _set, r.`ResultID`, c.`ShortName` AS `Club`, r.`RefID` AS `MatchID`, r.`Kind`, r.`ScoreText`, r.`WinnerSide`,
+        r.`Status`, r.`EnteredAt`, IF(r.`EnteredByUserID` = _UserID, 1, 0) AS `EnteredByYou`, r.`ConfirmedAt`, r.`ConfirmedHow`,
+        IF(r.`ConfirmedByUserID` = _UserID, 1, 0) AS `ConfirmedByYou`, IF(r.`DisputedByUserID` = _UserID, r.`DisputeReason`, NULL) AS `YourDispute`,
+        r.`Decision`, IF(r.`DecidedByUserID` = _UserID, 1, 0) AS `DecidedByYou`
+    FROM `MatchResults` r INNER JOIN `Clubs` c ON c.`ClubID` = r.`ClubID`
+    WHERE r.`Context` = 'tournament'
+      AND (r.`EnteredByUserID` = _UserID OR r.`ConfirmedByUserID` = _UserID OR r.`DisputedByUserID` = _UserID OR r.`DecidedByUserID` = _UserID)
+    ORDER BY r.`ResultID`;
+    SELECT 'tournamentsKeptByYou' AS _set, 'tournament' AS `What`, t.`TournamentID` AS `ID`, c.`ShortName` AS `Club`, t.`Name`, t.`CreatedAt` AS `At`,
+        IF(t.`CreatedByUserID` = _UserID, 1, 0) AS `MadeByYou`, IF(t.`UpdatedByUserID` = _UserID, 1, 0) AS `LastChangedByYou`
+    FROM `Tournaments` t INNER JOIN `Clubs` c ON c.`ClubID` = t.`ClubID`
+    WHERE t.`CreatedByUserID` = _UserID OR t.`UpdatedByUserID` = _UserID
+    UNION ALL
+    SELECT 'tournamentsKeptByYou', 'event', e.`TournamentEventID`, c.`ShortName`, e.`Name`, e.`CreatedAt`,
+        IF(e.`CreatedByUserID` = _UserID, 1, 0), IF(e.`UpdatedByUserID` = _UserID, 1, 0)
+    FROM `TournamentEvents` e INNER JOIN `Clubs` c ON c.`ClubID` = e.`ClubID`
+    WHERE e.`CreatedByUserID` = _UserID OR e.`UpdatedByUserID` = _UserID
+    UNION ALL
+    SELECT 'tournamentsKeptByYou', 'entry', en.`EntryID`, c.`ShortName`, TRIM(CONCAT(en.`Name`, IF(en.`PartnerName` <> '', CONCAT(' / ', en.`PartnerName`), ''))),
+        en.`EnteredAt`, IF(en.`EnteredByUserID` = _UserID, 1, 0), IF(en.`PartnerAnsweredByUserID` = _UserID OR en.`WithdrawnByUserID` = _UserID, 1, 0)
+    FROM `TournamentEntries` en INNER JOIN `Clubs` c ON c.`ClubID` = en.`ClubID`
+    WHERE en.`EnteredByUserID` = _UserID OR en.`PartnerAnsweredByUserID` = _UserID OR en.`WithdrawnByUserID` = _UserID
+    UNION ALL
+    SELECT 'tournamentsKeptByYou', 'draw', d.`DrawID`, c.`ShortName`, CONCAT(e.`Name`, ' #', d.`Version`), d.`MadeAt`,
+        IF(d.`MadeByUserID` = _UserID, 1, 0), IF(d.`KnockoutByUserID` = _UserID, 1, 0)
+    FROM `TournamentDraws` d INNER JOIN `TournamentEvents` e ON e.`TournamentEventID` = d.`TournamentEventID` INNER JOIN `Clubs` c ON c.`ClubID` = d.`ClubID`
+    WHERE d.`MadeByUserID` = _UserID OR d.`KnockoutByUserID` = _UserID
+    UNION ALL
+    SELECT 'tournamentsKeptByYou', 'schedule', mt.`MatchID`, c.`ShortName`, e.`Name`, mt.`ScheduledAt`, 1, 0
+    FROM `TournamentMatches` mt INNER JOIN `TournamentEvents` e ON e.`TournamentEventID` = mt.`TournamentEventID` INNER JOIN `Clubs` c ON c.`ClubID` = mt.`ClubID`
+    WHERE mt.`ScheduledByUserID` = _UserID;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportTEntries`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportTEntriesB`;
 
     -- task 17, attendance. The marks they made on a sheet as a coach or a board member and the corrections (that they did,
     -- and when); the sessions they were ticked on as a coach; the attendance of their own member record and of their

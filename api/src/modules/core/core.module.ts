@@ -21,6 +21,10 @@ import { CoreSlipsModule } from './slips/slips.module';
 import { CoreStatementsModule } from './statements/statements.module';
 import { CoreDunningModule } from './dunning/dunning.module';
 import { CoreCalendarModule } from './calendar/calendar.module';
+import { CoreCourtsModule } from './courts/courts.module';
+import { CoreLadderModule } from './ladder/ladder.module';
+import { CoreTournamentsModule } from './tournaments/tournaments.module';
+import { CoreLessonsModule } from './lessons/lessons.module';
 import { CoreAttendanceModule } from './attendance/attendance.module';
 import { CoreChatModule } from './chat/chat.module';
 import { CoreClubAnnouncementsModule } from './clubAnnouncements/clubAnnouncements.module';
@@ -62,6 +66,10 @@ import { CoreClubExitModule } from './clubExit/clubExit.module';
         CoreStatementsModule,
         CoreDunningModule,
         CoreCalendarModule,
+        CoreCourtsModule,
+        CoreLessonsModule,
+        CoreLadderModule,
+        CoreTournamentsModule,
         CoreAttendanceModule,
         CoreChatModule,
         CoreClubAnnouncementsModule,

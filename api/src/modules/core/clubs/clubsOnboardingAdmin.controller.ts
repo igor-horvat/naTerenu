@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Response } from 'express';
-import { Body, Controller, Get, HttpException, HttpStatus, Logger, Param, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, HttpException, HttpStatus, Logger, Param, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiNotAcceptableResponse, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 
@@ -9,7 +9,7 @@ import { RequestID, Roles } from '../../../common/decorators';
 import { cellText, pickRow, pickSet } from '../../../common/database/resultSets';
 import { S3Service } from '../../../common/s3/s3.service';
 import { AuditService } from '../audit/audit.service';
-import { AdminRequestRefuseDto, AdminRequestsQuery, ClubRequestIdParam, RnoApplyDto } from './dto';
+import { AdminRequestRefuseDto, AdminRequestsQuery, AdminSportDto, ClubRequestIdParam, RnoApplyDto, SportParam } from './dto';
 import { INVITE_EXPIRES_DAYS, newInviteToken } from './inviteToken';
 import { ClubsNotifyService } from './clubsNotify.service';
 import { ClubsService } from './clubs.service';
@@ -124,13 +124,60 @@ export class ClubsOnboardingAdminController {
         res.json(out);
     }
 
+    // ---- the sports list (task 69, PLAN §4.17): our admin adds a sport, changes its names, kind, default interval --
+
+    @Get('/sports')
+    @Roles('admin')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ rows: [{ SportID, Code, NameHr, NameEn, Kind, MedicalMonths, MedicalClass, ClassConfirmed, Aliases, SortOrder, Active, Sections, Clubs }] }' })
+    @ApiNotAcceptableResponse({ description: 'Not our admin (115203).' })
+    async sports(@RequestID() requestID: string, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router GET clubs/admin/sports => validationOK' });
+        res.json({ rows: pickSet((await this.clubs.adminSports(requestID, uid(res)))['data'], 'sports') });
+    }
+
+    /** A new sport. Its KIND decides what a club with it is offered (CLUB_FEATURES). Audited ('sport.save'). */
+    @Post('/sports')
+    @Roles('admin')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ SportID }' })
+    @ApiNotAcceptableResponse({ description: 'Not our admin (115203), a field (42208, 118038), that code or name exists (118034).' })
+    async sportAdd(@RequestID() requestID: string, @Body() body: AdminSportDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router POST clubs/admin/sports => validationOK' });
+        res.json(await this.sportSave(requestID, uid(res), 0, body));
+    }
+
+    /** Change a sport: the names (every section of it shows the new Croatian name), the kind, the default, the order, active. */
+    @Put('/sports/:SportID')
+    @Roles('admin')
+    @ApiBearerAuth()
+    @ApiOkResponse({ description: '{ SportID }' })
+    @ApiNotAcceptableResponse({ description: 'Not our admin (115203), no such sport (118039), a field (42208, 118038), that code or name exists (118034).' })
+    async sportUpdate(@RequestID() requestID: string, @Param() param: SportParam, @Body() body: AdminSportDto, @Res() res: Response): Promise<void> {
+        this.logger.log({ requestID, message: '|router PUT clubs/admin/sports/:id => validationOK' });
+        res.json(await this.sportSave(requestID, uid(res), param.SportID, body));
+    }
+
+    private async sportSave(requestID: string, actor: number, sportID: number, body: AdminSportDto): Promise<Record<string, unknown>> {
+        return this.audit.runAudited(requestID,
+            { actorUserID: actor, action: 'sport.save', targetType: 'sport', targetID: sportID },
+            async (): Promise<Record<string, unknown>> => {
+                const d = (await this.clubs.adminSportSave(requestID, actor, sportID, body))['data'];
+                return { ...(pickRow(d, 'sport') ?? {}), before: pickRow(d, 'before') ?? null };
+            },
+            (r) => ({
+                summary: `${sportID === 0 ? 'Added' : 'Changed'} sport #${cellText(r['SportID'])} ${body.Code} (${body.NameHr} / ${body.NameEn}, ${body.Kind}, ${String(body.MedicalMonths)} mj.)`,
+                details: { before: r['before'], after: { Code: body.Code, NameHr: body.NameHr, NameEn: body.NameEn, Kind: body.Kind, MedicalMonths: body.MedicalMonths, Active: body.Active ?? 1 } },
+            })).then((r) => ({ SportID: r['SportID'] }));
+    }
+
     // ---- club requests -----------------------------------------------------------------------------------------
 
     @Get('/requests')
     @Roles('admin')
     @ApiBearerAuth()
     @ApiQuery({ name: 'status', required: false, description: 'open | approved | refused | withdrawn' })
-    @ApiOkResponse({ description: '{ rows: [{ RequestID, ClubID, Oib, LegalName, ShortName, City, RoleClaimed, Status, InRegistry, HasDpa, AskerName, AskerEmail, CreatedAt, DecidedAt }], Open }' })
+    @ApiOkResponse({ description: '{ rows: [{ RequestID, ClubID, Oib, LegalName, ShortName, City, RoleClaimed, Status, InRegistry, HasDpa, AskerName, AskerEmail, CreatedAt, DecidedAt, SportsHr, SportsEn }], Open }' })
     @ApiNotAcceptableResponse({ description: 'Not our admin (115203).' })
     async requests(@RequestID() requestID: string, @Query() query: AdminRequestsQuery, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET clubs/admin/requests => validationOK' });
@@ -141,7 +188,7 @@ export class ClubsOnboardingAdminController {
     @Get('/requests/:RequestID')
     @Roles('admin')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ request (what was typed, who asks, as what), registry (our copy of the RNO row, or null; LegalFormKey), contracts, others }' })
+    @ApiOkResponse({ description: '{ request (what was typed, who asks, as what), registry (our copy of the RNO row, or null; LegalFormKey), contracts, others, sports (task 69: the sports asked for) }' })
     @ApiNotAcceptableResponse({ description: 'Not our admin (115203), no such request (117023).' })
     async request(@RequestID() requestID: string, @Param() param: ClubRequestIdParam, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET clubs/admin/requests/:id => validationOK' });
@@ -155,7 +202,7 @@ export class ClubsOnboardingAdminController {
         res.json({
             request: pickRow(d, 'request'),
             registry: registry ? { ...registry, LegalFormKey: legalFormOfRno(cellText(registry['LegalForm'])) } : null,
-            contracts: pickSet(d, 'contracts'), others: pickSet(d, 'others'),
+            contracts: pickSet(d, 'contracts'), others: pickSet(d, 'others'), sports: pickSet(d, 'sports'),
         });
     }
 
@@ -170,7 +217,7 @@ export class ClubsOnboardingAdminController {
     @Roles('admin')
     @RequireReauth({ action: 'club-request.approve', targetType: 'club-request', targetParam: 'RequestID' })
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ RequestID, ClubID, Status: setup, Role, President: { Result: added | invited, UserID, InviteID, ExpiresAt } | null | "asker" }' })
+    @ApiOkResponse({ description: '{ RequestID, ClubID, Status: setup, Role, President: { Result: added | invited, UserID, InviteID, ExpiresAt } | null | "asker", sections: [{ SectionID, SportID, Sport, MedicalMonths }] (task 69: one per sport asked for) }' })
     @ApiNotAcceptableResponse({ description: 'Not our admin (115203), the step-up (46901-46903), no such open request (117023), no signed DPA with its PDF (117024).' })
     async approve(@RequestID() requestID: string, @Param() param: ClubRequestIdParam, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router POST clubs/admin/requests/:id/approve => validationOK' });
@@ -205,7 +252,10 @@ export class ClubsOnboardingAdminController {
                 }
             }
         }
-        res.json({ RequestID: param.RequestID, ClubID: clubID, Status: row['Status'], Role: row['Role'], President: president });
+        res.json({
+            RequestID: param.RequestID, ClubID: clubID, Status: row['Status'], Role: row['Role'], President: president,
+            sections: pickSet(ret['data'], 'sections'),
+        });
     }
 
     /** Refuse with a reason: the asker reads it; the requested club's row goes, so the same OIB may ask again. */

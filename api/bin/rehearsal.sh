@@ -1,6 +1,6 @@
 #!/bin/bash
 # ---------------------------------------------------------------------------------------------------------------------------
-# THE REHEARSAL (task 27; ../docs/REHEARSAL.md is the written script it follows, R0-R25): PLAN §3 and §4 walked from start to
+# THE REHEARSAL (task 27; ../docs/REHEARSAL.md is the written script it follows, R0-R29): PLAN §3 and §4 walked from start to
 # end through the API, as ONE STORY -- a new club, "NK Proba", from its request to its export -- on a FRESH naTerenu_code,
 # with the local API and MAIL ONLY LOGGED (the code profile; MAIL_SEND is forced to 0, PUSH_SEND=0). Each step's result is
 # recorded (R<n>.<k>); RECORD=1 writes them into ../docs/REHEARSAL.md between its two markers.
@@ -210,17 +210,22 @@ CLUB_OIB=99000001003
 req GET "/club-requests/lookup/${CLUB_OIB}" "${PRES}"
 expect "the lookup by OIB finds the club in our copy of the RNO register: name, RNO number, address, legal form" 200 '.Found == 1 and (.Name | test("Zaprešić")) and .RnoNumber == "900100" and .LegalFormKey == "udruga"'
 CLUB_NAME=$(j .Name)
-REQ="{\"Oib\":\"${CLUB_OIB}\",\"LegalName\":\"${CLUB_NAME}\",\"ShortName\":\"NK Proba\",\"Address\":\"Ulica Sportova 1\",\"PostalCode\":\"10290\",\"City\":\"Zaprešić\",\"RnoNumber\":\"900100\",\"LegalForm\":\"udruga\",\"InVat\":0,\"ProfitTaxPayer\":0,\"Bookkeeping\":\"single\",\"FoundedYear\":1998,\"RoleClaimed\":\"president\"}"
-req POST /club-requests "${PRES}" "${REQ}"; expect "she asks for the club as its president, with the tax profile" 201 '.Status == "open" and .InRegistry == 1'; REQID=$(j .RequestID)
+# task 69: "Koji sport?" -- the sports list, and what each switches on (a football club: nothing beyond the basics)
+req GET /clubs/sports "${PRES}"
+expect "Koji sport?: the list (Nogomet a team sport, Tenis a racket sport with its six features, Ostalo last)" 200 '([.sports[] | select(.Code == "nogomet")][0].Kind == "team") and ([.sports[] | select(.Code == "tenis")][0].Kind == "racket") and (.sports[-1].Code == "ostalo") and ([.features[] | select(.kinds | index("racket"))] | length) == 6'
+NOGOMET=$(j '[.sports[] | select(.Code == "nogomet")][0].SportID')
+REQ="{\"Oib\":\"${CLUB_OIB}\",\"LegalName\":\"${CLUB_NAME}\",\"ShortName\":\"NK Proba\",\"Address\":\"Ulica Sportova 1\",\"PostalCode\":\"10290\",\"City\":\"Zaprešić\",\"RnoNumber\":\"900100\",\"LegalForm\":\"udruga\",\"InVat\":0,\"ProfitTaxPayer\":0,\"Bookkeeping\":\"single\",\"FoundedYear\":1998,\"RoleClaimed\":\"president\",\"Sports\":[{\"SportID\":${NOGOMET}}]}"
+req POST /club-requests "${PRES}" "${REQ}"; expect "she asks for the club as its president, with the tax profile and its sport (Nogomet)" 201 '.Status == "open" and .InRegistry == 1 and .Sports == 1'; REQID=$(j .RequestID)
 req GET /club-requests "${PRES}"; expect "and sees her request waiting" 200 '.requests[0].Status == "open"'
-req GET "/clubs/admin/requests/${REQID}" "${ADM}"; expect "our admin sees what was typed beside the register's row" 200 '.request.ClubStatus == "requested" and .registry.RnoNumber == "900100"'
+req GET "/clubs/admin/requests/${REQID}" "${ADM}"; expect "our admin sees what was typed beside the register's row, and the sport asked for" 200 '.request.ClubStatus == "requested" and .registry.RnoNumber == "900100" and .sports[0].Code == "nogomet" and .sports[0].MedicalMonths == 12'
 C=$(j .request.ClubID)
 PROOF="${ADM_PROOF}"; req POST "/clubs/admin/requests/${REQID}/approve" "${ADM}"; PROOF=""; expectCode "approval without the signed DPA is refused (117024)" 406 117024
 req POST "/clubs/admin/${C}/contracts" "${ADM}" "{\"Kind\":\"dpa\",\"Status\":\"signed\",\"SignedOn\":\"${TODAY}\",\"SignedByName\":\"Petra Proba\"}"; K=$(j .ContractID)
 printf '%%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' > "${TMP}/dpa.pdf"
 upload "/clubs/admin/contracts/${K}/file" "${ADM}" "${TMP}/dpa.pdf;type=application/pdf"; expect "the signed DPA's PDF is on the contract record" 201 '.Stored == 1'
 req POST "/clubs/admin/requests/${REQID}/approve" "${ADM}"; expectCode "with the DPA, the approval still needs our admin's password again (the step-up, 46901)" 406 46901
-PROOF="${ADM_PROOF}"; req POST "/clubs/admin/requests/${REQID}/approve" "${ADM}"; PROOF=""; expect "approved: the club is in SETUP, Petra is its president" 201 '.Status == "setup" and .Role == "president"'
+PROOF="${ADM_PROOF}"; req POST "/clubs/admin/requests/${REQID}/approve" "${ADM}"; PROOF=""; expect "approved: the club is in SETUP, Petra is its president, its Nogomet section made with the default 12 months" 201 '.Status == "setup" and .Role == "president" and (.sections | length) == 1 and .sections[0].Sport == "Nogomet" and .sections[0].MedicalMonths == 12'
+SEC=$(j .sections[0].SectionID)
 req GET /clubs "${PRES}"; expect "Petra's clubs: NK Proba, president, setup" 200 "[.clubs[] | select(.ClubID == ${C})][0] | .Status == \"setup\" and .Roles == \"president\""
 SLUG=$(Q "SELECT Slug FROM Clubs WHERE ClubID=${C}")
 
@@ -240,7 +245,11 @@ req POST "/clubs/${C}/bank-accounts" "${PRES}" "{\"Iban\":\"${IBAN}\",\"BankName
 expectCode "the IBAN needs the password again (the step-up, 46901)" 406 46901
 req POST "/clubs/${C}/bank-accounts" "${PRES}" "{\"Iban\":\"${IBAN}\",\"BankName\":\"Proba banka\",\"HolderName\":\"NK PROBA ZAPRESIC\",\"IsDefault\":1,\"OpeningBalance\":100000,\"OpeningDate\":\"${YEAR}-01-01\",\"Password\":\"${PW}\"}"
 expect "with it: the default account (the slips' IBAN), opening 1.000,00 on 1 January" 201 '.BankAccountID > 0'; BANKACC=$(j .BankAccountID)
-req POST "/clubs/${C}/sections" "${PRES}" '{"Sport":"Nogomet","MedicalMonths":12}'; expect "the sport with its medical class: 12 months" 201 '.SectionID > 0'; SEC=$(j .SectionID)
+req GET "/clubs/${C}" "${PRES}"; expect "the sport from the request is the club's section (Nogomet, a team sport: the Pravilnik's class IIC, 12 months)" 200 "(.sections | length) == 1 and .sections[0].SectionID == ${SEC} and .sections[0].SportCode == \"nogomet\" and .sections[0].SportKind == \"team\" and .sections[0].MedicalMonths == 12"
+check "a football club is offered no extra module (Postavke kluba › Moduli is empty)" "$(j '.features | length')" "0"
+req POST "/clubs/${C}/sections" "${PRES}" "{\"SportID\":${NOGOMET}}"; expectCode "one active section per sport (117028)" 406 117028
+req PUT "/clubs/${C}/features/courts" "${PRES}" '{"Enabled":0}'; expectCode "a module its sports do not offer cannot be switched (118036)" 406 118036
+req PUT "/clubs/${C}/sections/${SEC}" "${PRES}" "{\"SportID\":${NOGOMET},\"MedicalMonths\":12}"; expect "the sport with its medical class: 12 months (editable, 1 to 24)" 200 ".SectionID == ${SEC} and .MedicalMonths == 12"
 req POST "/clubs/${C}/places" "${PRES}" '{"Name":"Glavni teren","Address":"Ulica Sportova 1","Kind":"field"}'; expect "a field" 201 '.PlaceID > 0'; FIELD=$(j .PlaceID)
 req POST "/clubs/${C}/places" "${PRES}" '{"Name":"Školska dvorana","Kind":"hall"}'; expect "and a hall" 201 '.PlaceID > 0'
 
@@ -594,7 +603,212 @@ unzip -p "${OUT}/klub.zip" podaci-csv/01-clanovi.csv 2>/dev/null | grep -q "Prob
 unzip -p "${OUT}/klub.zip" 2>/dev/null | grep -aq "${SECRET}" && no "a chat text is in the ZIP" || ok "no chat text, no health or criminal-record data unless the president asks"
 
 # ===========================================================================================================================
-section R24 "Na kraju"
+section R24 "Tereni i rezervacije (§4.18)"
+# Task 70: a racket section switches Tereni and Rezervacije on; the mother books a court for Luka, nobody else gets the hour,
+# the coach's training over it shows it in the clash warning, the board cancels it with a reason and the mother is told.
+req GET "/clubs/${C}/courts" "${PRES}"; expectCode "a football club has no Tereni (118036: no racket sport)" 406 118036
+TENIS=$(Q "SELECT SportID FROM Sports WHERE Code='tenis'")
+req POST "/clubs/${C}/sections" "${PRES}" "{\"SportID\":${TENIS}}"; expect "the president adds Tenis (a racket sport) as a section" 201 '.SectionID > 0'; TSEC=$(j .SectionID)
+req GET /clubs "${MAMA}"; expect "the mother's clubs now carry Rezervacije switched on (the app's Rezerviraj teren row)" 200 "[.features[] | select(.ClubID == ${C} and .Feature == \"booking\")][0].IsOn == 1"
+req POST "/clubs/${C}/courts" "${PRES}" "{\"Name\":\"Teren 1\",\"Surface\":\"clay\",\"Lights\":1,\"SectionIDs\":[${TSEC}]}"; expect "Tereni: a clay court with lights, for the tennis section, bookable" 201 '.PlaceID > 0'; COURT=$(j .PlaceID)
+HOURS=$(node -e 'console.log(JSON.stringify([0,1,2,3,4,5,6].map((w) => ({ Weekday: w, OpensAt: "07:00", ClosesAt: "22:00" }))))')
+req POST "/clubs/${C}/court-periods" "${TAJ}" "{\"PlaceID\":0,\"Name\":\"Zima\",\"FromDate\":\"$(day -1)\",\"ToDate\":\"$(day 60)\",\"Hours\":${HOURS}}"; expect "the secretary sets the winter hours for every court: 07:00-22:00 every day" 201 '.PeriodID > 0'
+req PUT "/clubs/${C}/court-rules" "${PRES}" '{"SlotMinutes":60,"MinMinutes":60,"MaxMinutes":120,"DaysAhead":14,"MaxOpen":2,"CancelHours":48,"MembersSeeNames":0}'
+expect "the rules: an hour's slot, 1-2 hours, 14 days ahead, 2 open bookings, cancel up to 48 h before, members see no names" 200 '.rules.CancelHours == 48 and .rules.MembersSeeNames == 0'
+D1=$(day 1); D3=$(day 3)
+req GET "/clubs/${C}/courts/day?Date=${D1}" "${MAMA}"; expect "Rezerviraj teren: tomorrow Teren 1 is open 07:00-22:00, and the mother may book for Luka" 200 "([.courts[] | select(.PlaceID == ${COURT})][0].OpensAt == \"07:00\") and ([.mine[].MemberID] | index(${LUKA}) != null)"
+req POST "/clubs/${C}/bookings" "${MAMA}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${D1} 18:00\",\"EndLocal\":\"${D1} 19:00\",\"ForMemberID\":${LUKA},\"Players\":[{\"Name\":\"Ivan Gost\"}]}"
+expect "the mother books Teren 1 tomorrow 18-19 for Luka, with a guest by name" 201 '.BookingID > 0'; BK=$(j .BookingID)
+req POST "/clubs/${C}/bookings" "${KOD}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${D1} 18:00\",\"EndLocal\":\"${D1} 19:00\",\"ForMemberID\":${FILIP}}"; expectCode "the same hour is refused to Filip's father (118058: never two bookings at one time)" 406 118058
+req POST "/clubs/${C}/bookings" "${BAKA}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${D1} 20:00\",\"EndLocal\":\"${D1} 21:00\",\"ForMemberID\":${LUKA}}"; expectCode "the grandmother (pratnja) cannot book for Luka (118062)" 403 118062
+req GET "/clubs/${C}/courts/day?Date=${D1}" "${KOD}"; expect "Filip's father sees the hour as taken, with no name (zauzeto)" 200 "([.busy[] | select(.Kind == \"booking\" and .StartLocal == \"${D1} 18:00\")][0].Title == \"\") and (tostring | test(\"Luka|Ivan\") | not)"
+req GET "/clubs/${C}/courts/day?Date=${D1}" "${TAJ}"; expect "the board sees whose it is" 200 "[.busy[] | select(.Kind == \"booking\" and .StartLocal == \"${D1} 18:00\")][0].Title == \"Luka Proba\""
+req GET "/bookings/mine?From=${TODAY}&To=${D3}" "${MAMA}"; expect "the booking is in the mother's Raspored, beside the trainings" 200 "[.bookings[] | select(.BookingID == ${BK})] | length == 1"
+req POST "/clubs/${C}/bookings" "${MAMA}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${D3} 19:00\",\"EndLocal\":\"${D3} 20:00\",\"ForMemberID\":${LUKA}}"; BK3=$(j .BookingID)
+req POST "/bookings/${BK3}/cancel" "${MAMA}" '{}'; expect "Otkaži rezervaciju: a booking in three days, more than 48 h away, is cancelled by the mother" 201 '.Status == "cancelled"'
+req POST "/clubs/${C}/bookings" "${MAMA}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${D1} 20:00\",\"EndLocal\":\"${D1} 21:00\",\"ForMemberID\":${LUKA}}"; BK2=$(j .BookingID)
+req POST "/bookings/${BK2}/cancel" "${MAMA}" '{}'; expectCode "one tomorrow is inside the 48 h: no longer hers to cancel (118066; the page shows the club's contact)" 406 118066
+TENISEV="{\"Kind\":\"training\",\"Title\":\"Tenis U11\",\"GroupIDs\":[${G11}],\"PlaceID\":${COURT},\"StartLocal\":\"${D1} 18:00\",\"EndLocal\":\"${D1} 19:30\",\"RsvpOn\":0}"
+req POST "/clubs/${C}/events" "${TREN}" "${TENISEV}"; expect "the coach's training on Teren 1 tomorrow 18:00 is saved, and the clash warning names Luka's booking" 201 "[.bookingClashes[] | select(.BookingID == ${BK})][0].ForName == \"Luka Proba\""
+req POST "/clubs/${C}/bookings/cancel" "${TAJ}" "{\"BookingIDs\":[${BK}],\"Reason\":\"Trening tenisa U11\"}"; expect "the secretary cancels it from the warning, with a reason" 201 ".cancelled == [${BK}]"
+check "the mother gets the alert (booking_cancelled, pushed)" "$(Q "SELECT COUNT(*) FROM Notifications WHERE Type='booking_cancelled' AND RefID=${BK} AND UserID=$(uidOf mama)")" "1"
+req GET "/bookings/${BK}" "${MAMA}"; expect "the booking's page: cancelled, with the club's reason" 200 '.booking.Status == "cancelled" and .booking.CancelReason == "Trening tenisa U11"'
+req POST "/clubs/${C}/bookings" "${KOD}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${D1} 18:00\",\"EndLocal\":\"${D1} 19:00\",\"ForMemberID\":${FILIP}}"; expectCode "the hour is the training's now: a club event blocks the court by itself (118059)" 406 118059
+req POST "/clubs/${C}/court-blocks" "${PRES}" "{\"PlaceID\":${COURT},\"Reason\":\"Održavanje terena\",\"StartLocal\":\"${D3} 07:00\",\"EndLocal\":\"${D3} 10:00\"}"; expect "the president blocks Teren 1 in three days 07-10 (maintenance)" 201 '.BlockID > 0'
+req POST "/clubs/${C}/bookings" "${KOD}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${D3} 08:00\",\"EndLocal\":\"${D3} 09:00\",\"ForMemberID\":${FILIP}}"; expectCode "a booking under the block is refused (118060)" 406 118060
+
+# ===========================================================================================================================
+section R25 "Cijene terena na računu člana (§4.18 koraci 11-16)"
+# Task 71: the treasurer prices the courts (members free in the day and 8 EUR an hour after 18:00, guests 12 EUR); the mother's booking
+# with a guest is 12 EUR, a charge with its HR01 reference and slip on Luka's account, PAID BY ITS SLIP (a second camt.053 matches it
+# with no click); a late cancel by the secretary keeps its charge.
+D2=$(day 2)
+req GET "/clubs/${C}/courts" "${BLAG}"; expect "Tereni: with a racket section the prices are on, and the treasurer may set them" 200 '.my.PricesOn == 1 and .my.CanPrice == 1'
+req POST "/clubs/${C}/court-prices" "${TAJ}" '{"PlaceID":0,"Label":"Dan","Days":127,"FromTime":"07:00","ToTime":"18:00","MemberCents":0,"GuestCents":1200,"LightsCents":0}'
+expectCode "the secretary does not set prices (117002: the money is the president's and the treasurer's)" 403 117002
+req POST "/clubs/${C}/court-prices" "${BLAG}" '{"PlaceID":0,"Label":"Dan","Days":127,"FromTime":"07:00","ToTime":"18:00","MemberCents":0,"GuestCents":1200,"LightsCents":0}'
+expect "Cijene: in the day members free, guests 12 EUR an hour" 201 '.RuleID > 0'
+req POST "/clubs/${C}/court-prices" "${BLAG}" '{"PlaceID":0,"Label":"Večer","Days":127,"FromTime":"18:00","ToTime":"22:00","MemberCents":800,"GuestCents":1200,"LightsCents":0}'
+expect "after 18:00 members 8 EUR an hour, guests 12 EUR" 201 '.RuleID > 0'
+req POST "/clubs/${C}/court-prices" "${BLAG}" '{"PlaceID":0,"Label":"Vikend","Days":96,"FromTime":"09:00","ToTime":"12:00","MemberCents":500,"GuestCents":500,"LightsCents":0}'
+expectCode "a rule over another is refused, naming it (118078: Dan)" 406 118078
+req PUT "/clubs/${C}/court-price-settings" "${BLAG}" '{"Billing":"booking","DueDays":8,"LateCancel":"all","NoShowCents":0,"StopOverdueCents":0}'
+expect "Naplata terena: a charge per booking, due in 8 days, a late cancel the whole price" 200 '.settings.Billing == "booking" and .settings.DueDays == 8'
+req GET "/clubs/${C}/courts/day?Date=${D2}" "${MAMA}"; expect "the mother's day sheet carries the club's prices (the summary works the price out from them)" 200 '(.priceRules | length) == 2 and .my.PricesOn == 1'
+req POST "/clubs/${C}/bookings" "${MAMA}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${D2} 19:00\",\"EndLocal\":\"${D2} 20:00\",\"ForMemberID\":${LUKA},\"Players\":[{\"Name\":\"Ivan Gost\"}]}"
+expect "the mother books Teren 1 in two days 19-20 for Luka with a guest: 12,00 EUR, charged at once" 201 '.Priced == 1 and .PriceCents == 1200 and .BillCents == 1200 and .ChargeID > 0'
+BKP=$(j .BookingID); CHP=$(j .ChargeID)
+PREF=$(Q "SELECT Reference FROM Charges WHERE ChargeID=${CHP}")
+check "the charge: Najam terena on Luka's account, 12,00 EUR, open, with its HR01 reference" "$(Q "SELECT CONCAT(IncomeType,'|',MemberID,'|',AmountCents,'|',Status,'|',Reference IS NOT NULL) FROM Charges WHERE ChargeID=${CHP}")" "court|${LUKA}|1200|open|1"
+check "... and its slip, like every charge" "$(Q "SELECT COUNT(*) > 0 FROM Slips WHERE ChargeID=${CHP}")" "1"
+req GET "/fees/mine/${LUKA}" "${MAMA}"; expect "Članarine i uplate: the court charge by its own name (Teren 1, <day> 19:00-20:00)" 200 "[.charges[] | select(.ChargeID == ${CHP})][0].PlanName | test(\"^Teren 1, \")"
+{
+  echo '<?xml version="1.0" encoding="UTF-8"?>'
+  echo '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><GrpHdr><MsgId>REH27-2</MsgId></GrpHdr><Stmt><Id>REH27-2</Id><ElctrncSeqNb>2</ElctrncSeqNb>'
+  echo "<FrToDt><FrDtTm>${TODAY}T00:00:00</FrDtTm><ToDtTm>${TODAY}T23:59:59</ToDtTm></FrToDt><Acct><Id><IBAN>${IBAN}</IBAN></Id><Ccy>EUR</Ccy></Acct>"
+  echo "<Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy=\"EUR\">1520.70</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>${TODAY}</Dt></Dt></Bal>"
+  echo "<Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy=\"EUR\">1532.70</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>${TODAY}</Dt></Dt></Bal>"
+  ntry 12.00 CRDT 5 "MARTA PROBA" "Teren Luka" "HR01 ${PREF}"           # the court's slip paid: exact, no click
+  echo '</Stmt></BkToCstmrStmt></Document>'
+} > "${OUT}/izvadak2.xml"
+upload "/clubs/${C}/statements" "${BLAG}" "${OUT}/izvadak2.xml"
+expect "the next statement imported: the court's payment MATCHED WITH NO CLICK, the balances add up" 201 '.LinesNew == 1 and .Matched == 1 and .BalanceOk == 1'
+check "the court charge is paid" "$(Q "SELECT Status FROM Charges WHERE ChargeID=${CHP}")" "paid"
+req GET "/bookings/${BKP}" "${MAMA}"; expect "the booking's page: 12,00 EUR, its charge paid" 200 ".booking.PriceCents == 1200 and ([.charges[] | select(.ChargeID == ${CHP})][0].Status == \"paid\")"
+check "the payment is in Blagajna as Najam terena (the charge's income type)" "$(Q "SELECT COUNT(*) > 0 FROM TreasuryEntries e JOIN Payments p ON p.PaymentID = e.PaymentID JOIN PaymentAllocations a ON a.PaymentID = p.PaymentID WHERE a.ChargeID=${CHP} AND e.Type='court'")" "1"
+req POST "/clubs/${C}/bookings" "${TAJ}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${D1} 21:00\",\"EndLocal\":\"${D1} 22:00\",\"ForMemberID\":${LUKA}}"
+expect "the secretary books tomorrow 21-22 for Luka (the board for a member): 8,00 EUR" 201 '.PriceCents == 800 and .ChargeID > 0'; BKL=$(j .BookingID); CHK=$(j .ChargeID)
+req POST "/bookings/${BKL}/cancel" "${MAMA}" '{}'; expectCode "inside the 48 h the mother cannot cancel it (118066)" 406 118066
+req POST "/bookings/${BKL}/cancel" "${TAJ}" '{"Reason":"Javili su se kasno"}'; expect "the secretary cancels it late: the club's rule keeps the whole price" 201 '.Late == 1 and .BillCents == 800'
+check "... and the charge stays on Luka's account" "$(Q "SELECT CONCAT(Status,'|',AmountCents) FROM Charges WHERE ChargeID=${CHK}")" "open|800"
+
+# ===========================================================================================================================
+section R26 "Privatni sati s trenerom (§4.19)"
+# Task 72: the secretary marks Toni "Daje privatne sate"; he sets his type with a pack of 5 and opens Tuesdays 17-18 on Teren 1 --
+# the court is then not free for Filip's father --; the grandmother (pratnja) cannot book for Luka, the mother can: she buys the
+# pack of 5 with the first lesson (one charge, 4 left); Toni marks it Održan once it took place (moved back by SQL: the day of the
+# lesson does not come during a rehearsal) and the pack still shows 4; the coach hours count it.
+req GET /clubs "${MAMA}"; expect "the mother's clubs carry Privatni sati switched on (a racket section since R24)" 200 "[.features[] | select(.ClubID == ${C} and .Feature == \"lessons\")][0].IsOn == 1"
+req PUT "/clubs/${C}/lesson-coaches" "${TAJ}" "{\"CoachUserID\":${TONI},\"Gives\":1}"; expect "the secretary marks Toni: Daje privatne sate" 200 '.GivesLessons == 1'
+req POST "/clubs/${C}/lesson-types" "${TREN}" "{\"CoachUserID\":${TONI},\"Name\":\"Privatni sat 60 min\",\"Minutes\":60,\"MaxPlayers\":1,\"PriceCents\":2500,\"Offers\":[{\"Lessons\":5,\"PriceCents\":11000,\"ValidWeeks\":10}]}"
+expect "Toni's type: Privatni sat 60 min, 25 EUR, and a pack of 5 for 110 EUR valid 10 weeks" 201 '.TypeID > 0'; LTYPE=$(j .TypeID)
+req GET "/clubs/${C}/lessons/me?From=${TODAY}&To=$(day 30)" "${TREN}"; expect "his page: he gives lessons, and minors too (his clear check since R18)" 200 '.me.GivesLessons == 1 and .me.MinorsOk == 1'
+LOFFER=$(echo "$BODY" | jq -r "[.offers[] | select(.TypeID == ${LTYPE})][0].OfferID")
+LTUE=$(day 3); while [ "$(node -e 'console.log(new Date(process.argv[1]+"T12:00:00Z").getUTCDay())' -- "${LTUE}")" != 2 ]; do LTUE=$(node -e 'const d=new Date(process.argv[1]+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+1);console.log(d.toISOString().slice(0,10))' -- "${LTUE}"); done
+LUNTIL=$(node -e 'const d=new Date(process.argv[1]+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+21);console.log(d.toISOString().slice(0,10))' -- "${LTUE}")
+req POST "/clubs/${C}/lessons/slots" "${TREN}" "{\"CoachUserID\":${TONI},\"PlaceID\":${COURT},\"StartLocal\":\"${LTUE} 17:00\",\"EndLocal\":\"${LTUE} 18:00\",\"RepeatUntil\":\"${LUNTIL}\"}"
+expect "Otvori termine: Tuesdays 17-18 on Teren 1, four weeks" 201 '.Created == 4'
+LSLOT=$(Q "SELECT SlotID FROM LessonSlots WHERE ClubID=${C} AND CoachUserID=${TONI} AND StartLocal='${LTUE} 17:00:00' AND Status='open'")
+req POST "/clubs/${C}/bookings" "${KOD}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${LTUE} 17:00\",\"EndLocal\":\"${LTUE} 18:00\",\"ForMemberID\":${FILIP}}"
+expectCode "the court is the lesson's: Filip's father cannot book Teren 1 then (118083)" 406 118083
+req POST /lessons "${BAKA}" "{\"SlotID\":${LSLOT},\"TypeID\":${LTYPE},\"ForMemberID\":${LUKA},\"OfferID\":${LOFFER}}"; expectCode "the grandmother (pratnja) cannot book a lesson for Luka (118103)" 403 118103
+req GET "/clubs/${C}/lessons/free?CoachUserID=${TONI}&TypeID=${LTYPE}&ForMemberID=${LUKA}&From=${TODAY}&To=${LUNTIL}" "${MAMA}"
+expect "Privatni sati › Kada?: the mother sees Tuesday 17:00 on Teren 1 for Luka" 200 "[.slots[] | select(.SlotID == ${LSLOT})][0].PlaceName == \"Teren 1\""
+req POST /lessons "${MAMA}" "{\"SlotID\":${LSLOT},\"TypeID\":${LTYPE},\"ForMemberID\":${LUKA},\"OfferID\":${LOFFER}}"
+expect "Rezerviraj: Tuesday 17:00 for Luka, buying the pack of 5 -- 4 left" 201 '.LessonID > 0 and .PackLeft == 4 and .PackChargeID > 0'
+LESSON=$(j .LessonID); LPACK=$(j .PackID); LCH=$(j .PackChargeID)
+check "the pack's one charge on Luka's account: training, 110,00 EUR, with its HR01 reference" "$(Q "SELECT CONCAT(IncomeType,'|',MemberID,'|',AmountCents,'|',Reference IS NOT NULL) FROM Charges WHERE ChargeID=${LCH}")" "training|${LUKA}|11000|1"
+check "Toni is alerted (lesson_booked, pushed)" "$(Q "SELECT COUNT(*) FROM Notifications WHERE Type='lesson_booked' AND RefID=${LESSON} AND UserID=${TONI}")" "1"
+req GET "/lessons/mine?From=${TODAY}&To=${LUNTIL}" "${MAMA}"; expect "the lesson is in the mother's Raspored" 200 "[.lessons[] | select(.LessonID == ${LESSON})][0].PackLeft == 4"
+req GET "/lessons/mine?From=${TODAY}&To=${LUNTIL}" "${BAKA}"; expect "... and not in the grandmother's (a helper's never)" 200 "[.lessons[] | select(.LessonID == ${LESSON})] | length == 0"
+req POST "/lessons/${LESSON}/mark" "${TREN}" "{\"MemberID\":${LUKA},\"Outcome\":\"held\"}"; expectCode "Održan waits for the lesson to start (118099)" 406 118099
+LAT=$(Q "SELECT DATE_FORMAT(CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', 'Europe/Zagreb') - INTERVAL 2 HOUR, '%Y-%m-%d %H:00:00')")
+Q "UPDATE Lessons SET StartLocal='${LAT}', EndLocal='${LAT}' + INTERVAL Minutes MINUTE, StartUtc=CONVERT_TZ('${LAT}','Europe/Zagreb','UTC'), EndUtc=CONVERT_TZ('${LAT}','Europe/Zagreb','UTC') + INTERVAL Minutes MINUTE WHERE LessonID=${LESSON}"
+Q "UPDATE LessonSlots s JOIN Lessons l ON l.SlotID = s.SlotID SET s.StartLocal=l.StartLocal, s.EndLocal=l.EndLocal, s.StartUtc=l.StartUtc, s.EndUtc=l.EndUtc WHERE l.LessonID=${LESSON}"
+req POST "/lessons/${LESSON}/mark" "${TREN}" "{\"MemberID\":${LUKA},\"Outcome\":\"held\"}"; expect "the lesson took place: Toni marks it Održan in one tap (the pack paid: nothing more)" 201 '.Outcome == "held" and .BillCents == 0'
+req GET /lessons/options "${MAMA}"; expect "the pack shows 4 on the mother's page" 200 "[.packs[] | select(.PackID == ${LPACK})][0].Left == 4"
+LMONTH=$(Q "SELECT DATE_FORMAT(StartLocal, '%Y%m') FROM Lessons WHERE LessonID=${LESSON}")
+req GET "/clubs/${C}/lessons/hours?Month=${LMONTH}" "${PRES}"; expect "Sati trenera: the president sees Toni's held lesson in the month" 200 "[.hours[] | select(.CoachUserID == ${TONI})][0].Held == 1"
+
+# ===========================================================================================================================
+section R27 "Rang-lista i izazovi (§4.20)"
+# Task 73: the president makes "Juniori do 14" on the tennis section for U11; the mother puts Luka on it, Filip's father Filip (each at
+# the bottom); the grandmother (pratnja) sees no ladder; Filip challenges Luka, the mother accepts with two times, Filip's father books
+# Teren 1 with Luka as his son's player (a minor, but the opponent: allowed) and enters 6:4 6:3; he may not confirm his own entry,
+# the mother does: Filip takes Luka's place. Every move logged; the board moves a player by hand with a reason (audited); NO
+# CONVERSATION is made between the two families by any of it (§4.9 rule 1).
+CONV0=$(Q "SELECT COUNT(*) FROM Conversations"); CONVM0=$(Q "SELECT COUNT(*) FROM ConversationMembers")
+req GET /clubs "${MAMA}"; expect "the mother's clubs carry Rang-lista switched on (a racket section since R24)" 200 "[.features[] | select(.ClubID == ${C} and .Feature == \"ladder\")][0].IsOn == 1"
+LADBODY="{\"SectionID\":${TSEC},\"Name\":\"Juniori do 14\",\"JoinScope\":\"groups\",\"GroupIDs\":[${G11}],\"RangeUp\":3,\"AnswerDays\":7,\"PlayDays\":14,\"Unanswered\":\"loss\",\"SafeDays\":7,\"DropPlaces\":0,\"DropDays\":30}"
+req POST "/clubs/${C}/ladders" "${TREN}" "${LADBODY}"; expectCode "the coach does not make ladders (117002: the president or the secretary)" 403 117002
+req POST "/clubs/${C}/ladders" "${PRES}" "${LADBODY}"; expect "Rang-liste: the president makes Juniori do 14 on Tenis, for U11 (3 places up, 7 days to answer, 14 to play)" 201 '.LadderID > 0 and .Created == 1'
+LAD=$(j .LadderID)
+check "... audited (ladder.add), the coach's refused try too" "$(Q "SELECT COUNT(*) FROM AdminActions WHERE Action='ladder.add' AND TargetID=${C} AND Result=1")|$(Q "SELECT COUNT(*) FROM AdminActions WHERE Action='ladder.add' AND TargetID=${C} AND Result=0")" "1|1"
+req POST "/ladders/${LAD}/join" "${BAKA}" "{\"MemberID\":${LUKA}}"; expectCode "the grandmother (pratnja) cannot put Luka on it -- she sees no ladder (118109)" 403 118109
+req POST "/ladders/${LAD}/join" "${MAMA}" "{\"MemberID\":${LUKA}}"; expect "the mother puts Luka on it (the join page said: name, place and results are shown to the club's members): 1st" 201 '.Position == 1'
+LUKAL=$(j .LadderPlayerID)
+req POST "/ladders/${LAD}/join" "${KOD}" "{\"MemberID\":${FILIP}}"; expect "Filip's father puts Filip on it: at the bottom, 2nd" 201 '.Position == 2'
+FILIPL=$(j .LadderPlayerID)
+req GET "/ladders/${LAD}" "${KOD}"; expect "Filip's father sees the ladder: two names and places, no contact" 200 '(.players | length) == 2 and ([.players[] | has("Email") or has("Phone")] | any | not)'
+req GET "/ladders/${LAD}" "${BAKA}"; expectCode "the grandmother does not (118109)" 403 118109
+req POST /ladder/challenges "${KOD}" "{\"ChallengerID\":${FILIPL},\"ChallengedID\":${LUKAL}}"; expect "Izazovi: Filip (2nd) challenges Luka (1st)" 201 '.ChallengeID > 0'
+LCH=$(j .ChallengeID)
+check "Luka's mother and father are told (ladder_challenged), not the grandmother" "$(Q "SELECT GROUP_CONCAT(UserID ORDER BY UserID) FROM Notifications WHERE Type='ladder_challenged' AND RefID=${LCH}")" "$(Q "SELECT GROUP_CONCAT(UserID ORDER BY UserID) FROM Users WHERE Email IN ('$(E mama)', '$(E tata)')")"
+LT1=$(day 4); LT2=$(day 5)
+req POST "/ladder/challenges/${LCH}/answer" "${BAKA}" "{\"Accept\":1,\"Times\":[\"${LT1} 10:00\"]}"; expectCode "the grandmother cannot answer for Luka (118116)" 403 118116
+req POST "/ladder/challenges/${LCH}/answer" "${MAMA}" "{\"Accept\":1,\"Times\":[\"${LT1} 10:00\",\"${LT2} 11:00\"]}"; expect "the mother: Prihvaćam, with two times -- fields, not a chat" 201 '.Status == "accepted"'
+req POST "/ladder/challenges/${LCH}/pick" "${KOD}" '{"Pick":1}'; expect "Filip's father picks the first time" 201 '.PickedTime == 1'
+LBD=${LT1}; [ "$(node -e 'console.log(new Date(process.argv[1]+"T12:00:00Z").getUTCDay())' -- "${LBD}")" = 2 ] && LBD=${LT2}
+req POST "/clubs/${C}/bookings" "${KOD}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${LBD} 10:00\",\"EndLocal\":\"${LBD} 11:00\",\"ForMemberID\":${FILIP},\"Players\":[{\"MemberID\":${LUKA}}]}"
+expect "Rezerviraj teren: Filip's father books Teren 1 for Filip with Luka as the player (a minor, his opponent)" 201 '.BookingID > 0'
+LBK=$(j .BookingID)
+req POST "/ladder/challenges/${LCH}/booking" "${KOD}" "{\"BookingID\":${LBK}}"; expect "... the court is the challenge's" 201 ".BookingID == ${LBK}"
+req POST "/ladder/challenges/${LCH}/result" "${KOD}" '{"Kind":"sets","Sets":[[6,4],[6,3]]}'; expect "Upiši rezultat: Filip's father enters 6:4 6:3, waiting 48 hours for Luka's side" 201 '.Status == "pending" and .ScoreText == "6:4 6:3"'
+req POST "/ladder/challenges/${LCH}/confirm" "${KOD}"; expectCode "he cannot confirm his own entry (118120)" 406 118120
+req POST "/ladder/challenges/${LCH}/confirm" "${MAMA}"; expect "the mother confirms: Potvrđujem" 201 '.Status == "confirmed" and .Moved == 1'
+check "Filip takes Luka's place: Filip 1st, Luka 2nd" "$(Q "SELECT GROUP_CONCAT(Name ORDER BY Position SEPARATOR ', ') FROM LadderPlayers WHERE LadderID=${LAD} AND Position IS NOT NULL")" "Filip Kodić, Luka Proba"
+check "every move logged with the challenge (LadderMoves)" "$(Q "SELECT GROUP_CONCAT(CONCAT(FromPos,'>',ToPos,':',Reason) ORDER BY MoveID) FROM LadderMoves WHERE ChallengeID=${LCH}")" "2>1:challenge,1>2:challenge"
+req POST "/ladder-players/${LUKAL}/move" "${PRES}" '{"ToPos":1,"Reason":""}'; expectCode "a move by hand needs a reason (118122)" 406 118122
+req POST "/ladder-players/${LUKAL}/move" "${PRES}" '{"ToPos":1,"Reason":"Rezultat upisan pogrešno, potvrdio trener."}'; expect "the president moves Luka back to 1st by hand, with the reason" 201 '.ToPos == 1'
+check "... logged with who and why, and audited (ladder.move)" "$(Q "SELECT COUNT(*) FROM LadderMoves WHERE LadderPlayerID=${LUKAL} AND Reason='hand' AND Main=1 AND Note LIKE 'Rezultat upisan%' AND ByUserID=$(uidOf pres)")|$(Q "SELECT COUNT(*) FROM AdminActions WHERE Action='ladder.move' AND TargetID=${LUKAL} AND Result=1")" "1|1"
+check "NO CONVERSATION WAS MADE between the two families by the challenge (PLAN §4.9 rule 1)" "$(Q "SELECT COUNT(*) FROM Conversations")|$(Q "SELECT COUNT(*) FROM ConversationMembers")" "${CONV0}|${CONVM0}"
+
+# ===========================================================================================================================
+section R28 "Turnir kluba (§4.21)"
+# Task 74: the president makes a one-day tournament with "Juniori do 12" (a knockout, 5 EUR); the mother enters Luka (the fee on his
+# account), the grandmother (pratnja) cannot, Filip's father enters Filip, the board adds a guest; Luka is the seed from R27's ladder
+# and gets the bye; the first round holds Teren 1; the coach enters it from the court side, the final's result is entered by the
+# mother and confirmed by Filip's father, and the event has its winner; the draw's PDF; no name on the site, no conversation.
+TD=$(day 6); TDL=$(day 5)
+req GET /clubs "${MAMA}"; expect "the mother's clubs carry Turniri switched on (a racket section since R24)" 200 "[.features[] | select(.ClubID == ${C} and .Feature == \"tournaments\")][0].IsOn == 1"
+TBODY="{\"SectionID\":${TSEC},\"Name\":\"Proljetni turnir\",\"StartDate\":\"${TD}\",\"EndDate\":\"${TD}\",\"MatchMinutes\":60,\"Note\":\"\",\"Status\":\"published\"}"
+req POST "/clubs/${C}/tournaments" "${TREN}" "${TBODY}"; expectCode "the coach does not make tournaments (117002: the president or the secretary)" 403 117002
+req POST "/clubs/${C}/tournaments" "${PRES}" "${TBODY}"; expect "Turniri: the president makes Proljetni turnir on Tenis, one day, published" 201 '.TournamentID > 0 and .Created == 1'
+TOUR=$(j .TournamentID)
+req POST "/tournaments/${TOUR}/events" "${PRES}" "{\"Name\":\"Juniori do 12\",\"Kind\":\"singles\",\"JoinScope\":\"all\",\"BornFrom\":\"2014-01-01\",\"MaxEntries\":8,\"EntryDeadline\":\"${TDL}\",\"FeeCents\":500,\"Format\":\"knockout\"}"
+expect "... its event Juniori do 12: born 2014 or later, a knockout, kotizacija 5,00 EUR" 201 '.TournamentEventID > 0'
+TEV=$(j .TournamentEventID)
+req POST "/tournament-events/${TEV}/entries" "${BAKA}" "{\"MemberID\":${LUKA}}"; expectCode "the grandmother (pratnja) cannot enter Luka -- she sees no tournament (118130)" 403 118130
+req POST "/tournament-events/${TEV}/entries" "${MAMA}" "{\"MemberID\":${LUKA}}"; expect "Prijavi se: the mother enters Luka, the fee on his account" 201 '.Status == "entered" and .ChargeID > 0'
+TCH=$(j .ChargeID)
+check "the fee: 5,00 EUR on Luka's account, income type event_fee, with its slip" "$(Q "SELECT CONCAT(MemberID,'|',AmountCents,'|',IncomeType,'|',(SELECT COUNT(*) > 0 FROM Slips s WHERE s.ChargeID=c.ChargeID)) FROM Charges c WHERE ChargeID=${TCH:-0}")" "${LUKA}|500|event_fee|1"
+req POST "/tournament-events/${TEV}/entries" "${KOD}" "{\"MemberID\":${FILIP}}"; expect "Filip's father enters Filip" 201 '.Status == "entered"'
+req POST "/tournament-events/${TEV}/entries" "${PRES}" '{"GuestName":"Ivan Gost"}'; expect "the president adds a guest by name (no fee: not a member)" 201 '.Status == "entered" and .ChargeID == null'
+req PUT "/tournament-events/${TEV}/seeds" "${PRES}" "{\"LadderID\":${LAD},\"Count\":1}"; expect "one seed from R27's ladder: Luka (1st)" 200 "(.seeds | length) == 1"
+req POST "/tournament-events/${TEV}/status" "${PRES}" '{"Status":"closed"}'; expect "the entries closed" 201 '.Status == "closed"'
+req POST "/tournament-events/${TEV}/draw" "${PRES}"; expect "Ždrijeb: four lines, three matches" 201 '.Version == 1 and .Matches == 3'
+req GET "/tournament-events/${TEV}" "${MAMA}"
+expect "the seed has the bye: Luka in the final already, Filip against the guest in the first round" 200 '([.matches[] | select(.Round == 1 and .Status == "bye") | (if .Entry1ID then .Name1 else .Name2 end)] == ["Luka Proba"]) and ([.matches[] | select(.Round == 1 and .Status == "ready") | [.Name1, .Name2] | sort] == [["Filip Kodić", "Ivan Gost"]])'
+TM1=$(Q "SELECT MatchID FROM TournamentMatches WHERE TournamentEventID=${TEV} AND Round=1 AND Status='ready'")
+req PUT "/tournament-matches/${TM1}/schedule" "${TAJ}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${TD} 10:00\"}"; expect "Raspored mečeva: the secretary puts it on Teren 1 at 10:00" 200 '.Scheduled == 1 and .BlockID > 0'
+req POST "/clubs/${C}/bookings" "${MAMA}" "{\"PlaceID\":${COURT},\"StartLocal\":\"${TD} 10:00\",\"EndLocal\":\"${TD} 11:00\",\"ForMemberID\":${LUKA}}"; expectCode "the court is held: a booking then is refused (118060)" 406 118060
+check "Filip's father is told when (tournament_match), the grandmother of nothing" "$(Q "SELECT COUNT(*) FROM Notifications WHERE Type='tournament_match' AND RefID=${TM1} AND UserID=$(uidOf kod)")|$(Q "SELECT COUNT(*) FROM Notifications WHERE Type LIKE 'tournament%' AND UserID=$(uidOf baka)")" "1|0"
+req GET "/tournament-matches/${TM1}" "${TREN}"; S1=$(j 'if .match.Name1 == "Filip Kodić" then "[[6,3],[6,2]]" else "[[3,6],[2,6]]" end')
+req POST "/tournament-matches/${TM1}/result" "${TREN}" "{\"Kind\":\"sets\",\"Sets\":${S1}}"; expect "the coach from the court side: Filip 6:3 6:2, confirmed at once" 201 '.Status == "confirmed"'
+req GET "/tournament-events/${TEV}" "${MAMA}"; expect "the final is ready: Luka against Filip (the winner moved on by himself)" 200 '[.matches[] | select(.Round == 2 and .Status == "ready") | [.Name1, .Name2] | sort] == [["Filip Kodić", "Luka Proba"]]'
+TFIN=$(j '[.matches[] | select(.Round == 2)][0].MatchID'); LS=$(j '[.matches[] | select(.Round == 2)][0].MySides')
+[ "$LS" = 1 ] && S2='[[6,4],[7,5]]' || S2='[[4,6],[5,7]]'
+req POST "/tournament-matches/${TFIN}/result" "${MAMA}" "{\"Kind\":\"sets\",\"Sets\":${S2}}"; expect "the mother enters the final: Luka 6:4 7:5, waiting for Filip's side" 201 '.Status == "pending"'
+req POST "/tournament-matches/${TFIN}/confirm" "${KOD}"; expect "Filip's father confirms" 201 '.Status == "confirmed"'
+req GET "/tournament-events/${TEV}" "${KOD}"; expect "the event is finished, with its winner" 200 '.event.Status == "finished" and .event.WinnerEntryID != null'
+check "... the winner's entry is Luka's" "$(Q "SELECT en.MemberID FROM TournamentEvents e JOIN TournamentEntries en ON en.EntryID=e.WinnerEntryID WHERE e.TournamentEventID=${TEV}")" "${LUKA}"
+curl -s -o "${OUT}/zdrijeb.pdf" -H "Authorization: Bearer ${MAMA}" "${V1}/tournament-events/${TEV}/draw/pdf"
+node bin/pdfText.js "${OUT}/zdrijeb.pdf" 2>/dev/null | tr '\n' ' ' | grep -q "Luka Proba" && ok "Ždrijeb (PDF) for the notice board opens, with the names" || no "the draw's PDF"
+req GET "/public/clubs/${SLUG}" ""; expect "the club's public page names no player of the draw (the names are the members' only)" 200 '(tostring | test("Luka|Filip|Ivan Gost|Proljetni") | not)'
+check "NO CONVERSATION WAS MADE by the tournament (PLAN §4.9 rule 1)" "$(Q "SELECT COUNT(*) FROM Conversations")|$(Q "SELECT COUNT(*) FROM ConversationMembers")" "${CONV0}|${CONVM0}"
+
+# ===========================================================================================================================
+section R29 "Na kraju"
 # A role the board takes away ends at once, whatever the token's age (task 38: the phone's token lives 30 days, but no club
 # and no club role is in it -- every proc reads the role through ClubAccessGet).
 req GET "/clubs/${C}" "${TREN}"; expect "Toni, still signed in on his phone since R5, opens the club as its coach" 200 '.my.IsCoach == 1'
@@ -607,7 +821,7 @@ check "no procedure error was logged (Log4Procedures empty)" "$(Q "SELECT COUNT(
 check "no mail was really sent (the code profile only logs them)" "$(Q "SELECT COUNT(*) FROM MailLog WHERE Sent=1")" "0"
 check "no request body in the API log: not one password, chat text or typed note of this run" "$(newlog | grep -cE "${PW}|${SECRET}|Provjera prijave|Socijalni slučaj")" "0"
 API="http://localhost:${API_PORT}" DB_PORT="${SCRATCH_PORT}" bash bin/CheckMemberResponses.sh > "${RUNDIR}/member-responses.txt" 2>&1 \
-    && ok "the contact-details check (every member-facing GET as six demo personas) passes on this fresh database" \
+    && ok "the contact-details check (every member-facing GET as nine demo personas) passes on this fresh database" \
     || { BODY="$(tail -5 "${RUNDIR}/member-responses.txt")"; no "the contact-details check"; }
 DB_PORT="${SCRATCH_PORT}" bash bin/CheckDataRights.sh --db > "${RUNDIR}/data-rights.txt" 2>&1 \
     && ok "every table of the fresh database is a row of docs/DATA-rights.md" || { BODY="$(tail -3 "${RUNDIR}/data-rights.txt")"; no "the table list"; }

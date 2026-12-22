@@ -126,13 +126,15 @@ describe('THE REFERENCE: HR01 with the MOD11INI check digit (PLAN §4.4 step 1, 
         expect(sql).toContain(`_PlanNo > ${String(MAX_PLAN_NO)}`);
         expect(sql).toContain("NOT REGEXP '^20[0-9]{2}(0[1-9]|1[0-2])$'");
         // a plan number never passes the limit either: the club's 10000th plan is refused
-        expect(fee('ClubFeePlanSave')).toMatch(/IF myno > 9999 THEN\s+ROLLBACK;\s+SELECT 117604 AS exit_code;/);
+        expect(fee('ClubFeePlanSave')).toMatch(/IF myno > 8999 THEN\s+ROLLBACK;\s+SELECT 117604 AS exit_code;/);
     });
 
     it('every charge is made with FeeReference, and nothing else builds one', () => {
         const writers = allProcs().filter((p) => /INSERT (IGNORE )?INTO `Charges`/.test(p.sql)).map((p) => p.name).sort();
-        expect(writers).toEqual(['ChargeRunIssueDo', 'ClubChargeIssueOne', 'FeeOpeningInsert']);
-        for (const name of writers) expect(fee(name)).toMatch(/CALL `FeeReference`\(/);
+        // task 71: a court's charge (CourtPrices/CourtChargeMake: a booking's, the month's, a no-show's); task 72: a lesson's
+        // (Lessons/LessonChargeMake: a single lesson's, a pack's, a no-show's; Tournaments/TournamentChargeMake: an entry fee, task 74)
+        expect(writers).toEqual(['ChargeRunIssueDo', 'ClubChargeIssueOne', 'CourtChargeMake', 'FeeOpeningInsert', 'LessonChargeMake', 'TournamentChargeMake']);
+        for (const p of allProcs().filter((x) => writers.includes(x.name))) expect({ p: p.name, ref: /CALL `FeeReference`\(/.test(p.sql) }).toEqual({ p: p.name, ref: true });
         expect(allProcs().filter((p) => /MOD 11\b/.test(p.sql) && p.dir === 'Fees').map((p) => p.name)).toEqual(['FeeMod11Ini']);
         // no proc changes a reference after the charge exists
         for (const p of allProcs()) expect({ proc: p.name, rewrites: /UPDATE `Charges`[^;]*`Reference` =/.test(p.sql) }).toEqual({ proc: p.name, rewrites: false });

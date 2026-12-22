@@ -4,6 +4,8 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
 import { MAIL_LOG_PRUNE_STEP } from '../../modules/core/audit/mailLogPrune.worker';
+import { LADDER_CONFIRM_JOB, LADDER_STEP } from '../../modules/core/ladder/ladderStepRules';
+import { TOURNAMENT_CONFIRM_JOB } from '../../modules/core/tournaments/tournamentStepRules';
 import { S3_SWEEP_STEP } from '../../modules/core/storage/s3Sweep.service';
 import { REMINDERS_JOB } from '../../modules/core/reminders/remindersJob';
 import { JobsService, isDailyStepName, nextRunOf, orderSteps, stepHour, type DailyStep, type MinuteJob } from './jobs.service';
@@ -286,6 +288,7 @@ describe('the jobs worker: the procs and the conventions', () => {
             'src/modules/core/dunning/dunning.step.ts',
             'src/modules/core/dunning/dunningMessage.worker.ts',
             'src/modules/core/fees/chargeRun.worker.ts',
+            'src/modules/core/ladder/ladder.step.ts',
             'src/modules/core/medical/medical.step.ts',
             'src/modules/core/members/guardiansAge18.worker.ts',
             'src/modules/core/members/importFilesPrune.worker.ts',
@@ -294,7 +297,8 @@ describe('the jobs worker: the procs and the conventions', () => {
             'src/modules/core/reminders/reminders.service.ts',
             'src/modules/core/slips/slipMail.worker.ts',
             'src/modules/core/storage/s3Sweep.service.ts',
+            'src/modules/core/tournaments/tournaments.step.ts',
         ]);
-        for (const n of [S3_SWEEP_STEP, MAIL_LOG_PRUNE_STEP, REMINDERS_JOB]) expect(isDailyStepName(n)).toBe(true);
+        for (const n of [S3_SWEEP_STEP, MAIL_LOG_PRUNE_STEP, REMINDERS_JOB, LADDER_STEP, LADDER_CONFIRM_JOB, TOURNAMENT_CONFIRM_JOB]) expect(isDailyStepName(n)).toBe(true);
     });
 });

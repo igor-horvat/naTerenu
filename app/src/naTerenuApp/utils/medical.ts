@@ -18,7 +18,7 @@ export const LOG_ACTION_KEY: Record<string, string> = {
 export const LOG_CONTEXT_KEY: Record<string, string> = {
     roster: 'app:medical.log.context.roster', occurrence: 'app:medical.log.context.occurrence', list: 'app:medical.log.context.list',
     member: 'app:medical.log.context.member', check: 'app:medical.log.context.check', export: 'app:medical.log.context.export',
-    obligations: 'app:medical.log.context.obligations',
+    obligations: 'app:medical.log.context.obligations', lesson: 'app:medical.log.context.lesson',
 };
 export const LOG_APP_KEY: Record<string, string> = { naterenu: 'app:medical.log.app.naterenu', srv: 'app:medical.log.app.srv', web: 'app:medical.log.app.web' };
 

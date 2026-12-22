@@ -1,7 +1,7 @@
 #!/bin/bash
 # ---------------------------------------------------------------------------
 # THE CONTACT-DETAILS CHECK (task 19; PLAN §4.0, §4.9 rule 5, §2.1, §5.12): every member-facing GET route of the running
-# local API, called as each demo persona (a parent, another parent, a helper, two coaches, a 16-year-old player) with every
+# local API, called as each demo persona (a parent, another parent, a helper, two coaches, a 16-year-old player; TK Primjer's parent, player and coach since task 70) with every
 # id of the demo clubs' records; FAILS (exit 1) when an answer carries another person's e-mail, phone, address or OIB beyond
 # what the plan allows that persona. The rules and how values are found: bin/checkMemberResponses.js (its header).
 #

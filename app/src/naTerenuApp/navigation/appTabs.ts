@@ -1,4 +1,4 @@
-import type { ClubRole } from '@library/services/clubsService';
+import type { ClubRole, ClubFeatureKey } from '@library/services/clubsService';
 import type { NavScreen } from '../stores/useAppNavigationStore';
 import type { AppMode } from '../stores/useAppModeStore';
 import type { KlubTabName, MojeTabName, TabName } from './types';
@@ -61,6 +61,13 @@ export interface MenuItemDef {
     roles?: readonly ClubRole[];
     /** The row's address in the web app (navigation/webRoutes.ts reads it; PLAN §2.4). */
     path: string;
+    /**
+     * Task 69 (PLAN §4.17): the club feature the row belongs to (the courts, the booking …). The row shows only while the
+     * feature is ON for the active club ("Klub") or for a club of mine ("Moje"), and its address opens nothing otherwise
+     * (utils/featureGate.ts). Task 70: Rezerviraj teren and Tereni (`booking`); task 72: Privatni sati in both
+     * modes (`lessons`); task 73: Rang-lista and Klub › Rang-liste (`ladder`); task 74: Turniri and Klub › Turniri (`tournaments`).
+     */
+    feature?: ClubFeatureKey;
 }
 
 /** The screen a ☰ row opens (YouScreen's push, webRoutes' address). */
@@ -71,6 +78,14 @@ export const MOJE_MENU: MenuItemDef[] = [
     { key: 'children', path: '/djeca', icon: '🧒', labelKey: 'app:menu.children', descKey: 'app:menu.desc.children', screen: { screen: 'children' } },
     { key: 'clubs', path: '/klubovi', icon: '🏟️', labelKey: 'app:menu.clubs',    descKey: 'app:menu.desc.clubs',    screen: { screen: 'clubs' } },
     { key: 'clubRequest', path: '/prijava-kluba', icon: '📝', labelKey: 'app:menu.clubRequest', descKey: 'app:menu.desc.clubRequest', screen: { screen: 'clubRequest' } },
+    // task 70, PLAN §4.18: book a court (only while a club of mine has the feature `booking` on: a racket sport's)
+    { key: 'bookCourt', path: '/rezervacija', icon: '🎾', labelKey: 'app:menu.bookCourt', descKey: 'app:menu.desc.bookCourt', screen: { screen: 'bookCourt' }, feature: 'booking' },
+    // task 72, PLAN §4.19: private lessons with a coach -- my lessons, my packs, Rezerviraj sat (the feature `lessons`)
+    { key: 'lessons', path: '/privatni-sati', icon: '🧑‍🏫', labelKey: 'app:menu.lessons', descKey: 'app:menu.desc.lessons', screen: { screen: 'lessons' }, feature: 'lessons' },
+    // task 73, PLAN §4.20: the ladder -- my place, whom I may challenge, my challenges, the results (the feature `ladder`)
+    { key: 'ladder', path: '/rang-lista', icon: '🪜', labelKey: 'app:menu.ladder', descKey: 'app:menu.desc.ladder', screen: { screen: 'ladder' }, feature: 'ladder' },
+    // task 74, PLAN §4.21: the club's tournaments -- entering, the draw round by round, my next match, the results (the feature `tournaments`)
+    { key: 'tournaments', path: '/turniri', icon: '🏆', labelKey: 'app:menu.tournaments', descKey: 'app:menu.desc.tournaments', screen: { screen: 'tournaments' }, feature: 'tournaments' },
     { key: 'fees', path: '/clanarine', icon: '💶', labelKey: 'app:menu.fees',     descKey: 'app:menu.desc.fees',     screen: { screen: 'fees' } },
     { key: 'consents', path: '/privole', icon: '✍️', labelKey: 'app:menu.consents', descKey: 'app:menu.desc.consents', screen: { screen: 'consents' } },
     { key: 'profile', path: '/profil', icon: '👤', labelKey: 'app:menu.profile',  descKey: 'app:menu.desc.profile',  screen: { screen: 'profile' } },
@@ -100,6 +115,14 @@ const TEAM: readonly ClubRole[] = ['president', 'coach', 'team_manager'];
 export const KLUB_MENU: MenuItemDef[] = [
     { key: 'kEvents', path: '/klub/dogadaji', icon: '📅', labelKey: 'app:klubMenu.events',     descKey: 'app:klubMenu.desc.events',     screen: { screen: 'klubEvents' }, roles: ['president', 'secretary', 'coach', 'team_manager'] },
     { key: 'kAttendance', path: '/klub/evidencija', icon: '✅', labelKey: 'app:klubMenu.attendance', descKey: 'app:klubMenu.desc.attendance', screen: { screen: 'klubAttendance' }, roles: ['president', 'secretary', 'coach', 'team_manager'] },
+    // task 70, PLAN §4.18: the day's sheet per court, booking for somebody, a block (the club's staff; the feature `booking`)
+    // task 72, PLAN §4.19: the coach's own free times, lesson types and the month's hours (the feature `lessons`)
+    { key: 'kLessons', path: '/klub/privatni-sati', icon: '🧑‍🏫', labelKey: 'app:klubMenu.lessons', descKey: 'app:klubMenu.desc.lessons', screen: { screen: 'klubLessons' }, roles: ['coach'], feature: 'lessons' },
+    { key: 'kCourts', path: '/klub/tereni', icon: '🎾', labelKey: 'app:klubMenu.courts', descKey: 'app:klubMenu.desc.courts', screen: { screen: 'klubCourts' }, roles: ['president', 'treasurer', 'secretary', 'coach'], feature: 'booking' },
+    // task 73, PLAN §4.20: the club's ladders, the disputes to decide, the moves by hand, Nova rang-lista (the feature `ladder`)
+    { key: 'kLadders', path: '/klub/rang-liste', icon: '🪜', labelKey: 'app:klubMenu.ladders', descKey: 'app:klubMenu.desc.ladders', screen: { screen: 'klubLadder' }, roles: ['president', 'secretary', 'coach'], feature: 'ladder' },
+    // task 74, PLAN §4.21: the day's order of play per court, results from the court side (the feature `tournaments`; the rest is the console's)
+    { key: 'kTournaments', path: '/klub/turniri', icon: '🏆', labelKey: 'app:klubMenu.tournaments', descKey: 'app:klubMenu.desc.tournaments', screen: { screen: 'klubTournaments' }, roles: ['president', 'secretary', 'coach'], feature: 'tournaments' },
     { key: 'kRoster', path: '/klub/popis', icon: '👥', labelKey: 'app:klubMenu.roster',     descKey: 'app:klubMenu.desc.roster',     screen: { screen: 'klubGroups' }, roles: TEAM },
     { key: 'kMembers', path: '/klub/clanovi', icon: '🔎', labelKey: 'app:klubMenu.members',    descKey: 'app:klubMenu.desc.members',    screen: { screen: 'klubMembers' }, roles: BOARD },
     { key: 'kSignups', path: '/klub/upisi', icon: '📝', labelKey: 'app:klubMenu.signups',    descKey: 'app:klubMenu.desc.signups',    screen: { screen: 'klubSignups' }, roles: OFFICE },

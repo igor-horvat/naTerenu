@@ -18,7 +18,7 @@
  * memberships (own, full, helper), the invitations only their addressee, the sign-up requests only their sender. Nothing here
  * widens or narrows it. Tested in utils/__tests__/clubsView.test.ts.
  */
-import type { MyClub } from '@library/services/clubsService';
+import { sportName, type MyClub, type MyClubSport } from '@library/services/clubsService';
 import { CLAIM_RELATIONS, type ClaimRelation, type MyMembership, type ReceivedMemberInvite } from '@library/services/membersService';
 import type { MySignupRequest } from '@library/services/signupService';
 import { rolesOf } from './clubMode';
@@ -45,18 +45,25 @@ export interface ClubTileView {
 }
 
 /** One club's tile. `busyID`: the club being switched to (the old `busy`), null when none. */
-export const clubTile = (c: MyClub, s: { activeClubID: number | null; offline: boolean; busyID: number | null }, t: Tr): ClubTileView => {
+export const clubTile = (
+    c: MyClub, s: { activeClubID: number | null; offline: boolean; busyID: number | null; sports?: string }, t: Tr,
+): ClubTileView => {
     const chosen = c.ClubID === s.activeClubID ? t('app:clubs.chosen') : '';
     const status = c.Status !== 'active' ? t(CLUB_STATUS_KEY[c.Status] ?? 'app:clubStatus.active') : '';
     return {
         clubID: c.ClubID,
         label: [chosen, status].filter(Boolean).join(' · ') || t('app:clubs.tileLabel'),
         value: c.ShortName,
-        context: [rolesOf(c).map((r) => t(ROLE_KEY[r] ?? 'app:role.unknown')).join(' · '), c.City ?? ''].filter(Boolean).join(' · '),
+        // Task 69: the club's sports after the roles and the city ("predsjednik · Zagreb · Tenis"), in the reader's language.
+        context: [rolesOf(c).map((r) => t(ROLE_KEY[r] ?? 'app:role.unknown')).join(' · '), c.City ?? '', s.sports ?? ''].filter(Boolean).join(' · '),
         disabled: s.busyID !== null || s.offline || c.Status === 'closed',
         busy: s.busyID === c.ClubID,
     };
 };
+
+/** A club's sports in the reader's language (task 69: GET /clubs `sports`; Ostalo's typed name as typed): "Tenis · Padel". */
+export const clubSportsLine = (sports: readonly MyClubSport[] | undefined, clubID: number, lang: string): string =>
+    (sports ?? []).filter((x) => Number(x.ClubID) === Number(clubID)).map((x) => sportName(x, lang)).filter(Boolean).join(' · ');
 
 /** Why the tiles are off, in words, above them (they were silently off): offline, and a closed club among them. */
 export const clubsOffReasons = (clubs: readonly Pick<MyClub, 'Status'>[], offline: boolean): string[] => [

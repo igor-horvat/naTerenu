@@ -10,7 +10,7 @@ MyProc:BEGIN
     -- BESIDE IT, who asks and as what, and the club's contract record -- the approval needs a
     -- signed DPA with its PDF there. Users.Role = 0 only; the API audits the read.
     -- Codes: 115203 | 117023 no such request.
-    -- Sets: request (one row), registry (0..1: our copy of the RNO row for that OIB, listed or
+    -- Sets: request (one row), sports (task 69: SportID, Code, Kind, NameHr, NameEn, Name, MedicalMonths), registry (0..1: our copy of the RNO row for that OIB, listed or
     --       gone), contracts (the club's), others (earlier requests for the same OIB).
     DECLARE mysysrole TINYINT UNSIGNED DEFAULT NULL;
     DECLARE myoib CHAR(11) DEFAULT NULL;
@@ -37,6 +37,9 @@ MyProc:BEGIN
         LEFT JOIN `Users` d ON d.`UserID` = q.`DecidedByUserID`
         LEFT JOIN `Clubs` c ON c.`ClubID` = q.`ClubID`
         WHERE q.`RequestID` = _RequestID;
+    SELECT 'sports' AS _set, rs.`SportID`, sp.`Code`, sp.`Kind`, sp.`NameHr`, sp.`NameEn`, rs.`Name`, sp.`MedicalMonths`
+        FROM `ClubRequestSports` rs INNER JOIN `Sports` sp ON sp.`SportID` = rs.`SportID`
+        WHERE rs.`RequestID` = _RequestID ORDER BY sp.`SortOrder`, rs.`Name`;
     SELECT 'registry' AS _set, r.`Oib`, r.`RnoNumber`, r.`Name`, r.`Address`, r.`PostalCode`, r.`City`, r.`LegalForm`,
         r.`Status`, r.`LoadedAt`, r.`GoneAt`
         FROM `RnoRegistry` r WHERE r.`Oib` = myoib;
