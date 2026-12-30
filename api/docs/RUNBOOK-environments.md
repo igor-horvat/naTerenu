@@ -641,17 +641,18 @@ Expect `Syntax OK` and `klub vhosts: OK`.
 new list must hold all nine old ones. First a look (read-only):
 
 ```bash
-sudo certbot certificates 2>/dev/null | grep -E 'Certificate Name|Domains|Expiry'
+sudo certbot certificates 2>/dev/null | grep -E 'Certificate Name|Domains|Identifiers|Expiry'
 ```
 
 Expect `Certificate Name: naterenu.app`, the nine names, `Expiry Date: 2027-03-18 …`. Then the expansion, which runs only when
 every old name is in the new list and there are exactly nine of them now (otherwise it stops and says so: send the output back);
-`--non-interactive` answers certbot's "update the certificate?" with its default, yes:
+`--non-interactive` answers certbot's "update the certificate?" with its default, yes. The names are read from the certificate file,
+not from certbot's text (2026-12-30: the text gave no `Domains:` line on the box, and the block stopped at "0 names"):
 
 ```bash
 CERT=naterenu.app
 NAMES="naterenu.app www.naterenu.app api.naterenu.app app.naterenu.app admin.naterenu.app klub.naterenu.app dev.naterenu.app api.dev.naterenu.app app.dev.naterenu.app admin.dev.naterenu.app klub.dev.naterenu.app"
-OLD=$(sudo certbot certificates --cert-name "$CERT" 2>/dev/null | sed -n 's/^ *Domains: //p'); MISSING=""
+OLD=$(sudo openssl x509 -in "/etc/letsencrypt/live/$CERT/fullchain.pem" -noout -text | grep -o 'DNS:[^, ]*' | cut -d: -f2); MISSING=""
 for d in $OLD; do case " $NAMES " in *" $d "*) ;; *) MISSING="$MISSING $d" ;; esac; done
 echo "now: $(echo $OLD | wc -w) names; old names missing from the new list:${MISSING:- none}"
 if [ -z "$MISSING" ] && [ "$(echo $OLD | wc -w)" -eq 9 ]; then
@@ -720,7 +721,7 @@ made at 27 or later restores without either.
 ```bash
 sudo httpd -S 2>&1 | grep -E 'namevhost klub' | sed 's/^ *//' | sort -u
 for h in klub.dev.naterenu.app klub.naterenu.app admin.dev.naterenu.app dev.naterenu.app app.dev.naterenu.app; do printf '%-24s %s\n' $h "$(curl -s -o /dev/null -w '%{http_code} %{ssl_verify_result}' https://$h/)"; done
-sudo certbot certificates --cert-name naterenu.app 2>/dev/null | grep -E 'Domains|Expiry'
+sudo certbot certificates --cert-name naterenu.app 2>/dev/null | grep -E 'Domains|Identifiers|Expiry'
 curl -s -o /dev/null -w 'klub deep link %{http_code}\n' https://klub.dev.naterenu.app/club/overview; curl -s -o /dev/null -D - https://klub.dev.naterenu.app/club/overview | grep -i '^x-robots-tag'
 curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: https://klub.dev.naterenu.app' -H 'Access-Control-Request-Method: POST' https://api.dev.naterenu.app/api/v1/login | grep -i '^access-control-allow-origin'
 curl -s -o /dev/null -w 'admin deep link %{http_code}\n' https://admin.dev.naterenu.app/club/members
