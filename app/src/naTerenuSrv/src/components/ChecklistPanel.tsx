@@ -7,8 +7,8 @@ import { ActionButton } from '@/components/ActionButton';
 import { Badge, Notice, Panel, Spinner } from '@/components/ui';
 
 /**
- * THE ONBOARDING CHECKLIST of a club (PLAN §3.1; task 07), for its board ("Pokretanje kluba") and for our admin (the
- * club's page). The API works every line out from the club's data (ClubChecklistState); this only shows it:
+ * THE ONBOARDING CHECKLIST of a club (PLAN §3.1; task 07), for its board ("Pokretanje kluba", klub) and for our admin (the
+ * club's page, admin): in components/ since task 75, because both builds draw it. The API works every line out from the club's data (ClubChecklistState); this only shows it:
  *   ✓ done · ○ to do now (with what is missing) · "comes with task N" for a line whose screens are not built yet
  * ● marks the lines the club needs before it may go active. GO ACTIVE is offered to whoever may press it (the
  * president; our admin) and only when the API says no ● line blocks; the API checks again (117025).

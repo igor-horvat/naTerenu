@@ -81,8 +81,8 @@ export WEBRUNNING="${HOMEDIR}webrunning"
 #   2. asked from Apache's own live config
 #   3. give up and tell the human
 #
-# The grep is anchored so it cannot match admin.naterenu.app or admin.dev.naterenu.app
-# (the console's vhosts), app.(dev.)naterenu.app (the app's web build), api.* or
+# The grep is anchored so it cannot match admin.(dev.)naterenu.app or klub.(dev.)naterenu.app
+# (the two consoles' vhosts; klub since task 76), app.(dev.)naterenu.app (the app's web build), api.* or
 # www.naterenu.app (a redirect with no docroot at all). `grep -i` on a
 # bare 'naterenu\.app' matches ALL of them, and `head -1` would then
 # pick whichever Apache happened to print first — deploying the public site over

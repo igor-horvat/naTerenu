@@ -112,6 +112,13 @@ describe('where an alert opens: one table for the push and the list (A 319)', ()
         }
     });
 
+    it('task 77: the club\'s answer to an instalments request opens that member\'s Članarine; the request itself is the board\'s (the console)', () => {
+        assert.deepEqual(alertTarget('instalment_decided', 7), { push: { screen: 'fees', memberID: 7 } });
+        assert.deepEqual(alertTarget('instalment_decided', '12'), { push: { screen: 'fees', memberID: 12 } });
+        assert.equal(alertTarget('instalment_decided', 0), null);
+        for (const refID of IDS) assert.equal(alertTarget('instalment_asked', refID), null);
+    });
+
     it('an id is a whole positive number, as Number(x) > 0 took it ("12" is 12)', () => {
         assert.deepEqual(alertTarget('poll', '12'), { push: { screen: 'poll', pollID: 12 } });
         assert.equal(alertTarget('poll', 'x'), null);

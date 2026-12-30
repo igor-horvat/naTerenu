@@ -160,18 +160,24 @@ Metro šalje JavaScript), ništa se ne upisuje.
 *Waiting for you* › 7): `PUSH=1 APPLE_TEAM_ID=<plaćeni tim> npm run ios:device`. Bez toga sve
 radi, a obavijesti se vide u aplikaciji (zvonce **Obavijesti** na Početnoj).
 
-**Konzola i web stranica**, svaka u svom terminalu:
+**Konzola i web stranica**, svaka u svom terminalu. Od zadatka 75 konzola ima dvije adrese: **konzola za klubove**
+(uprava kluba) i **administracija** (samo naš tim):
 
 ```bash
-cd ~/_mycode/naTerenu/app/src/naTerenuSrv && npm run dev:lan     # konzola http://localhost:5973
+cd ~/_mycode/naTerenu/app/src/naTerenuSrv && npm run dev:klub:lan   # konzola za klubove http://localhost:5975
+```
+
+```bash
+cd ~/_mycode/naTerenu/app/src/naTerenuSrv && npm run dev:lan        # administracija http://localhost:5973
 ```
 
 ```bash
 cd ~/_mycode/naTerenu/app/src/naTerenuWeb && npm run dev:lan     # web stranica http://localhost:5974
 ```
 
-U konzolu se prijavljuju `admin@` (Klubovi, Zahtjevi klubova, Sustav) i uprava kluba
-(`predsjednik@`, `tajnik@`, `blagajnik@`); svatko vidi samo ono što mu uloga dopušta.
+U konzolu za klubove (5975) prijavljuje se uprava kluba (`predsjednik@`, `tajnik@`, `blagajnik@`), u administraciju
+(5973) `admin@` (Klubovi, Zahtjevi klubova, Sustav); svatko vidi samo ono što mu uloga dopušta. **Otvori konzolu** u
+aplikaciji (Code build) otvara konzolu za klubove na Macu, pa za nju mora raditi `npm run dev:klub:lan`.
 
 ## 4. Web aplikacija
 
@@ -210,7 +216,7 @@ Ne pokreći `npm run web` i `npm run ios:device` odjednom: oba koriste Metro na 
 | prošlo je 7 dana od zadnjeg iPhone builda | `npm run ios:device` (build s besplatnim timom istekne nakon 7 dana; Android ne istječe) |
 | kod API-ja (`api/src/`) | `npm run start:dev` sam ponovno pokrene API (watch); ako ne, Ctrl+C pa opet |
 | `api/mysql/` | `ORDERTODO.md` §5 (transformacija na postojeću bazu, nikad nova baza) |
-| konzola ili web stranica | `npm run dev:lan` u `app/src/naTerenuSrv` (5973) ili `app/src/naTerenuWeb` (5974) |
+| konzola ili web stranica | u `app/src/naTerenuSrv` `npm run dev:klub:lan` (konzola za klubove, 5975) i `npm run dev:lan` (administracija, 5973); u `app/src/naTerenuWeb` `npm run dev:lan` (5974) |
 
 ### Ako build ne prođe
 
@@ -289,6 +295,507 @@ ažuriranja bili su u kartici **Račun**: točke starijih zadataka koje to spomi
 (od zadatka 65 je **Ponovno pokreni za ažuriranje** velika tipka na njezinu dnu). Aplikacija je na hrvatskom; drugi jezik:
 Postavke → **Jezik aplikacije** → stranica **Jezik** s velikim tipkama **Hrvatski · English** (tap mijenja jezik i vraća u
 Postavke).
+
+### Zadatak 84 · Pretplata kluba: na račun, izvan aplikacije, isključena (28.12.2026.)
+
+Mi vodimo tko je besplatan, tko je platio i komu treba račun; klub u konzoli vidi svoj **Paket kluba**; aplikacija **ništa ne prodaje**.
+Uvodno razdoblje (sve besplatno) **ostaje uključeno**, pa klubovi ne osjete ništa. Baza ide na verziju 34: prije provjere `ORDERTODO.md`
+› 74 (transformacija, pa procedure; nakon 67–73). Aplikacija se mijenja samo u JavaScriptu (otisak je isti, novi build ne treba); API i obje konzole
+moraju biti novi. Prekidač uvodnog razdoblja isprobaj **samo na lokalnoj bazi** i na kraju ga vrati na uključeno.
+
+**Administracija (naša konzola, `npm run dev`), prijavljen kao administrator:**
+- [ ] Izbornik › **Pretplate**: gore „Uvodno razdoblje je uključeno…”, popis klubova sa stanjem (**besplatno** i datum), članovima i terenima
+- [ ] **Cijene i postavke**: cjenik 19 / 29 / 49 € (do 100, do 250, više), 10 € po terenu, godina kao 10 mjeseci. **Novi cjenik** od danas
+      ne prolazi (najranije od sutra). Spremanje traži lozinku. **Naš IBAN** je prazan
+- [ ] Klub › **Dogovor s klubom**: paket Uprava, dodatak Tereni, mjesečno ili godišnje, dogovorena cijena, **pilot-klub** (bez datuma
+      „Besplatno do” ne može se spremiti; najviše godinu dana)
+- [ ] Klub kojem je „Besplatno do” u prošlosti: **ništa se ne mijenja** dok je uvodno razdoblje uključeno i dok ne dođe 1.9.2027.
+      (**Naplata počinje**; za probu ga stavi na raniji dan). Tada stanje **kasni**, a u **Za račune** je njegovo razdoblje i u **Preuzmi CSV**
+- [ ] **Upiši uplatu**: pokriva prvo neplaćeno razdoblje, stanje **plaćeno**; dvaput isti gumb ne upisuje dvije uplate. **Poništi** traži
+      razlog; uplata ostaje na popisu kao **poništeno**
+- [ ] **Kraj uvodnog razdoblja**: popis tko bi što izgubio; **Isključi uvodno razdoblje** se odbija dok svaki klub s popisa nije obaviješten barem 30
+      dana prije. „Zapiši da je javljeno” s danom prije 31 dan i napomenom → sada se može isključiti
+
+**Konzola za klubove (`npm run dev:klub`):**
+- [ ] **Predsjednik** i **blagajnik**: **Paket kluba** – stanje, do kada, iznos, što je u kojem dijelu. Bez IBAN-a piše „Uplatnica još nije
+      dostupna”; kad ga upišeš u postavkama, tu je uplatnica s barkodom i **Preuzmi uplatnicu (PDF)** (probaj je skenirati bankom, ne plaćaj)
+- [ ] **Tajnik**: nema Paketa kluba u izborniku, a `/club/plan` ne otvara ništa
+- [ ] S isključenim uvodnim razdobljem i neplaćenim klubom: Blagajna, Liječnički pregledi, Treneri, Glasanja, Volonteri, Tereni imaju gore
+      traku „Ovaj dio je sada samo za čitanje…”; **sve se vidi i izvozi** (knjige, popisi, CSV), a novi unos se odbija istom rečenicom.
+      Članovi, članarine, kalendar, dolasci i poruke rade normalno, i **popis članova se izvozi**
+
+**Mobitel (Na Terenu Code):**
+- [ ] Uvodno razdoblje uključeno: nigdje ništa novo
+- [ ] Isključeno i klub nije platio, način **Klub**: na Blagajni, Liječničkim svjedodžbama, Terenima, Privatnim satima, Rang-listama i Turnirima gore piše
+      „Sve se vidi. **Uređuje se u konzoli kluba.**” (trener: „Ovdje se sada ne upisuje novo…”); u **Moje**: Rezerviraj teren, Privatni sati, Rang-lista,
+      Turniri i Volontiranje pišu isto, s imenom kluba. **Nigdje nema cijene, paketa ni poveznice**
+- [ ] Otkaži rezervaciju i odustani od volonterske akcije u takvom klubu: **radi**
+- [ ] Vrati **Uključi uvodno razdoblje**: rečenice nestanu nakon ponovnog otvaranja aplikacije
+
+### Zadatak 83 · Volonteri: akcije, dob, privola, ugovor, sati, troškovi, potvrda, godišnje izvješće (28.12.2026.)
+
+Uprava u konzoli upiše **volontersku akciju** (što, kada, gdje, koliko ljudi, što se očekuje, voditelj) i što zakon o njoj pita;
+članovi i roditelji se **prijavljuju u aplikaciji**, voditelj akcije ih prihvaća i **upisuje sate**, a volonter ih **potvrđuje**.
+Za maloljetnika od 15 do 18 treba **pisana privola roditelja**, mlađi od 15 može samo na odgoj za volontiranje; za **rad s djecom**
+treba isto posebno uvjerenje kao za trenere. Ugovor kao PDF za potpis, troškovi kroz Blagajnu, potvrda o volontiranju kao PDF i
+**godišnje izvješće** (brojke za obrazac i CSV, podsjetnik od 1. ožujka). Baza ide na verziju 33: prije provjere `ORDERTODO.md` › 73
+(transformacija, pa procedure; nakon 67–72). Aplikacija se mijenja samo u JavaScriptu (otisak je isti, novi build ne treba); API i
+konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola za klubove: `npm run dev:klub` (§2). Treba ti klub s
+**predsjednikom** i **tajnikom**, **trener** s računom (voditelj akcije), tvoj račun kao **roditelj** (puni pristup) djeteta od 15 do
+17 godina povezanog kodom, i po mogućnosti dijete mlađe od 15.
+
+- [ ] Konzola, **tajnik** › **Volonteri** › **Nova akcija**: Naziv akcije, Što se radi, Što se očekuje od volontera, Mjesto, Prvi dan
+  i Zadnji dan, Početak (sat) i Završetak (sat), Koliko ljudi treba, Voditelj akcije (trener), Vrsta usluge › **Stvori akciju**.
+  Druga akcija s kvačicama **Dugotrajno** i **Rad s djecom** (u okviru „Što zakon traži” piše što to znači za ugovor i dob). Bez
+  naziva tipka piše zašto ne može. Trener u konzoli Volontere nema.
+- [ ] Aplikacija, roditelj › **Izbornik** › **Više** › **Volontiranje**: gore redak **Privola za volontiranje: <ime djeteta>** →
+  tekst (s napomenom da je nacrt) → **Pristajem** → „Spremljeno.” Ispod **Akcije kluba** s „Slobodnih mjesta: N”.
+- [ ] Akcija › **Prijavi se** › **Koga prijavljujete?** dijete › sažetak „Prijaviti: …?” › **Prijavi** → „Prijava je poslana”; redak
+  djeteta „Prijava čeka odobrenje”. Bez privole (ili privola povučena) redak piše zašto ne može: „Za maloljetnika treba pisana
+  privola roditelja (čl. 12 st. 1).” Dijete mlađe od 15 na običnu akciju: „Mlađi od 15 godina može samo na akciju odgoja za
+  volontiranje (čl. 13 st. 1).”
+- [ ] **Prijavi se** za sebe (**Ja**) na akciju s djecom: aplikacija pita samo ono što klub ne zna (**Koji je vaš datum rođenja?**,
+  **Spol?** s „Ne želim reći”, **Jeste li hrvatski državljanin?**); na akciji koja ne traži ugovor pita **Želite li pisani ugovor?**.
+  Na stranici akcije redak „Klub za ovo piše ugovor o volontiranju (Zakon o volonterstvu čl. 26 st. 3): dugotrajno volontiranje, rad
+  s djecom …”.
+- [ ] Trener (voditelj), aplikacija › Volontiranje › **Akcije koje vodite** › akcija › **Volonteri na akciji**: samo imena (bez datuma
+  rođenja, privole i provjere) › volonter › **Prihvati**. Roditelj dobije obavijest, redak „Prihvaćen”.
+- [ ] Konzola, tajnik › Volonteri › akcija s djecom › **Prijave**: u stupcu **Dob i uvjerenje** „Nema urednog posebnog uvjerenja” ›
+  **Prihvati**: **odbijeno** jednom neutralnom rečenicom. Predsjednik upiše uvjerenje (Posebna uvjerenja, lozinka) › ponovno
+  **Prihvati**: prolazi, „Posebno uvjerenje uredno”. Na popisu posebnih uvjerenja osoba piše uz razlog „volonter”.
+- [ ] U stupcu **Ugovor**: „Pisani ugovor: dugotrajno, s djecom, volonter ga je zatražio” i „Ugovor nije potpisan” › **Preuzmi ugovor
+  (PDF)** (UGOVOR O VOLONTIRANJU, gore crveno NACRT) › **Učitaj potpisani ugovor** (PDF ili slika, **Dan potpisa**) › **Spremi
+  potpisani ugovor** → „Potpisani ugovor je spremljen uz prijavu.”, redak „Potpisan <dan>”, **Otvori potpisani**. U aplikaciji na
+  stranici akcije **Ugovor o volontiranju: <ime>** otvara PDF.
+- [ ] Trener › volonter › **Upiši sate** › **Koji dan je volontirao/la …?** (danas) › **Od kada?** › **Do kada?** › **Spremi sate** →
+  „Sati su upisani … Čekaju potvrdu volontera.” Dan poslije danas: tipka piše „Dan mora biti unutar akcije i ne poslije danas …”.
+- [ ] Roditelj › Volontiranje › **Potvrdite sate: <akcija>** › **Točno** → „Sati su potvrđeni.” Drugi unos › **Nije točno** › **Što nije
+  točno?** (barem 3 znaka) › **Pošalji**; voditelj ispravi, roditelj opet potvrdi. Potvrđeni unos trener više ne može promijeniti
+  ni obrisati.
+- [ ] Konzola, **blagajnik** › Volonteri › volonter › **Naknade troškova** („Naknada troškova nije nagrada …”) › **Isplati trošak iz
+  blagajne**: Vrsta troška prijevoz, Iznos (€) 12,00, Broj računa › **Isplati trošak** › pitanje › potvrdi → „Trošak je isplaćen:
+  isplatnica je u Blagajni.”; u Blagajni unos vrste „Naknada troškova volontera”. Tajnik taj dio nema.
+- [ ] Roditelj › Volontiranje › **Trebam potvrdu o volontiranju: <ime>** › **Zatraži potvrdu** (drugi put ne može) › tajnik u
+  konzoli › Volonteri › **Zahtjevi za potvrdu** › volonter › **Potvrde o volontiranju** › **Izdaj potvrdu** → „Potvrda je izdana.” ›
+  **Preuzmi PDF**; u aplikaciji redak **Potvrda o volontiranju: <ime>** otvara PDF (POTVRDA O VOLONTIRANJU, potvrđeni sati).
+- [ ] Konzola, tajnik › Volonteri › **Godišnje izvješće** › **Godina izvješća**: „Aplikacija izvješće ne šalje …”, **Organizator
+  volontiranja** (podaci kluba), **Brojevi za <godina>.** kao u obrascu (osobe, dugotrajno, Ž / M, dobne skupine, državljanstvo, sati,
+  potvrde, troškovi po vrsti u eurima, vrste usluga), uz svaki **Kopiraj**, gore **Kopiraj sve** i **Preuzmi CSV**; žuto „Nije
+  uračunato …” dok sati čekaju potvrdu ili su osporeni.
+- [ ] Podsjetnik: na Macu `POST /admin/jobs/run { "Step": "volunteers", "AsOf": "<sljedeća godina>-03-01" }` (naš admin, lozinka) →
+  tajnik u aplikaciji (Obavijesti) dobije „Izvješće o volonterima”, jednom. Aplikacija izvješće nikome ne šalje.
+
+### Zadatak 82 · Glasanja, 3. dio: sjednica u dvorani i na daljinu, glasanje na mobitelu i papiru, punomoći, zapisnik (27.12.2026.)
+
+Uprava u konzoli **saziva sjednicu** s dnevnim redom; na dan sjednice stol (predsjednik ili tajnik, **predsjedatelj** i **zapisničar**)
+bilježi **prisutne** (iskaznica, ručno, ili član sam **na daljinu** u aplikaciji), kvorum se broji uživo, a predsjedatelj **otvara
+glasanje o točki** na nekoliko minuta. Prisutni glasaju na mobitelu, opunomoćenik za onoga koga zastupa, a tko nema mobitel na
+**papiru** (listić upisuju dvije osobe; na tajnom glasanju samo zbroj). Nakon kraja aplikacija pripremi **zapisnik**, on se potpiše
+rukom, priloži se sken i zaključa, a nastane popis **što se predaje uredu koji vodi registar udruga**. Baza ide na verziju 32: prije
+provjere `ORDERTODO.md` › 72 (transformacija, pa procedure; nakon 67–71). Aplikacija se mijenja samo u JavaScriptu (otisak je isti,
+novi build ne treba); API i konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola za klubove: `npm run dev:klub` (§2). Treba ti klub s
+potvrđenim pravilima iz statuta (zadatak 80), **predsjednik** i **tajnik**, i barem tri **odrasla člana** na popisu: jedan s tvojim
+računom na mobitelu (zapis povezan kodom), jedan drugi s računom (za punomoć) i jedan bez računa (glasa na papiru). Da sjednica
+počne odmah, rok za sazivanje skupštine u statutu neka bude 0.
+
+- [ ] Konzola, **predsjednik** › Glasanja › Statut › **Upiši pravila iz statuta**: uz Skupštinu je dio **Sjednice** – **Na daljinu**
+  (s člankom), **Neriješeno** (nije usvojeno · ponovljeno glasanje · odlučuje predsjedatelj, s člankom), **Čekanje kvoruma** (minute
+  i kvorum nakon čekanja, s člankom); punomoći s najviše po osobi i člankom. Na daljinu **bez** članka → spremanje je odbijeno; s
+  člankom se sprema, tajnik potvrdi.
+- [ ] Glasanja › **Sazovi sjednicu**: tijelo Skupština, naslov, mjesto, početak, „Članovi mogu sudjelovati i na daljinu” s
+  **Poveznica na sastanak (https://…)**. Dnevni red: točka 1 izvješće (bez glasanja), točka 2 „O točki se glasa” (vrsta npr.
+  Godišnje izvješće), točka 3 izbor (tajno, dvoje kandidata, 1 mjesto). Bez poveznice ili s izborom 3 mjesta za 2 kandidata tipka
+  piše zašto ne može. **Pregled** pokazuje rok, kvorum, na daljinu, punomoći i pravilo za neriješeno → **Sazovi** → pitanje → potvrdi.
+- [ ] Aplikacija, član › **Izbornik** › **Više** › **Glasanja**: redak „sjednica” sa „sazvano za …”; otvori ga: na vrhu što je ovo,
+  **O sjednici** (Početak, Mjesto, Na daljinu „da, prema statutu”, Punomoći), **Dnevni red** s tri točke („izvješće, bez glasanja”,
+  „glasa se”, „tajno”). Prije otvaranja tipke **Pridruži se na daljinu** nema.
+- [ ] Konzola, sjednica › **Predsjedatelj, zapisničar i ovjerovitelji**: isti član dvaput → odbijeno; predsjedatelj i zapisničar s
+  popisa, ovjerovitelj 2 **Upiši ime…** (gost) → **Spremi** → „Spremljeno.” Predsjedatelj (svojim računom u konzoli) sada vidi tipke
+  stola; **blagajnik** ih ne vidi (samo čita).
+- [ ] **Otvori sjednicu** (od početka) → pitanje → potvrdi: „u tijeku” i **Otisak dnevnog reda**.
+- [ ] **Prisutni**: član s tvojim mobitelom pokaže **iskaznicu** (Izbornik › Članska iskaznica) → u konzoli **Kod s iskaznice** (upiši ili
+  skeniraj) → **Upiši prisutnost** → „Prisutan/na: …”. Član bez računa: na popisu **U dvorani, papir**. **Prisutnost i kvorum**
+  pokazuje koliko je prisutno s pravom glasa i postoji li kvorum.
+- [ ] **Punomoći** › Nova punomoć: tko daje (drugi član s računom), tko je nositelj (ti), **Potpisana punomoć (PDF ili slika)** →
+  **Dodaj punomoć**. Bez datoteke tipka piše što nedostaje. Kvorum broji i zastupanog („po punomoći”).
+- [ ] Aplikacija (drugi član, onaj koji je dao punomoć) › sjednica: **Punomoći** „… → <ti>”, **Vrijedi**. Ti: „Zastupate: …”.
+- [ ] Konzola, točka 2 › **Otvori glasanje** (Minuta 3) → pitanje → potvrdi: „U tijeku: …, glasanje 1”. Na mobitelu stiže obavijest;
+  na stranici sjednice **Glasanja na sjednici** „Glasajte: …” i dolje **Glasaj** → otvara glasanje kruga: glasaj za sebe, pa
+  (**Za koga glasate?**) za onoga koga zastupaš. Zastupani član na svom mobitelu **nema** tipku Glasaj za sebe.
+- [ ] Konzola, isti krug › papir: kod člana bez mobitela odaberi odgovor s listića → **Unesi listić** → „čeka drugi unos (…)”. Druga
+  osoba stola (npr. tajnik) unese **isti** odgovor → „glas je upisan”; drugačiji odgovor → odbijeno, prvi unos ostaje (Povuci moj
+  unos ga briše). **Papir je gotov** → pitanje → potvrdi. Kad prođu minute, točka pokazuje rezultat i „usvojeno”.
+- [ ] Točka 3 (tajno) › Otvori glasanje: na papiru se ne upisuje nijedan listić, nego **Listića u kutiji**, **Nevažećih** i zbroj po
+  kandidatu → **Unesi zbrojeve** → druga osoba unese iste brojeve → „Zbrojevi potvrđeni”. Pogrešan zbroj (više glasova nego
+  listića) → odbijeno. Ako je neriješeno i statut kaže ponovljeno: **Ponovi glasanje o izjednačenima** s istim kandidatima,
+  „glasanje 2”.
+- [ ] Aplikacija (član koji je dao punomoć) › sjednica › punomoć › **Povuci punomoć** → **Povući punomoć?** na stranici → potvrdi →
+  „Punomoć je povučena.” Zatim **Pridruži se na daljinu: <ime>** → „na daljinu od …”; **Poveznica na sastanak** otvara sastanak. Sljedeće
+  glasanje on glasa sam, a ti više nemaš Za koga.
+- [ ] Konzola › **Završi sjednicu** dok je glasanje otvoreno → odbijeno; nakon njega → potvrdi. **Zapisnik**: „Prikazan je nacrt
+  aplikacije” (ZAPISNIK, vrijeme i mjesto, predsjedatelj, zapisničar, ovjerovitelji, prisutni u brojevima, svaka točka s rezultatom);
+  dopiši rečenicu → **Spremi zapisnik** → **Zapisnik (PDF)** (popis prisutnih u prilogu). **Zaključaj zapisnik** bez skena → tipka
+  kaže „Najprije priložite potpisani sken.” **Priloži sken** (PDF ili slika) → **Zaključaj zapisnik** → potvrdi: „Zaključao/la …”;
+  tekst se više ne mijenja.
+- [ ] **Što se predaje uredu koji vodi registar udruga**: za redovnu skupštinu zapisnik („bez zakonskog roka”), za izbor osoba
+  ovlaštenih za zastupanje „rok …” (60 dana) s člankom Zakona o udrugama; **Dan predaje** → **Označi kao predano** → „predano …”.
+  „Aplikacija ne šalje ništa uredu niti ikome drugome.”
+- [ ] Nova sjednica bez dovoljno prisutnih: **Otvori glasanje** → odbijeno (nema kvoruma); **Čekaj sniženi kvorum** → „čeka se do …”;
+  **Odgodi sjednicu** s razlogom → „odgođena”; u aplikaciji redak „odgođeno”. **Sazovi ponovljenu sjednicu** otvara novi poziv istog
+  tijela.
+
+### Zadatak 81 · Glasanja, 2. dio: obvezujuće glasanje, tajnost, lanac zapisa i rezultat (27.12.2026.)
+
+Uprava raspiše glasanje s **prijedlozima**, prilozima, **početkom i krajem**; kad počne, sve je zaključano **otiskom**. Član u
+aplikaciji **glasa** (jedan prijedlog po ekranu, **Pošalji glas** jednom) i dobije **potvrdu**; rezultat se vidi tek **nakon kraja**,
+ni uprava ga ne vidi prije. Uprava šalje **Podsjeti**, provjerava **lanac zapisa** i **upisuje rezultat u knjigu odluka**. Baza ide na
+verziju 31: prije provjere `ORDERTODO.md` › 71 (transformacija, pa procedure; nakon 67–70). Aplikacija se mijenja samo u JavaScriptu
+(otisak je isti, novi build ne treba); API i konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola za klubove: `npm run dev:klub` (§2). Treba ti klub s
+potvrđenim pravilima iz statuta (zadatak 80) gdje skupština **ima** članak o elektroničkom glasanju, **predsjednik** i **tajnik**, i
+barem dva **odrasla člana** s vlastitim računom koji su svoj zapis povezali kodom („to sam ja”) – jedan od njih može biti tvoj račun
+na mobitelu. Da se glasanje otvori i završi za sat vremena, rok za sazivanje skupštine u statutu neka bude 0 (ili raspiši glasanje
+toliko dana unaprijed koliko rok kaže i pričekaj).
+
+- [ ] Konzola, **predsjednik** › Glasanja › Statut › **Upiši pravila iz statuta**: uz Skupštinu je **Rok za sazivanje (dana)**; upiši
+  8 **bez** članka → **Spremi nacrt**: odbijeno (rok bez članka). S člankom (npr. 19) se sprema; tajnik potvrdi. U Važećim pravilima
+  stupac roka piše „najmanje 8 dana prije početka”. (Za ostatak provjere vrati rok na 0 i ponovno potvrdi.)
+- [ ] Predsjednik › **Raspiši glasanje**: vrsta **Izbor osoba**, **Pregled** pokazuje rok i najraniji početak, a kad pravo glasa ima
+  manje od 5 osoba i glasanje je tajno, upozorenje „mala skupina”. Pod **Prijedlozi** dodaj **Izbor osoba** (2 mjesta, tri
+  kandidata, svaki u svom retku) i **+ Dodaj prijedlog** **Za / protiv / suzdržan** (npr. „Izvješće o radu”). Kraj prije početka ili
+  3 mjesta s jednim kandidatom: tipka piše zašto ne može. Početak za 5 minuta, **Kraj glasanja** za sat i 10 minuta → Raspiši →
+  pitanje piše trajanje, broj prijedloga i da se tekst nakon početka ne mijenja → potvrdi.
+- [ ] Na stranici glasanja panel **Glasanje**: faza „raspisano”, trajanje, s pravom glasa; **Dodaj datoteke** (PDF) → „Dodano
+  datoteka: 1.” s otiskom (SHA-256); **Otvori** je otvara.
+- [ ] Aplikacija, član › **Izbornik** › **Više** › **Glasanja**: redak glasanja; otvori ga – prije početka nema tipke Glasaj, a piše
+  „Glasanje traje od … do …”. Prijedlozi i datoteka su ispod; dodir na datoteku je otvori (bez mreže: poruka na stranici, ne prozor).
+- [ ] Nakon početka (osvježi stranicu): u konzoli faza „otvoreno”, **Otisak sadržaja**, a **Dodaj datoteke** više nema; ispod piše
+  „Dok glasanje traje nitko ne vidi ni odaziv ni djelomični rezultat.”
+- [ ] Aplikacija › glasanje › **Glasaj** (dolje; ako glasaš i za dijete, prvo **Za koga glasate?**): prvi ekran „Prijedlog 1 od 2”
+  s kandidatima – odaberi dva (treći se ne može dodati), **Dalje** → drugi ekran **Za · Protiv · Suzdržan** → **Poslati glas?** sa svim
+  odgovorima i „Glasanje je tajno: bilježi se da ste glasali, a ne što ste odabrali.” → **Pošalji glas**: na stranici „Glas za <ime>
+  predan <vrijeme> · potvrda XXXX-XXXX-XXXX”. Tipke Glasaj više nema; drugi dodir ne šalje ništa. U Glasanjima redak piše „glas predan”.
+- [ ] Drugi član glasa sa svog mobitela (ili u pregledniku). Konzola i aplikacija za vrijeme glasanja **ne pokazuju odaziv ni
+  rezultat**.
+- [ ] Konzola › **Podsjeti one koji nisu glasali** → pitanje → potvrdi: obavijest (i push) dobiju samo oni koji nisu glasali, i u
+  njoj piše glasanje, klub i kad se zatvara – ništa o drugima. Drugi Podsjeti odmah: odbijeno (6 sati).
+- [ ] Nakon kraja: aplikacija › glasanje: „Glasanje je završilo …”, **Rezultat** s odazivom, kvorumom i većinom (od onih koji su
+  glasali i od svih s pravom glasa), **Vaš glas · …** i „potvrda je među prebrojanima”. Konzola: Rezultat, **Tko je glasao (n)** (imena,
+  na tajnom glasanju bez odabira), **Otisak zadnjeg zapisa**.
+- [ ] Konzola › **Provjeri lanac zapisa** → „Lanac je cijel: n zapisa, svaki s otiskom prethodnoga.”
+- [ ] Konzola › **Upiši u knjigu odluka** → pitanje → potvrdi: u Glasanjima › Odluke je nova odluka sa sljedećim brojem godine i
+  otiskom; tipke više nema. Glasanje tijela bez članka o elektroničkom glasanju upisuje se kao **savjetovanje** (pitanje to kaže).
+- [ ] Javno glasanje (vrsta npr. **Godišnje izvješće**, bez tajnosti): nakon kraja konzola ima i „Javno glasanje: tko je kako glasao”.
+
+### Zadatak 80 · Glasanja, 1. dio: pravila iz statuta, vrste odluka i popis birača (27.12.2026.)
+
+Uprava u konzoli prepiše **pravila glasanja iz statuta** (svako s brojem članka), drugi član uprave ih potvrdi, a glasanje se
+**raspiše** s popisom birača **zamrznutim** na dan raspisivanja. Član u aplikaciji vidi **„Imaš pravo glasa”** ili zašto ne i može
+poslati **prigovor na popis**; roditelj daje **privolu za glasanje** djetetu od 14 godina kad statut to dopušta. Glasački listići i
+prebrojavanje još ne postoje (sljedeći korak). Obične ankete su iste kao prije. Baza ide na verziju 30: prije provjere
+`ORDERTODO.md` › 70 (transformacija, pa procedure; nakon 67, 68 i 69). Aplikacija se mijenja samo u JavaScriptu (otisak je isti,
+novi build ne treba); API i konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola za klubove: `npm run dev:klub` (§2). Treba ti klub
+s **predsjednikom** i još jednim članom uprave (**tajnik** ili **blagajnik**), **roditelj** djeteta mlađeg od 14 godina, i (za
+privolu) dijete od **14 do 17 godina** kojem je taj roditelj puni roditelj / skrbnik; po želji i **pratnja** (baka) tog djeteta.
+Statut koji upisuješ može biti izmišljen (pilot klub statut još nije poslao).
+
+- [ ] Konzola, **predsjednik** › **Glasanja**: gore „Pravila iz statuta još nisu potvrđena…”, a Raspiši glasanje se ne može.
+  Traka **Glasanja · Statut** → **Statut** › **Upiši pravila iz statuta**: Statut usvojen, Oznaka statuta, Tko glasa (kategorije)
+  s člankom, Uvjet članarine (npr. „plaćena članarina dospjela do dana raspisivanja”) s člankom, kvačica „Statut dopušta glasanje
+  maloljetnika od 14 godina…” **bez** članka → **Spremi nacrt**: odbijeno (dopušteno bez članka). Upiši članak (npr. 14), za
+  Skupštinu članak o elektroničkom glasanju (npr. 20), Upravni odbor bez njega; šest vrsta odluka s prijedlozima aplikacije (uz
+  prijedlog piše odakle je, npr. Zakon o udrugama) → **Spremi nacrt** → „Nacrt je spremljen: čeka potvrdu drugog člana uprave.”
+- [ ] Isti predsjednik: **Nacrt čeka potvrdu** piše „Vi ste upisali ovaj nacrt: potvrditi ga mora drugi član uprave.” i
+  **Potvrdi** ne prolazi.
+- [ ] Konzola, **tajnik** (ili blagajnik) › Glasanja › Statut: **Vrati** s napomenom → predsjednik vidi „Vraćeno (…): …”, ispravi i
+  ponovno spremi. Tajnik **Potvrdi** → „Pravila su potvrđena.” Gore su **Važeća pravila**; ispod **Verzije**.
+- [ ] Predsjednik › Statut › **Članovi tijela**: Upravni odbor → Traži člana → dodaj jednog ili dva odrasla člana → **Spremi: Upravni
+  odbor** → „Upravni odbor: spremljeno, članova n.”
+- [ ] Predsjednik › **Glasanja** › **Raspiši glasanje**: naslov „Godišnje izvješće 2026”, vrsta **Godišnje izvješće**, početak za
+  dva-tri dana → **Pregled**: gore „Obvezujuće glasanje: statut kluba (čl. 20)…”, popis s razlogom za svakog bez prava (dijete
+  mlađe od 14: „Mlađi od 14 godina”; dijete od 14+: „Maloljetan: nema pisane privole roditelja”; član bez plaćene članarine: „Uvjet
+  članarine…”). Pregled ništa ne upisuje. **Raspiši** → „Raspisati …?” s brojem članova → potvrdi: otvori se glasanje **1/2026**.
+- [ ] **Roditelj** dobije obavijest (i push) o raspisanom glasanju; **pratnja** ne dobije ništa. Dodir na obavijest otvori
+  **Glasanje**.
+- [ ] Aplikacija, **roditelj** › **Izbornik** › **Više** › **Glasanja**: gore redak **Privola za glasanje: <dijete 14+>** („Nije
+  dana”), ispod glasanje 1/2026 s „… nema pravo glasa” za svako dijete. Otvori glasanje: na vrhu je rečenica „Obvezujuće
+  glasanje…”, za dijete mlađe od 14 „Mlađi od 14 godina”, „Popis birača zaključan <datum>”, i **Pravila iz statuta** s člancima.
+- [ ] U konzoli upiši **novog člana** (Članovi › Novi član) i/ili zabilježi uplatu članarine nekome tko je nije platio: na popisu
+  glasanja 1/2026 ništa se ne mijenja (novi član nije na popisu).
+- [ ] Roditelj › Glasanja › **Privola za glasanje: <dijete 14+>** → tekst privole („Tekst privole je nacrt…”) → **Pristajem**:
+  redak pokazuje „Dana”. Za već raspisano glasanje dijete i dalje nema pravo glasa (popis je zamrznut) – za to je prigovor.
+- [ ] Roditelj › Glasanje 1/2026 › **Prigovor na popis** → **Za koga je prigovor?** → dijete 14+ → tekst (npr. „Privola je dana
+  …”) → **Pošalji prigovor** → „Prigovor je poslan upravi.”; ispod „Prigovor: <dijete> · Čeka upravu”.
+- [ ] **Pratnja** (baka) na tom djetetu: u Izborniku › Više › Glasanja nema glasanja, prigovor ne može.
+- [ ] Konzola, predsjednik i tajnik dobiju obavijest o prigovoru. **Blagajnik** › glasanje 1/2026: Prihvati / Odbij ne prolazi.
+  **Tajnik** › **Prigovori na popis** → **Prihvati** s obrazloženjem → red djeteta „Ima pravo”, u **Zapisniku ispravaka** red „po
+  prigovoru”. Roditelj dobije obavijest, a u aplikaciji piše „<dijete> ima pravo glasa”.
+- [ ] (Neobavezno) Roditelj pošalje drugi prigovor pa **Povuci prigovor** → „Povući prigovor?” → potvrdi: „Prigovor je povučen.”
+- [ ] Konzola › glasanje 1/2026 › u retku člana **Oduzmi pravo** (ili **Daj pravo**) s razlogom → red se promijeni, a u Zapisniku
+  ispravaka je razlog i tko je ispravio.
+- [ ] **Popis birača (PDF)**: preuzme se PDF s „POPIS BIRAČA 1/2026”, rečenicom „Obvezujuće glasanje…” i svakim članom s razlogom.
+- [ ] Raspiši glasanje vrste **Ostalo** (tijelo Upravni odbor, bez članka o elektroničkom glasanju): u Pregledu, na glasanju, u
+  aplikaciji i u PDF-u piše „**Savjetovanje, nije odluka kluba**…”, a na popisu su samo članovi Upravnog odbora.
+- [ ] **Otkaži glasanje** bez razloga ne prolazi; s razlogom → Otkazano, a oni kojima je javljeno raspisivanje dobiju obavijest.
+- [ ] Engleski (Postavke › Jezik › English): Izbornik › More › **Votes**, „You may vote”, **Object to the roll**, a glasanje
+  Upravnog odbora počinje s „A consultation, not a decision of the club”.
+
+### Zadatak 79 · Utakmice momčadi: sastav, postava, zapisnik uživo i statistika (27.12.2026.)
+
+U klubu s momčadskim sportom (nogomet, futsal, rukomet, košarka, odbojka, vaterpolo ili drugi) termin vrste **utakmica** ima
+**Utakmicu**: sastav od onih koji su odgovorili „Dolazim” (bez valjane liječničke ne može), poziv s vremenom okupljanja, postavu po
+sportu, **zapisnik uživo koji radi i bez signala**, rezultat rukom, izvještaj za objavu i sezonu momčadi. Klub bez momčadskog sporta
+od toga ne vidi ništa. Baza ide na verziju 29: prije provjere `ORDERTODO.md` › 69 (transformacija, pa procedure; nakon 67 i 68).
+Aplikacija se mijenja samo u JavaScriptu (otisak je isti, novi build ne treba); API i konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Treba ti klub s grupom nogometa (sekcija Nogomet u
+konzoli, Grupe i sezone), **trener** te grupe, **roditelj** djeteta u grupi (dijete s valjanom liječničkom) i drugi roditelj
+djeteta **bez** valjane liječničke (ili mu je u konzoli obriši). Za zapisnik bez mreže dovoljan je trenerov mobitel; rezultat uživo
+gledaj na drugom mobitelu ili u web aplikaciji na Macu (`npm run web`, §4). Konzola za klubove: `npm run dev:klub` (§2).
+
+- [ ] **Trener**, „Klub” › Danas › Novi termin: vrsta **Utakmica**, protivnik „NK Gost”, danas za sat-dva, okupljanje 45 minuta
+  prije, „Pitaj tko dolazi” uključeno → Spremi. Otvori termin: ispod je pločica **Utakmica** („Sastav, postava, rezultat”). Isti
+  termin za grupu tenisa (ako je klub ima) nema te pločice.
+- [ ] Pločica Utakmica → stranica **Utakmica**: gore vrijeme početka i „NK Primjer U11 – NK Gost”, ispod činjenice (Protivnik,
+  Igramo kao, Početak, Mjesto, Okupljanje, Trajanje „2 × 45 min (poluvremena)”). **Podaci o utakmici** → „Igramo kao domaćin ili
+  gost?” → **Gost**, Natjecanje „Liga U11”, Koliko traje? 2 × 25 → Spremi: gore se strane zamijene („NK Gost – NK Primjer U11”).
+- [ ] **Roditelji** na terminu odgovore **Dolazim** (oba djeteta).
+- [ ] Trener › **Sastav** → „Tko igra?”: oba djeteta s „dolazi”; dijete bez svjedodžbe ima 🩺 i „nema liječničke: ne može igrati”
+  (ili „liječnička istekla…”) i ne može se odabrati. Ispod piše „Bez valjane liječničke svjedodžbe igrač ne može u sastav (Zakon o
+  sportu). Pregled svjedodžbi se bilježi.” Odaberi drugo dijete → **Spremi sastav**. Redak Sastav: 1, „poziv još nije poslan”.
+- [ ] Konzola, predsjednik › **Evidencija uvida u osjetljive podatke**: trenerov pogled piše „sastav utakmice <termin>”.
+- [ ] **Pošalji poziv** → „Poslati poziv na utakmicu?” s brojem igrača i vremenom okupljanja → **Pošalji poziv**: „Poziv je poslan
+  (n).” Roditelj i pratnja djeteta dobiju obavijest **Poziv na utakmicu** s vremenom okupljanja; dodir na nju otvara Utakmicu.
+  **Pošalji poziv ponovno** bez promjene sastava: „Nema koga obavijestiti: svi u sastavu već su dobili poziv.”
+- [ ] **Postava** → „Tko počinje, na kojem mjestu i s kojim brojem?”: dodir na igrača → U postavi ili na klupi?, **Mjesto**
+  (Vratar · Obrana · Vezni red · Napad), **Broj dresa** (npr. 9), kapetan → Gotovo. Gore „U postavi 1, može od … do …”. **Kad
+  igrači vide postavu?** → **Odmah** prije nego je postava cijela: „Postava nije potpuna: …”. **Kad ja odlučim** →
+  **Spremi postavu**: roditelj vidi sastav, a postavu ne („Trener će pokazati postavu kad odluči.”).
+- [ ] **Zapisnik uživo** (trener): **Počni: 1. poluvrijeme** → **Gol** → „Gol: tko?” → dijete (ili „Ne znam / autogol
+  protivnika”) → **Gol protivnika**. Gore 1:1 (u redoslijedu domaćin – gost). Na drugom mobitelu roditelj na Utakmici vidi
+  **„Uživo · …”** i rezultat bez osvježavanja.
+- [ ] **Bez signala**: trener uključi način rada u zrakoplovu, upiše **Žuti karton** i **Izmjena** (Tko izlazi? · Tko ulazi?).
+  Upisi su u zapisniku, a piše „Na ovom uređaju čeka neposlanih upisa: 2. Šalju se sami kad bude mreže.” Zatvori i ponovno otvori
+  aplikaciju: upisi su još tu. Isključi način rada u zrakoplovu: upisi se pošalju **jednom** (u zapisniku nisu dvaput).
+- [ ] **Jedna osoba vodi zapisnik**: tajnik (ili drugi trener) otvori Zapisnik uživo: piše „Zapisnik vodi <trener>. Preuzmite ga samo
+  ako se tako dogovorite.”, a njegov dodir na Gol se odbije. **Preuzmi zapisnik** → sad on vodi.
+- [ ] **Poništi zadnji upis** → „Poništiti zadnji upis?” → **Poništi**: zadnji upis nestane iz zapisnika, rezultat se vrati.
+- [ ] **Mlađi od 12**: drugi roditelj (dijete nije u sastavu, ali je na popisu termina) na Utakmici vidi rezultat i „Gol” bez imena
+  („Gol · strijelac se ne prikazuje”); roditelj strijelca vidi ime svog djeteta.
+- [ ] **Kraj utakmice** → „Završiti utakmicu?” → **Kraj utakmice**: gore konačni rezultat u boji (zeleno pobjeda, žuto neriješeno,
+  crveno poraz). Roditelji iz sastava dobiju jednom obavijest **Rezultat utakmice**.
+- [ ] **Rezultat rukom** → „Kako je završilo?” (prvo domaćin, onda gost) → Spremi: redak piše „upisan rukom: zapisnik se ne broji”.
+  **Vrati rezultat iz zapisnika**: opet rezultat iz upisa uživo.
+- [ ] **Podijeli izvještaj**: tekst s rezultatom i natjecanjem; dijete bez privole „objava imena uz rezultate” je samo „#9”, a
+  strijelci mlađi od 12 se ne navode. **Kopiraj tekst** („Tekst je kopiran.”) i **Podijeli** (izbornik dijeljenja telefona).
+- [ ] Trener, „Klub” › Izbornik › **Utakmice** („Sastavi, rezultati uživo, sezona momčadi”): Sljedeće i Odigrane, svaka otvara svoju
+  Utakmicu. **Sezona momčadi** → Koja momčad? → zapis „Odigrano 1 · pobjeda …”, Igrači (nastupi, minute; za mlađe od 12 bez golova,
+  po prezimenu) i Strijelci (samo od 12 godina). Blagajnik u Izborniku nema Utakmice.
+- [ ] **Otkazivanje**: trener otkaže termin utakmice (Termin › Više › **Otkaži termin** › Otkaži i obavijesti): roditelji djece iz poziva dobiju obavijest o
+  otkazivanju, i oni koji nisu odgovorili.
+- [ ] **Konzola** (klub, predsjednik) › **Utakmice**: popis s momčadi, protivnikom, Igramo kao, stanjem i rezultatom („upisano
+  rukom” gdje je tako). **Upiši rezultat** za današnju → Spremi rezultat; **Vrati na zapisnik** pita.
+- [ ] Konzola › Utakmice › **Uvoz rasporeda (CSV)**: odaberi momčad, zalijepi retke (`Datum;Vrijeme;Protivnik;Domaćin` i dvije
+  utakmice, jedna s 31.2.) → **Provjeri**: „Redak 3: datum (npr. 14.3.2027.)”, ništa napravljeno. Ispravi → Provjeri → **Uvezi
+  utakmice (2)**: dvije utakmice u kalendaru (u aplikaciji na Rasporedu). Isti uvoz ponovno: „već postoji: 2”.
+- [ ] Konzola › **Sezona momčadi** → momčad → tablica igrača, Strijelci, **Preuzmi CSV** (otvori u Excelu: hrvatska slova, `;`).
+- [ ] Konzola › **Dobna granica za statistiku**: 11 se odbije („Granica je od 12 do 18 godina…”), 14 → **Spremi granicu**:
+  „Granica je 14 godina.” U aplikaciji dijete od 12–13 godina sad je među mlađima.
+
+### Zadatak 78 · Članska iskaznica, dolazak skeniranjem i evidencija bez signala (27.12.2026.)
+
+Član i roditelj u aplikaciji imaju **Člansku iskaznicu** s QR kodom koji se mijenja svakih 30 sekundi; za dijete bez mobitela
+iskaznica se **ispiše**. Trener u evidenciji **skenira iskaznice** jednu za drugom, a **Danas sprema današnje evidencije na
+telefon**, pa evidencija i skeniranje rade i bez signala. Zvuka nema (samo vibracija i riječi: zvuk traži novi build,
+`ORDERTODO.md` › Waiting for you › 78). Baza ide na verziju 28: prije provjere `ORDERTODO.md` › 68 (transformacija, pa procedure).
+Aplikacija se mijenja samo u JavaScriptu (otisak je isti, novi build ne treba); API i konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Treba ti **roditelj** s djetetom u grupi (ili član sam
+sebi) i **trener** te grupe s današnjim treningom (ako danas nema treninga, trener ga doda: Danas › Novi termin). Iskaznicu roditelja
+otvori na drugom mobitelu ili u web aplikaciji na Macu (`npm run web`, §4), a trener skenira svojim mobitelom. Konzola za klubove:
+`npm run dev:klub` (§2).
+
+- [ ] **Roditelj**, „Moje” › Izbornik › redak **Članska iskaznica** („Vaša i iskaznice vaše djece, s QR kodom za dolazak na
+  trening”). Gore „Spremnih iskaznica: 1”; za svako dijete kartica s imenom, QR kodom, ispod „Kod se mijenja svakih 30 sekundi:
+  snimka zaslona ne vrijedi.” i „Osvježeno upravo”, a ispod činjenice Klub, Grupe, Sezona, Kategorija, Članski broj.
+- [ ] Gledaj kod pola minute: **mijenja se** sam, bez dodira. Skeniraj ga kamerom mobitela (obična aplikacija Kamera): pokaže se
+  samo niz slova (`NT1A.…`), bez imena i bez poveznice.
+- [ ] **Bez signala**: uključi način rada u zrakoplovu, zatvori i ponovno otvori Člansku iskaznicu. Iskaznica se otvori, piše „Nema
+  veze: iskaznica je s ovog telefona. Trener je prima s oznakom „bez signala”.” i kad je osvježena („Osvježeno prije N min”). Isključi
+  način rada u zrakoplovu.
+- [ ] Kod djeteta › Više › **Dodaj fotografiju** → „Odakle fotografija?” (Kamera · Fotografije) → odaberi sliku: slika je na iskaznici.
+  Piše da ostaje samo na ovom telefonu; na drugom mobitelu istog roditelja slike nema. **Ukloni fotografiju** pita i briše je.
+- [ ] Više › **Ispiši iskaznicu** → „Ispisati iskaznicu?” → **Ispiši**: otvori se PDF s karticom („Luka P.”, klub, grupa, sezona,
+  „Iskaznica 1”, kod) i uputom; nema prezimena, adrese ni datuma rođenja. Ispiši još jednom: „Iskaznica 2”, a ispod kartice
+  „Ispisana iskaznica 2 od …. Nova poništava ovu.”
+- [ ] **Baka** (pratnja), ista stranica: Lukina iskaznica bez članskog broja i kategorije, i nema Ispiši iskaznicu.
+- [ ] **Trener**, „Klub” › Danas › pločica **Evidencija** današnjeg treninga → evidencija → redak **🪪 Skeniraj iskaznice** →
+  stranica **Skeniranje iskaznica**. Prvi put pita za kameru („Kamera se koristi za skeniranje članskih iskaznica na treningu.” ·
+  **Dopustite kameru**). Ispod kamere „Iskaznica na popisu: N · osvježeno upravo”.
+- [ ] Usmjeri kameru na roditeljevu iskaznicu: veliko **✓ Upisan** s imenom i kratkom vibracijom; ispisanu karticu (Iskaznica 2)
+  odmah zatim, bez dodira: **✓ Upisan**. Ista iskaznica opet: „Već upisan” (dvije kratke vibracije). Ispisana Iskaznica 1: „✗
+  Iskaznica je poništena” (duga vibracija). Snimka zaslona iskaznice stara tri minute: „Kod je istekao”. Iskaznica djeteta druge
+  grupe: „Nije na ovom popisu”.
+- [ ] Ako dijete duguje članarinu, ispod imena je mala riječ „Članarina: kasni” / „duguje dugo” (trener) — u velikom odgovoru i u
+  vibraciji nema ničega o novcu. Medicinska točka je ista kao u evidenciji, bez detalja.
+- [ ] **Gotovo** (dolje) → natrag na evidenciju: skenirani su Tu, a uz ime piše „skenirano” (iskaznica otvorena bez signala:
+  „skenirano · iskaznica bez signala”). Dodir na Kasni / Nema i dalje mijenja oznaku ručno.
+- [ ] **Trener bez signala**: s mrežom otvori Danas (sprema današnje evidencije), uključi način rada u zrakoplovu. Danas piše „Nema
+  veze: prikazano stanje od …”; evidencija se otvori, Skeniraj iskaznice radi s popisom na telefonu, a oznake čekaju („nije
+  poslano”). Isključi način rada u zrakoplovu: pošalju se jednom.
+- [ ] **Dva trenera, jedno dijete**: trener bez signala označi dijete **Nema**; tajnik ili drugi trener s mrežom zatim označi
+  **Kasni**; prvi trener se vrati na mrežu. Vrijedi **Kasni** (kasnija oznaka). Evidencija › Više › **Promjene evidencije**: obje
+  promjene, a trenerova je žuta: „Nema · <trener> · nije primijenjeno, vrijedi kasnija oznaka: Kasni · <tajnik>”.
+- [ ] **Roditelj**: Više › **Nova iskaznica na mobitelu** → „Napraviti novu iskaznicu na mobitelu?” → **Napravi novu**: nakon
+  osvježavanja nova iskaznica (drugi kod). Trener zatvori i ponovno otvori evidenciju (s mrežom) i skenira staru snimku: „Iskaznica
+  je poništena”.
+- [ ] **Konzola** (klub, predsjednik ili tajnik) › Članovi › dijete: odjeljak **Članska iskaznica** — redovi „U aplikaciji” i
+  „Ispisana 1 / 2” sa stanjem (vrijedi / poništena, razlog), tko i kada; kod ispisane **PDF** preuzme karticu; **Poništi** pita;
+  **Ispiši iskaznicu** pita, pa preuzme PDF („Preuzeto: …”). Nigdje kod ni ključ.
+- [ ] **Web aplikacija** (preglednik): Članska iskaznica radi isto; u evidenciji nema retka Skeniraj iskaznice (u pregledniku nema
+  skenera), ručno označavanje radi.
+
+### Zadatak 77 · Jedna uplata za više djece, rate i pretplata (27.12.2026.)
+
+Roditelj može **jednom uplatnicom platiti otvorena zaduženja više djece** u istom klubu (jedan iznos, jedan poziv na broj, jedan
+barkod; svako zaduženje zadržava svoj poziv na broj). Blagajnik zaduženje **dijeli na rate**, a roditelj rate može **zatražiti**;
+**pretplata** (višak ili otkazano plaćeno zaduženje) troši se na sljedeće zaduženje, **vraća** se (gotovinom ili bankom: aplikacija
+samo pripremi nalog, **nikad ne šalje novac**) ili se, uz pristanak platitelja, **prenosi bratu ili sestri**. Gotovina za cijelu
+obitelj je jedan unos u blagajni i jedna potvrda. Kartičnog plaćanja nema. Baza ide na verziju 27: prije provjere `ORDERTODO.md` ›
+67, točka 1 (transformacija, pa procedure). Aplikacija se mijenja samo u JavaScriptu (otisak je isti, novi build ne treba); API i
+konzola moraju biti novi.
+
+Na mobitelu: Na Terenu Code (na kabel, §3), Metro i ponovno učitavanje. Konzola za klubove: `npm run dev:klub` (§2). Treba ti
+roditelj s **dvoje djece u istom klubu** (on je platitelj oba), oboje s otvorenim zaduženjem s pozivom na broj, klub s bankovnim
+računom (Postavke kluba › Žiro računi) u statusu aktivan, i blagajnik ili predsjednik. Drugi roditelj iste djece (ako ga imaš) za
+točku „Dva roditelja”.
+
+- [ ] **Aplikacija, roditelj**, „Moje” › Izbornik › **Članarine i uplate**: ispod djece red **Zajednička uplatnica** („Jedna uplata
+  za više djece u istom klubu”). Nema ga kad klub nema barem dva otvorena zaduženja na popisu.
+- [ ] Tap → **Što plaćate zajedno?** (s djecom u dva kluba najprije **Za koji klub?**): zaduženja oba djeteta kao prekidači („Luka
+  H. · …”, iznos i „dospijeće …”), nijedno uključeno; gore zbroj. S jednim uključenim tipka je siva, iznad nje „Odaberite barem dva
+  zaduženja.”. Uključi oba → dolje **Napravi uplatnicu · 105,00 €** (zbroj) → stranica uplatnice: gore iznos i „Zaduženja: 2 · <klub>”,
+  ispod svako zaduženje s iznosom, barkod, **Podaci za plaćanje** za kopiranje (IBAN, model HR01, poziv na broj
+  **0-<godina><mjesec>-…**, iznos, opis) i „Svako zaduženje zadržava svoj poziv na broj: možete ga platiti i zasebno.”; dolje
+  **Podijeli PDF**, pod **Više** **Podijeli sliku barkoda**. Barkod skeniraj bankovnom aplikacijom: iznos i poziv na broj su s uplatnice.
+- [ ] **Jedno zaduženje plati zasebno** (njegova Uplatnica, ili gotovina u „Klub” načinu) pa otvori zajedničku uplatnicu: **Promijenjena**,
+  „Nešto s ove uplatnice plaćeno je ili promijenjeno zasebno. Napravite novu uplatnicu (otvoreno …).”, kod tog zaduženja „plaćeno
+  zasebno”. S tri ili više zaduženja dolje **Napravi novu uplatnicu** → nova s ostatkom (stara je **Zamijenjena**); s jednim
+  preostalim nove nema: plati ga njegovom Uplatnicom.
+- [ ] **Konzola, blagajnik** › **Izvadci i uplate**: uvezi izvod s uplatom na poziv na broj zajedničke uplatnice. Točan iznos: sva
+  njezina zaduženja su **plaćena** bez klika (svako dijete svoja uplata). Manji iznos: redak je **prijedlog** s razlogom „Zajednička
+  uplatnica, ali je uplaćeno manje…”, a otvoren redak pokazuje raspodjelu po djetetu (najstarije dospijeće prvo) → **Prihvati
+  obiteljsku uplatu** → pitanje s iznosom → plaćeno / djelomično plaćeno kako je pisalo. Veći iznos: „…višak postaje pretplata”, uz
+  **Pretplata ide** (član). Isti izvod drugi put: ništa novo.
+- [ ] **Aplikacija, roditelj**, Članarine i uplate › dijete › **Više** › **Plaćanje na rate**: broj zaduženja koja možete tražiti na
+  rate, **Zatražite rate** › zaduženje → **Na koliko rata?** (npr. 2, „otprilike … po rati”) → **Dalje** → **Poruka klubu**
+  (neobavezno) → **Pošaljite zahtjev** → u **Moji zahtjevi** „Čeka odluku kluba”, „Klub još nije odlučio. Dobit ćete obavijest.”.
+  **Povucite zahtjev** → **Povući zahtjev?** → **Povuci zahtjev** → „Povučeno”; pošalji ga ponovno za sljedeću točku.
+- [ ] **Konzola, blagajnik** › Članarine › **Zahtjevi za rate**: zahtjev s imenom, brojem rata i porukom. Kartica člana › **Plaćanje na
+  rate**: „… traži 2 rata, …” s **Podijeli po zahtjevu** i **Odbij**. Podijeli po zahtjevu → Broj rata, Prva rata, datumi i iznosi
+  (zbroj mora biti točno iznos terećenja: inače „Rate zbrojene moraju dati točno iznos terećenja.”) → **Podijeli na rate** → pitanje
+  → „Terećenje je podijeljeno na rate.”. Na kartici: terećenje otkazano „Podijeljeno na 2 rata”, a dvije rate sa svojim pozivom na
+  broj i rokom; već plaćeno prešlo je na prvu ratu.
+- [ ] **Aplikacija, roditelj**: obavijest da je klub odlučio; Plaćanje na rate › zahtjev „Odobreno”; u Članarinama i uplatama umjesto
+  zaduženja dvije rate, svaka sa svojom Uplatnicom. Podsjetnik (Dužnici) dolazi samo za ratu kojoj je prošao rok.
+- [ ] **Konzola**, kartica člana › **Otkaži u pretplatu** kod plaćenog (ili djelomično plaćenog) terećenja (ili rate) → razlog →
+  „Otkazati terećenje u pretplatu?” → „Terećenje je otkazano; novac je pretplata člana.”; gore **Pretplata: …**. Rate podijeljenog
+  terećenja otkazuju se zajedno.
+- [ ] **Povrat pretplate** (kartica): Način **Gotovina**, iznos veći od pretplate → „Iznos mora biti veći od nule i najviše …”; manji →
+  **Isplati gotovinom** → „Povrat isplaćen: isplatnica …”; u **Blagajni** izdatak **Povrat preplate članu** s tom isplatnicom. Način
+  **Banka**, Primatelj i IBAN → **Pripremi nalog** → **Podaci za nalog** (s računa kluba, na račun, iznos, model HR99, opis) i barkod
+  (PNG) za bankarstvo kluba; „Aplikacija nikad ne šalje novac…”. Kad uvezeš izvod s tom isplatom (isti iznos i IBAN), povrat je
+  plaćen sam; inače na izlaznom retku izvoda **Povrat pretplate…** → **Poveži s povratom**.
+- [ ] **Prijenos pretplate bratu ili sestri** (kartica): Komu (brat ili sestra s istim platiteljem), **Tko je pristao** (platitelj),
+  **Kako** (Osobno · Telefonom · E-poštom · Porukom), Kada → **Prenesi pretplatu** → pitanje → „Pretplata je prenesena.”; kod oba
+  člana redak prijenosa s „pristao/la …”. Članarine › **Pretplate**: svi s pretplatom, član koji je otišao s pretplatom na vrhu
+  („otišao …”), povrati i prijenosi.
+- [ ] **Aplikacija, blagajnik**, „Klub” › Grupe › član › Članarine › **Naplati gotovinu** › **Naplata za cijelu obitelj**: član i
+  braća i sestre s istim platiteljem, njihova otvorena zaduženja kao prekidači, **Iznos** (npr. više od zbroja) → **Pretplata ide** →
+  **Kome ide pretplata?** (Tko je uplatio kao u Naplati u gotovini) → dolje **Upiši uplatu · …** → gotovo: „Upisano …, potvrda br. …”
+  (jedan broj), dolje **Gotovo · Podijeli potvrdu (PDF)**. U Blagajni
+  je **jedan** unos; u Članarinama roditelja svako dijete ima svoju uplatu. Član bez brata ili sestre: „Nema braće ni sestara”.
+- [ ] **Dva roditelja**: drugi roditelj u Članarinama i uplatama vidi što je otvoreno i plaćeno, ali ne zajedničku uplatnicu prvoga,
+  ni njegov zahtjev za rate ni poruku, ni njegove kontakte. Potvrdu obiteljske gotovine otvara samo platitelj sve djece na njoj.
+- [ ] Tajnik i trener: u konzoli i aplikaciji nema Zahtjeva za rate, Pretplata ni Naplate za cijelu obitelj; pratnja (baka) ne vidi
+  Zajedničku uplatnicu.
+
+### Zadatak 76 · Konzola za klubove na serveru: arhiva, upute za server, poveznica na stranici (23.12.2026.)
+
+Aplikacija na mobitelu se **ne mijenja** (samo novi test). Novo je: na **web stranici** poveznica **Prijava za upravu kluba**, a
+za server posebna arhiva konzole za klubove (`klub_…`) i upute kako adresu `klub.dev.naterenu.app` dodati na server
+(`api/docs/RUNBOOK-environments.md` §4b). **Na serveru još ništa nije napravljeno**: to radiš ti, redom iz §4b (DNS, vhostovi,
+certifikat, prvi deploy konzole za klubove, pa izdanje s API-jem, na kraju ažuriranje aplikacije preko zraka).
+
+Na Macu (stranica: u `app/src/naTerenuWeb` `npm run dev` na `:5974`, ili gotov build `npm run build:code && npm run preview` na
+`:4974`; konzola za klubove u `app/src/naTerenuSrv` `npm run dev:klub` na `:5975`, ili `npm run build:klub:code && npm run
+preview:klub` na `:4976`):
+- [ ] `http://localhost:5974/`: u zaglavlju desno, iza ostalih poveznica, uokvireno **Prijava za upravu kluba**; tap otvara
+  `http://localhost:5975` (prijava konzole za klubove, **Na Terenu za klubove**).
+- [ ] Na dnu stranice, stupac **Za klubove**: zadnji redak **Prijava za upravu kluba**, isto na `localhost:5975`.
+- [ ] Gotov build stranice na `http://localhost:4974/`: obje poveznice vode na `http://localhost:4976` (gotov build konzole za
+  klubove).
+- [ ] **EN** (gore izbor **Jezik** › English, ili `?lang=en`): „Club board sign-in” na oba mjesta.
+- [ ] Uski prozor (mobitel u pregledniku, ili prozor uži od 680 px): ☰ **Izbornik** stranice ima **Prijava za upravu kluba** kao
+  zadnji redak, a tap otvara konzolu za klubove.
+- [ ] Nigdje na stranici nema poveznice na administraciju (`admin.…`, `localhost:5973`).
+- [ ] Konzola: u alatima preglednika (Elements) `<html … data-console="naterenu-console:klub">` na `:5975` i
+  `data-console="naterenu-console:staff"` na `:5973`.
+
+Na serveru (nakon §4b, `api/docs/RUNBOOK-environments.md`):
+- [ ] `https://dev.naterenu.app`: **Prijava za upravu kluba** (zaglavlje i podnožje) otvara `https://klub.dev.naterenu.app`.
+- [ ] `https://klub.dev.naterenu.app`: predsjednik kluba se prijavi i otvori se **Pregled**; `https://admin.dev.naterenu.app`:
+  prijavi se naš administrator, a predsjednik koji se ondje prijavi dobije poveznicu na konzolu za klubove.
+- [ ] Na mobitelu (Na Terenu Dev, **nakon** ažuriranja preko zraka sa zadatkom 75): Klub › Izbornik › **Otvori konzolu** otvara
+  `https://klub.dev.naterenu.app`.
+
+### Zadatak 75 · Konzola za klubove na svojoj adresi (23.12.2026.)
+
+Uprava kluba (predsjednik, blagajnik, tajnik) od sada radi u **konzoli za klubove** (`klub.naterenu.app`, za dev
+`klub.dev.naterenu.app`; na Macu `http://localhost:5975`, gotov build `:4976`), a **administracija** (`admin.naterenu.app`;
+na Macu `:5973`, gotov build `:4973`) je samo za naš tim. To su dva builda iste konzole: u svakom su samo njegovi zasloni,
+a adrese stranica ostaju iste (`/club/...`). Na serveru još ništa od toga nije (adresu klub na server stavljaš ti po
+zadatku 76: `api/docs/RUNBOOK-environments.md` §4b).
+U aplikaciji se mijenjaju samo **Otvori konzolu** (sada otvara konzolu za klubove) i ime konzole u popisu uređaja; to je
+JavaScript, pa može ići kao ažuriranje preko zraka (otisak `development` je isti prije i poslije).
+
+Na Macu (API radi, §3; u `app/src/naTerenuSrv` u dva terminala `npm run dev:klub` i `npm run dev`, ili gotovi buildovi
+`npm run build:klub:code && npm run preview:klub` i `npm run build:code && npm run preview`):
+- [ ] `http://localhost:5975/login`: naslov **Na Terenu za klubove**, ispod „Konzola za upravu kluba: predsjednik, blagajnik
+  i tajnik.”; kartica preglednika piše **Na Terenu za klubove**. Na **EN** „Na Terenu for clubs”.
+- [ ] `http://localhost:5973/login`: naslov **Na Terenu · administracija**, „Administracija Na Terenu: samo za naš tim.”, a
+  ispod tipke **Prijavi se** „Vodite klub? Uprava kluba prijavljuje se u konzolu za klubove:” s poveznicom na `localhost:5975`.
+- [ ] **Konzola za klubove, `predsjednik@`**: otvori se **Pregled**; gore lijevo **Na Terenu za klubove**, u izborniku samo
+  izbornik kluba (nema Klubova, Korisnika ni Sustava), gore izbor kluba.
+- [ ] **Konzola za klubove, `blagajnik@`**: izbornik › **Članarine** i **Blagajna** otvaraju se (`/club/fees`, `/club/treasury`).
+- [ ] **Konzola za klubove, `trener1@`**: stranica **Konzola je za upravu kluba** (sve je u aplikaciji), kao dosad.
+- [ ] **Konzola za klubove, `admin@`** (nije u upravi nijednog kluba): prijava odbijena, „Ovo je konzola za klubove, a vaš
+  račun nije u upravi nijednog kluba. Administracija Na Terenu ima svoju adresu:” s poveznicom na `localhost:5973`.
+- [ ] **Konzola za klubove, `mama.horvat@`**: prijava odbijena kao dosad („Ova konzola je za upravu kluba …”).
+- [ ] **Administracija, `predsjednik@`** (i `blagajnik@`, `tajnik@`): prijava odbijena, žuta poruka „Ova adresa je samo za tim
+  Na Terenu. Uprava kluba (predsjednik, blagajnik, tajnik) prijavljuje se u konzolu za klubove:” s poveznicom na `localhost:5975`.
+  Na mobitelu u **Profil › Više › Prijavljeni uređaji** te odbijene prijave nema (sesija je odmah odjavljena).
+- [ ] **Administracija, `trener1@`**: odbijena s riječima stranice „Konzola je za upravu kluba”.
+- [ ] **Administracija, `admin@`**: **Klubovi**, gore lijevo **Na Terenu · administracija**, nema izbornika kluba. Klubovi ›
+  NK Primjer › **Pregled za podršku** (samo čitanje) otvara se i zapisan je u reviziji.
+- [ ] **Stara adresa**: prijavljen kao `tajnik@` u konzoli za klubove, otvori `http://localhost:5973/club/members?q=Horvat`:
+  preglednik sam prijeđe na `http://localhost:5975/club/members?q=Horvat` (Članovi s pretragom „Horvat”).
+- [ ] **Prijava od prije** (predsjednik je bio prijavljen u administraciji prije ove promjene): kod idućeg otvaranja
+  administracija ga odjavi, „Ova adresa je samo za tim Na Terenu, pa ste odjavljeni.”, s poveznicom na konzolu za klubove.
+
+Na mobitelu (Code build; na Macu radi `npm run dev:klub:lan`):
+- [ ] `predsjednik@`, način **Klub** › **Izbornik** › **Otvori konzolu ↗**: otvori se konzola za klubove (`<IP Maca>:5975`),
+  ne administracija. Na Na Terenu Dev (nakon deploya, zadatak 76) `https://klub.dev.naterenu.app`.
+- [ ] Prijavi se u konzolu za klubove, pa na mobitelu **Izbornik › Postavke › Profil › Više › Prijavljeni uređaji**: konzola je
+  u popisu s opisom preglednika, kao dosad; samo prijava konzole bez opisa uređaja sada se zove **Konzola** (dosad
+  „Administratorska konzola”; EN „Console”).
 
 ### Nova ikona: teren s četiri sporta (22.12.2026., bez zadatka; verzija 0.0.2)
 
@@ -644,7 +1151,7 @@ builda još nema.
 ### Domena naterenu.app, Xcode 27 za store build, Team ID (9.12.2026., bez zadatka)
 
 Domena je **naterenu.app** (dosad zamjenski `naterenu.hr`): API `api.naterenu.app`, web aplikacija `app.naterenu.app`, konzola
-`admin.naterenu.app`, stranica `naterenu.app`, a za dev isto s `dev.` (`app.dev.naterenu.app` …); adrese `info@naterenu.app`. Na Code
+`admin.naterenu.app` (od zadatka 75 za upravu kluba `klub.naterenu.app`, a `admin.` samo za naš tim), stranica `naterenu.app`, a za dev isto s `dev.` (`app.dev.naterenu.app` …); adrese `info@naterenu.app`. Na Code
 buildu se ništa ne mijenja (API je i dalje na Macu). Store build iOS-a gradi se s Xcodeom 27, a Team ID `NXRVYNS26A` upisan je za
 univerzalne poveznice. Ovo je **novi build, ne ažuriranje** (otisak se promijenio), ali store builda još nema pa nijedan nije odsječen.
 

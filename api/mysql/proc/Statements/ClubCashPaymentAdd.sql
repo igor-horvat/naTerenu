@@ -67,7 +67,7 @@ MyProc:BEGIN
     ELSE
         SET myjson = _Allocations;
     END IF;
-    CALL `PaymentMake`(myclub, _MemberID, 'cash', _AmountCents, myon, NULL, _PayerName, _Note, _UserID, mybyname, myjson, _UserID, mybyname, mypayment, mycode);
+    CALL `PaymentMake`(myclub, _MemberID, 'cash', _AmountCents, myon, NULL, _PayerName, _Note, _UserID, mybyname, myjson, _UserID, mybyname, NULL, mypayment, mycode);
     IF mycode <> 0 THEN
         ROLLBACK;
         SELECT mycode AS exit_code; LEAVE MyProc;

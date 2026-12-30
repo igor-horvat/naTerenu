@@ -40,7 +40,10 @@ MyProc:BEGIN
         t.`SuggestMemberID`, sm.`MemberNo` AS `SuggestMemberNo`, sm.`Name` AS `SuggestName`, sm.`Surname` AS `SuggestSurname`, t.`SuggestChargeID`,
         JSON_UNQUOTE(JSON_EXTRACT(t.`Suggestion`, '$.Why')) AS `Why`, CAST(JSON_EXTRACT(t.`Suggestion`, '$.CreditCents') AS SIGNED) AS `SuggestCreditCents`,
         t.`PaymentID`, p.`MemberID` AS `PaidMemberID`, pm.`MemberNo` AS `PaidMemberNo`, pm.`Name` AS `PaidName`, pm.`Surname` AS `PaidSurname`,
-        t.`NotFeeType`, t.`Note`, t.`DecidedByName`, t.`DecidedAt`, t.`TreasuryEntryID`
+        t.`NotFeeType`, t.`Note`, t.`DecidedByName`, t.`DecidedAt`, t.`TreasuryEntryID`,
+        t.`PaymentGroupID`, CAST(JSON_EXTRACT(t.`Suggestion`, '$.Family') AS UNSIGNED) AS `FamilySlipID`,
+        CAST(JSON_EXTRACT(t.`Suggestion`, '$.CreditMemberID') AS UNSIGNED) AS `SuggestCreditMemberID`,
+        (SELECT cr.`RefundID` FROM `CreditRefunds` cr WHERE cr.`TransactionID` = t.`TransactionID` AND cr.`Status` = 'paid' LIMIT 1) AS `RefundID`
         FROM `BankTransactions` t
         LEFT JOIN `ClubMembers` sm ON sm.`MemberID` = t.`SuggestMemberID`
         LEFT JOIN `Payments` p ON p.`PaymentID` = t.`PaymentID`
@@ -48,19 +51,32 @@ MyProc:BEGIN
         WHERE t.`StatementID` = _StatementID
         ORDER BY t.`BookingDate`, t.`TransactionID`
         LIMIT 5000;
+    -- task 77: every allocation names its member (a family line pays several); a matched line's are all its payments'
     SELECT 'allocations' AS _set, t.`TransactionID`, 'suggested' AS `Source`, j.`ChargeID`, j.`AmountCents`, ch.`Kind`, ch.`PlanName`, ch.`Period`, ch.`Reference`,
-        ch.`Status` AS `ChargeStatus`
+        ch.`Status` AS `ChargeStatus`, ch.`MemberID`, am.`Name` AS `MemberName`, am.`Surname` AS `MemberSurname`
         FROM `BankTransactions` t
         INNER JOIN JSON_TABLE(t.`Suggestion`, '$.Allocations[*]' COLUMNS (`ChargeID` INT UNSIGNED PATH '$.ChargeID', `AmountCents` INT UNSIGNED PATH '$.AmountCents')) j
         INNER JOIN `Charges` ch ON ch.`ChargeID` = j.`ChargeID`
+        INNER JOIN `ClubMembers` am ON am.`MemberID` = ch.`MemberID`
         WHERE t.`StatementID` = _StatementID AND t.`Status` = 'suggested'
     UNION ALL
-    SELECT 'allocations', t.`TransactionID`, 'paid', a.`ChargeID`, a.`AmountCents`, ch.`Kind`, ch.`PlanName`, ch.`Period`, ch.`Reference`, ch.`Status`
+    SELECT 'allocations', t.`TransactionID`, 'paid', a.`ChargeID`, a.`AmountCents`, ch.`Kind`, ch.`PlanName`, ch.`Period`, ch.`Reference`, ch.`Status`,
+        ch.`MemberID`, am.`Name`, am.`Surname`
         FROM `BankTransactions` t
-        INNER JOIN `PaymentAllocations` a ON a.`PaymentID` = t.`PaymentID` AND a.`Status` = 'active'
+        INNER JOIN `Payments` lp ON lp.`TransactionID` = t.`TransactionID` AND lp.`Status` = 'active'
+        INNER JOIN `PaymentAllocations` a ON a.`PaymentID` = lp.`PaymentID` AND a.`Status` = 'active'
         INNER JOIN `Charges` ch ON ch.`ChargeID` = a.`ChargeID`
+        INNER JOIN `ClubMembers` am ON am.`MemberID` = ch.`MemberID`
         WHERE t.`StatementID` = _StatementID AND t.`Status` = 'matched'
     ORDER BY 2, 4;
+    -- task 77: the members of a suggested family line's slip (whose credit the rest may be)
+    SELECT 'familyMembers' AS _set, t.`TransactionID`, m.`MemberID`, m.`MemberNo`, m.`Name`, m.`Surname`
+        FROM `BankTransactions` t
+        INNER JOIN `FamilySlipCharges` fc ON fc.`FamilySlipID` = CAST(JSON_EXTRACT(t.`Suggestion`, '$.Family') AS UNSIGNED)
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = fc.`MemberID`
+        WHERE t.`StatementID` = _StatementID AND t.`Status` = 'suggested' AND t.`MatchKind` = 'family'
+        GROUP BY t.`TransactionID`, m.`MemberID`, m.`MemberNo`, m.`Name`, m.`Surname`
+        ORDER BY t.`TransactionID`, m.`Name`;
     SELECT 'candidates' AS _set, t.`TransactionID`, m.`MemberID`, m.`MemberNo`, m.`Name`, m.`Surname`
         FROM `BankTransactions` t
         INNER JOIN JSON_TABLE(t.`Suggestion`, '$.Candidates[*]' COLUMNS (`MemberID` INT UNSIGNED PATH '$')) j

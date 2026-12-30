@@ -1,9 +1,21 @@
 import React from 'react';
 import { RouterProvider } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AllProviders } from '@/providers/AllProviders';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { router } from '@/router';
-import { config } from '@/environment';
+import { config, IS_KLUB } from '@/environment';
+
+// The tab's title says which console this is (task 75): "Na Terenu za klubove" on klub, "Na Terenu · administracija"
+// on admin, in the console's language (index.html says only "Na Terenu" until this runs).
+const ConsoleTitle: React.FC = () => {
+    const { t, i18n } = useTranslation('srv');
+    React.useEffect(() => {
+        document.title = t(IS_KLUB ? 'klubBrand.title' : 'staffBrand.title');
+        document.documentElement.lang = i18n.language;
+    }, [t, i18n.language]);
+    return null;
+};
 
 // ThemeProvider sits ABOVE the rest, the same way the phone apps mount it: it has
 // no dependency on auth, storage or the API client, and everything — including the
@@ -25,6 +37,7 @@ export const App: React.FC = () => (
                 }
             }}
         >
+            <ConsoleTitle />
             <RouterProvider router={router} />
         </AllProviders>
     </ThemeProvider>

@@ -9,8 +9,8 @@ import { join } from 'path';
 import { FORBIDDEN_EXIT_CODES, exitCodeStatus } from '../../../common/database/exitStatus';
 import { isValidOib } from '../../../common/validation/oib';
 import {
-    BOARD_ROLES, CLUB_ROLES, CLUB_STATUSES, GROUP_ROLES, PLAN, SLUG_RE, STATUS_STEPS, canBeActiveClub, canGiveRole, canSwitchStatus,
-    effectivePlan, isPlainCase, needsFiscalNotice, needsGroups, offersBooks, roleLabel, sendRefusal, slugOf, writeRefusal,
+    BOARD_ROLES, CLUB_ROLES, CLUB_STATUSES, GROUP_ROLES, SLUG_RE, STATUS_STEPS, canBeActiveClub, canGiveRole, canSwitchStatus,
+    isPlainCase, needsFiscalNotice, needsGroups, offersBooks, roleLabel, sendRefusal, slugOf, writeRefusal,
     type ClubAccess, type ClubStatus,
 } from './clubRules';
 import { AdminCreateClubDto, BankAccountDto, InviteSignUpDto, InviteTokenParam, RoleInviteDto, UpdateClubDto } from './dto';
@@ -118,7 +118,9 @@ describe('club roles: a role per (user, club) (PLAN §2.1)', () => {
 
 describe('every club procedure checks the caller\'s role in that club; nothing is in the JWT', () => {
     it('every proc that takes a _ClubID from a caller asks ClubAccessGet (a club role) or MemberAccessCheck (a member, a parent), or is our admin\'s (Role 0 / 1), or is internal', () => {
-        const internal = new Set(['ClubAccessGet', 'ClubWriteCheck', 'ClubSendCheck', 'ClubEffectivePlanGet', 'ClubPlanCheck', 'ClubRoleAdd', 'ReminderQueueAdd',
+        const internal = new Set(['ClubAccessGet', 'ClubWriteCheck', 'ClubSendCheck', 'ClubEffectivePlanGet', 'ClubPlanCheck', 'ClubFeatureWriteCheck',
+            // task 84: our admin's page and the daily step's halves: their callers checked (SubscriptionStaffCheck, ClubSubscriptionGet)
+            'AdminSubscriptionOut', 'SubscriptionFill', 'SubscriptionCountsKeep', 'SubscriptionStart', 'SubscriptionRemindClaim', 'ClubRoleAdd', 'ReminderQueueAdd',
             'ClubTaxSwitchesGet', 'ClubChecklistState', 'MemberNumberNext',
             // task 70: the courts' rules, hours, blocks and what takes a court; the members a user acts for; the bookings under an event
             // or a block -- called by procs that checked their caller (BookingCreate, BookingDayGet, ClubCourtBlockAdd, EventClashesSelect ...)
@@ -179,7 +181,23 @@ describe('every club procedure checks the caller\'s role in that club; nothing i
             // task 69: what a club's sports switch on -- the list worked out for a club (called by ClubGet / ClubsMine /
             // AdminClubDetail after their own checks, and by the later tasks' procs before they act) and the check a feature's
             // proc asks (is it on for that club?); neither returns anything but the club's features
-            'ClubFeaturesGet', 'ClubFeatureCheck']);
+            'ClubFeaturesGet', 'ClubFeatureCheck',
+            // task 77: a family slip's row (called by FamilySlipMake / FamilySlipRemake after FamilyPickCheck: the caller's fee
+            // access to every member, the club worked out from the charges, never taken from the caller) and THE ONE MAKER of a
+            // group of payments (called by the bank line's family payment and ClubCashFamilyPaymentAdd after their own checks)
+            'FamilySlipCreate', 'PaymentGroupMake',
+            // task 79: a team match's row, made on its first write (called by the match's writers after TeamMatchWriteCheck: the club
+            // is worked out from the event, never taken from the caller)
+            'TeamMatchEnsure',
+            // task 80: a vote's number (called inside ClubVoteCreate's transaction after VoteBoardAccess) and THE ROLL RULE (called by
+            // ClubVoteCreate after VoteBoardAccess: the statute is the club's confirmed one, the club the caller's board's)
+            'VoteNumberNext', 'VoteRollFill',
+            // task 83: the volunteers' helpers -- the acceptance's check (the age rule, the criminal-record check; called by
+            // ClubVolunteerDecide / ClubVolunteerActionSave after VolunteerBoardAccess), a ban's removal (called by ChildWorkBanCreate
+            // after BackgroundAccess), the clear-check question (called by those and by the board's pages), the one maker of a volunteer
+            // row (called by ClubVolunteerAdd / VolunteerSignUp after their own checks) and the daily step `volunteers` (no caller:
+            // a club id only narrows a test's run)
+            'VolunteerAcceptCheck', 'VolunteerBanEnforce', 'VolunteerChildWorkOk', 'VolunteerEnsure', 'VolunteerRemindersRun']);
         const offenders = procFiles()
             .filter((p) => /IN\s+_ClubID\s+INT/i.test(p.sql) && !internal.has(p.name))
             // task 16: EventWriteCheck is the calendar's writer rule and asks ClubAccessGet itself
@@ -198,6 +216,12 @@ describe('every club procedure checks the caller\'s role in that club; nothing i
                 // reader / enterer rule; each asks ClubAccessGet (through ClubAnnouncementWriteCheck) itself
                 && !/CALL `(PollWriteCheck|DecisionAccess)`\(/.test(p.sql)
                 && !/CALL `Chat(StandingGet|SafeguardingWho|DirectCheck)`\(/.test(p.sql)
+                // task 80: VoteBoardAccess is the votes' board rule (a role, then president / secretary / treasurer) and asks ClubAccessGet itself
+                && !/CALL `VoteBoardAccess`\(/.test(p.sql)
+                // task 83: VolunteerBoardAccess is the volunteers' board rule (a role, then president / secretary; the treasurer reads) and asks ClubAccessGet itself
+                && !/CALL `VolunteerBoardAccess`\(/.test(p.sql)
+                // task 84: SubscriptionStaffCheck is "our admin" (Users.Role = 0, 115203) for the clubs' subscriptions
+                && !/CALL `SubscriptionStaffCheck`\(/.test(p.sql)
                 && !/mysysrole IS NULL OR mysysrole (<> 0|> 1)/.test(p.sql))
             .map((p) => p.name);
         expect(offenders).toEqual([]);
@@ -423,19 +447,14 @@ describe('the tax profile, the plan gate, the slug', () => {
         expect(t).toMatch(/`Country`\s+char\(2\) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'HR'/);
     });
 
-    it('ClubEffectivePlanGet is the one gate: free resolves as Uprava while beta_all_free is on, and it is on', () => {
-        expect(effectivePlan(PLAN.free, true)).toBe(PLAN.uprava);
-        expect(effectivePlan(PLAN.free, false)).toBe(PLAN.free);
-        expect(effectivePlan(PLAN.uprava, false)).toBe(PLAN.uprava);
-        const c = strip(proc('Clubs', 'ClubEffectivePlanGet'));
-        expect(c).toMatch(/WHERE `ConfigKey` = 'beta_all_free' LIMIT 1/);
-        expect(c).toMatch(/IN \('1', 'true', 'yes', 'on'\) THEN\s+SET _EffPlanID = 2/);
+    it('the view ClubCover is the one rule of the plan, and beta_all_free is on (task 84; the rule itself: subscriptions.spec.ts)', () => {
         expect(strip(table('35_AppConfig.sql'))).toMatch(/\('beta_all_free',\s+'1'\)/);
         expect(strip(table('200_ClubPlans.sql'))).toMatch(/\(1, 'free',[\s\S]*?\(2, 'uprava',/);
-        // the flag is read to DECIDE in one proc only (the console's two flag procs show and set it)
-        const readers = procFiles().filter((p) => /beta_all_free/.test(p.sql)).map((p) => p.name).sort();
-        expect(readers).toEqual(['AdminFlagsSet', 'AppConfigFlagsGet', 'ClubEffectivePlanGet']);
-        expect(strip(proc('Clubs', 'ClubPlanCheck'))).toMatch(/CALL `ClubEffectivePlanGet`\(_ClubID, myplan\);\s+IF myplan < IFNULL\(_NeedPlanID, 1\) THEN\s+SET _Code = 117401/);
+        expect(strip(table('394_ClubCover.sql'))).toMatch(/WHERE g\.`ConfigKey` = 'beta_all_free'/);
+        // no proc reads the flag to DECIDE: our admin's pages show it, AdminFlagsSet writes it
+        const readers = procFiles().filter((p) => /'beta_all_free'/.test(strip(p.sql))).map((p) => p.name).sort();
+        expect(readers).toEqual(['AdminFlagsSet', 'AdminPlanLossGet', 'AdminSubscriptionsList', 'AppConfigFlagsGet']);
+        expect(strip(proc('Clubs', 'ClubPlanCheck'))).toMatch(/CALL `ClubEffectivePlanGet`\(_ClubID, myplan, mycourts\);/);
     });
 
     it('the flag can be switched from the console', () => {

@@ -11,6 +11,7 @@ import { KlubBar } from '../../components/KlubBar';
 import { MoreGroup } from '../../components/MoreGroup';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { Stepper } from '../../components/Stepper';
@@ -114,6 +115,7 @@ export default function KlubLadderScreen({ onClose, onOpenLadder, onOpenChalleng
         <View style={styles.container}>
             <Page header={<>{header(onClose)}<KlubBar onOpenClubs={onOpenClubs} /></>} refreshing={false} onRefresh={() => void load()} testID="klub-ladders-page"
                 bottom={canEdit ? <BottomButton label={t('ladder.newLadder')} onPress={startNew} testID="klub-ladders-new" /> : null}>
+                <ReadOnlyNote feature="ladder" />
                 {!data && !loadError ? <ActivityIndicator style={styles.loading} /> : null}
                 {loadError ? <Row title={loadError} line={t('schedule.retry')} wrap onPress={() => void load()} testID="klub-ladders-load-error" /> : null}
                 {data && answer ? (

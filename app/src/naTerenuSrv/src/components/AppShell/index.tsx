@@ -6,6 +6,7 @@ import { Header } from './Header';
 import { EnvBanner } from './EnvBanner';
 import { MaintenanceBar } from './MaintenanceBar';
 import { IdleWarning } from './IdleWarning';
+import { PlanBar } from './PlanBar';
 import { isReadOnly, subscribeReadOnly } from '@/utils/readOnly';
 import { HeaderToolbarProvider } from './HeaderToolbarContext';
 import { useMaintenanceFlag } from '@/hooks/useMaintenanceFlag';
@@ -68,6 +69,7 @@ export const AppShell: React.FC = () => {
                 <Sidebar collapsed={collapsed} />
                 <Header collapsed={collapsed} onToggleSidebar={toggle} />
                 <main className="main">
+                    <PlanBar />
                     <Outlet />
                 </main>
             </div>

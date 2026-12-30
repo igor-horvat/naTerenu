@@ -6,9 +6,9 @@
 #   * the same club switched to DOUBLE-ENTRY bookkeeping: the sentence why and the entries' export instead of the books;
 #   * our admin's Sustav: "Knjige: potvrda knjigovođe" with both books as drafts.
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --srv -- bash bin/e2eTask23ui.sh
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --srv --klub -- bash bin/e2eTask23ui.sh
 #
-# Needs the console's CODE build on 4973 (npm run build:code). Writes to the local database (accounts e2e23u-<run>-*@example.com, the
+# Needs both console builds: ours on 4973 (npm run build:code: our admin's Sustav) and klub's on 4976 (npm run build:klub:code: the board's). Writes to the local database (accounts e2e23u-<run>-*@example.com, the
 # club "E23U <run>"). Screenshots in /tmp/nt23/shots.
 # ---------------------------------------------------------------------------
 source $(dirname ${0})"/basicExports.sh" || exit 1
@@ -42,7 +42,8 @@ iban(){ node -e 'const b=process.argv[1];let r=0;for(const c of b+"172700")r=(r*
 PW='Proba2026x'
 E(){ echo "e2e23u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+SRV="${SRV:-http://localhost:4973}"    # our console (admin): our admin's screens
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75): the board's screens
 SHOTS=/tmp/nt23/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y); TODAY=$(date +%Y-%m-%d)
 
@@ -64,9 +65,10 @@ cs(){ echo "{\"click\":\"$1\"}"; }
 spa(){ echo "{\"eval\":\"(history.pushState({}, '', '$1'), window.dispatchEvent(new PopStateEvent('popstate')), true)\",\"as\":\"_\"}"; }
 # a React-controlled <select>: the value through the native setter, then 'change'
 sel(){ echo "{\"eval\":\"(() => { const el = document.querySelector('$(T $1)'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, '$2'); el.dispatchEvent(new Event('change', { bubbles: true })); return el.value; })()\",\"as\":\"sel_$1\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+adminIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
-curl -s -o /dev/null "$SRV/" || { echo "ERROR: nothing answers at $SRV" >&2; exit 1; }
+for u in "$SRV" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 check(){ if [ "$2" = "$3" ]; then ok "$1"; else STATUS=""; BODY="$2 (want $3)"; no "$1"; fi; }
 
 echo "== run $RUN  (today $TODAY)"
@@ -103,7 +105,7 @@ page "Knjige says why and offers the entries' export (CSV, Excel, ZIP)" \
 
 echo "== 3. our admin's Sustav: the accountant's confirmation of the books"
 page "Sustav: both books with their columns, as drafts, and the button to record the confirmation" \
-  "[$(srvIn "$(E adm)"),$(spa /system),$(w system-books 30000),$(has system-books-cash-toggle t1),$(has system-books-receipts-toggle t2),$(body b),$(shot srv-system-books 1280 1100)]" \
+  "[$(adminIn "$(E adm)"),$(spa /system),$(w system-books 30000),$(has system-books-cash-toggle t1),$(has system-books-receipts-toggle t2),$(body b),$(shot srv-system-books 1280 1100)]" \
   ".t1 == true and .t2 == true and (.b | test(\"KNJIGA BLAGAJNE\")) and (.b | test(\"Knjigovođa je potvrdio stupce\"))"
 
 echo ""

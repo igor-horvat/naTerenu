@@ -105,6 +105,28 @@ export function daysOf<T extends TodayEventLike>(rows: readonly T[]): Array<{ da
 export const sheetShown = (e: TodayEventLike): boolean =>
     Number(e.Cancelled) === 0 && (Number(e.AttCanWrite) === 1 || Number(e.AttMarked ?? 0) > 0);
 
+/**
+ * TASK 78, DANAS WITH NO SIGNAL (PLAN §4.23 step 6): the sheets Danas reads ahead into the phone (hooks/useOfflineDay): today's
+ * occurrences, not cancelled, whose sheet I MAY WRITE (`AttCanWrite`), at most OFFLINE_SHEETS_MAX, in the API's order. A sheet I
+ * may only read is not taken along (nothing to tick offline).
+ */
+export const OFFLINE_SHEETS_MAX = 6;
+export const offlineSheets = (rows: readonly TodayEventLike[], today: string): Array<{ eventID: number; date: string }> =>
+    rows.filter((e) => Number(e.Cancelled) === 0 && Number(e.AttCanWrite) === 1 && startDay(e) === today && e.OccurDate === today)
+        .slice(0, OFFLINE_SHEETS_MAX).map((e) => ({ eventID: e.EventID, date: e.OccurDate }));
+
+/** The key Danas' and Termini's answer is kept under on the phone (stores/useTodayCacheStore): the club, the range, the group. */
+export const todayCacheKey = (clubID: number, from: string, to: string, groupID: number): string => `${String(clubID)}|${from}|${to}|${String(groupID)}`;
+
+/** "Bez veze: prikazano kako je bilo u 16:42": the kept answer's time on the phone's clock (HH:MM, or D.M. HH:MM another day). */
+export function keptAt(atMs: number, nowMs: number): { key: 'app:klubToday.offlineKept' | 'app:klubToday.offlineKeptDay'; at: string } {
+    const a = new Date(atMs);
+    const n = new Date(nowMs);
+    const hm = `${String(a.getHours()).padStart(2, '0')}:${String(a.getMinutes()).padStart(2, '0')}`;
+    const sameDay = a.getFullYear() === n.getFullYear() && a.getMonth() === n.getMonth() && a.getDate() === n.getDate();
+    return sameDay ? { key: 'app:klubToday.offlineKept', at: hm } : { key: 'app:klubToday.offlineKeptDay', at: `${String(a.getDate())}. ${String(a.getMonth() + 1)}. ${hm}` };
+}
+
 /** The answers so far (✓ coming · ✗ not · ? no answer): only with RSVP on, counts sent (CanSeeReplies) and not cancelled. */
 export function rsvpCounts(e: TodayEventLike): { yes: number; no: number; pending: number } | null {
     if (!Number(e.RsvpOn) || e.Listed === null || Number(e.Cancelled) === 1) return null;

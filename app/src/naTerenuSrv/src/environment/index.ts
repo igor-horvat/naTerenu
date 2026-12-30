@@ -1,4 +1,5 @@
 import type { IConfig } from './configEnv.interface';
+import { CONSOLE, OTHER_CONSOLE } from './console';
 
 import { configEnvCode } from './configEnv.code';
 import { configEnvDev } from './configEnv.dev';
@@ -29,7 +30,12 @@ export const config: IConfig = resolveConfig();
 export const APP_VERSION: string = __APP_VERSION__;
 
 if (config.debug.enabled) {
-    console.log(`[naTerenuSrv] env=${config.name} version=${APP_VERSION} api=${config.api.baseUrl}`);
+    console.log(`[naTerenuSrv] console=${CONSOLE} env=${config.name} version=${APP_VERSION} api=${config.api.baseUrl}`);
 }
 
-export type { IConfig, IApiConfig, IDebugConfig } from './configEnv.interface';
+/** The other console's address in this profile (task 75): where this build sends a person who belongs there. */
+export const otherConsoleUrl = (): string => config.consoles[OTHER_CONSOLE];
+
+export { CONSOLE, IS_KLUB, OTHER_CONSOLE } from './console';
+export type { ConsoleKind } from './console';
+export type { IConfig, IApiConfig, IConsolesConfig, IDebugConfig } from './configEnv.interface';

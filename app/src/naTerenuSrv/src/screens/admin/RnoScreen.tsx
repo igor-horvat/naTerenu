@@ -34,7 +34,7 @@ export const RnoScreen: React.FC = () => {
     }, []);
     useEffect(() => { void reload(''); }, [reload]);
 
-    useHeaderTools(t('menu.rno'), [
+    useHeaderTools(t('staffMenu.rno'), [
         { id: 'refresh', label: t('common.refresh'), icon: '⟳', onClick: () => { void reload(asked); } },
     ], [asked, t]);
 

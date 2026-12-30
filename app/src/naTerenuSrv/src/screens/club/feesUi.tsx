@@ -106,6 +106,9 @@ const TABS: ReadonlyArray<{ to: string; key: string; end?: boolean; testid: stri
     { to: '/club/fees/members', key: 'fees.nav.cards', testid: 'fees-nav-cards' },
     { to: '/club/fees/rules', key: 'fees.nav.rules', testid: 'fees-nav-rules' },
     { to: '/club/fees/openings', key: 'fees.nav.openings', testid: 'fees-nav-openings' },
+    // task 77
+    { to: '/club/fees/instalments', key: 'fees.nav.instalments', testid: 'fees-nav-instalments' },
+    { to: '/club/fees/credits', key: 'fees.nav.credits', testid: 'fees-nav-credits' },
 ];
 /** The sub-navigation of "Članarine": Planovi · Obračun · Terećenja · Uplatnice (task 13) · Kartice članova · Popusti i oslobođenja · Početna stanja. */
 export const FeesNav: React.FC = () => {

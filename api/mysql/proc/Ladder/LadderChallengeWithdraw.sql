@@ -28,6 +28,7 @@ MyProc:BEGIN
     IF myclub = 0 OR mysee = 0 OR mylevel NOT IN ('own', 'full') OR mymemberclub <> myclub THEN
         SELECT 118116 AS exit_code; LEAVE MyProc;
     END IF;
+    -- plan-open: withdraw: a challenge may always be taken back
     CALL `ClubWriteCheck`(myclub, mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;

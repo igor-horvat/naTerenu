@@ -101,11 +101,13 @@ describe('W2: App.tsx draws the whole app in the column (the sources)', () => {
     });
 
     it('what is sized from the window takes the app\'s width: the slip\'s barcode', () => {
-        const slip = code('screens/SlipScreen/index.tsx');
-        assert.match(slip, /const width = appWidthAt\(useWindowDimensions\(\)\.width\);/);
+        // task 77: Zajednička uplatnica draws its barcode the same way; task 78: the membership card its QR code
+        for (const f of ['screens/SlipScreen/index.tsx', 'screens/FamilySlipScreen/index.tsx', 'screens/CardsScreen/index.tsx']) {
+            assert.match(code(f), /const width = appWidthAt\(useWindowDimensions\(\)\.width\);/, f);
+        }
         // A full-screen Modal (the chat's photo viewer) covers the window and keeps the window's width.
         const users = [...filesIn('screens'), ...filesIn('components')].filter((f) => /\buseWindowDimensions\(|Dimensions\.get\(/.test(code(f))).sort();
-        assert.deepEqual(users, ['components/SwipeBackWrapper/index.tsx', 'screens/MessagesScreen/PhotoViewer.tsx', 'screens/SlipScreen/index.tsx']);
+        assert.deepEqual(users, ['components/SwipeBackWrapper/index.tsx', 'screens/CardsScreen/index.tsx', 'screens/FamilySlipScreen/index.tsx', 'screens/MessagesScreen/PhotoViewer.tsx', 'screens/SlipScreen/index.tsx']);
         assert.match(code('screens/MessagesScreen/PhotoViewer.tsx'), /<Modal\b/);
     });
 });

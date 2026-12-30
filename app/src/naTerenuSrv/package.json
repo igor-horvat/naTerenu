@@ -3,7 +3,7 @@
   "version": "0.0.2",
   "private": true,
   "type": "module",
-  "description": "Na Terenu console (naTerenuSrv): our admin and the clubs' boards. Plain React + Vite, no Expo. Builds to a static dist/ for an httpd document root.",
+  "description": "Na Terenu console (naTerenuSrv), two builds of one source (task 75): admin (ours, VITE_CONSOLE unset = staff) into dist/, klub (the clubs' boards, VITE_CONSOLE=klub) into dist-klub/. Plain React + Vite, no Expo; each a static folder for an httpd document root.",
   "scripts": {
     "install:all": "$HOME/_mycode/bin/installall",
     "dev": "VITE_APP_ENV=coding vite",
@@ -17,7 +17,14 @@
     "build:code": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_APP_ENV=coding vite build",
     "build:dev": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_APP_ENV=development vite build",
     "build:prod": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_APP_ENV=production vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:klub": "VITE_CONSOLE=klub VITE_APP_ENV=coding vite --port 5975",
+    "dev:klub:lan": "VITE_CONSOLE=klub VITE_APP_ENV=coding vite --port 5975 --host",
+    "build:klub": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_CONSOLE=klub VITE_APP_ENV=coding vite build --outDir dist-klub",
+    "build:klub:code": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_CONSOLE=klub VITE_APP_ENV=coding vite build --outDir dist-klub",
+    "build:klub:dev": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_CONSOLE=klub VITE_APP_ENV=development vite build --outDir dist-klub",
+    "build:klub:prod": "node ../../../bin/syncVersion.js && npm run typecheck && VITE_CONSOLE=klub VITE_APP_ENV=production vite build --outDir dist-klub",
+    "preview:klub": "vite preview --outDir dist-klub --port 4976"
   },
   "dependencies": {
     "i18next": "26.0.8",

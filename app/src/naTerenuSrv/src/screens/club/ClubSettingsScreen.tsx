@@ -10,7 +10,7 @@ import { useHeaderTools } from '@/components/AppShell';
 import { ActionButton } from '@/components/ActionButton';
 import { EmptyState, Field, KV, Notice, Panel, Spinner, Badge, formatDate } from '@/components/ui';
 import { useClub } from '@/providers/ClubProvider';
-import { useClubsAdminService } from '@/services/clubsAdminService';
+import { useClubLogoService } from '@/services/clubLogoService';
 import { dateLocale } from '@/i18n';
 import { isReadOnly } from '@/utils/readOnly';
 import { BlobImg, StatusBadge, dayOf, euro, parseEuro, useClubDetail } from './clubUi';
@@ -58,7 +58,7 @@ export const ClubSettingsScreen: React.FC = () => {
     const { t } = useTranslation('srv');
     const { club, refresh: refreshClubs, isPresident } = useClub();
     const svc = useClubsService();
-    const files = useClubsAdminService();
+    const files = useClubLogoService();
     const clubID = club?.ClubID ?? 0;
     const { data, error, loading, reload } = useClubDetail(clubID || null);
     const c: ClubDetail | null = data?.club ?? null;
@@ -242,6 +242,7 @@ export const ClubSettingsScreen: React.FC = () => {
                                 {Number(plan.IsBeta) === 1 ? <> <Badge tone="primary" title={t('clubSettings.status.betaHint')}>{t('clubSettings.status.beta')}</Badge></> : null}
                             </>
                         ) : '—'}
+                        {' '}<Link to="/club/plan">{t('clubPlan.open')}</Link>
                     </KV>
                     <KV label={t('clubSettings.status.oib')}><span className="mono">{c.Oib ?? '—'}</span></KV>
                     <KV label={t('clubSettings.status.page')}><span className="mono">/k/{c.Slug}</span></KV>

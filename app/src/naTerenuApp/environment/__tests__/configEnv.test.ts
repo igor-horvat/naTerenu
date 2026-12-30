@@ -15,7 +15,7 @@ import { HOSTS_DEV, HOSTS_PROD, LOCAL } from '../../../../../api/src/configs/hos
 import appJson from '../../app.json';
 import { configEnvDev } from '../configEnv.dev';
 import { configEnvProd } from '../configEnv.prod';
-import { API_PORT, APP_WEB_PORT, hostOf, localApiBaseUrl, localUrl, profileOf, SITE_PORT, SRV_PORT, type AppProfile } from '../localApi';
+import { API_PORT, APP_WEB_PORT, hostOf, KLUB_PORT, localApiBaseUrl, localUrl, profileOf, SITE_PORT, type AppProfile } from '../localApi';
 
 const ENV_DIR = join(__dirname, '..');
 const APP = join(ENV_DIR, '..');
@@ -75,12 +75,13 @@ describe('the profile (configEnv.ts) is app.config.js\'s variant', () => {
 });
 
 describe('dev and prod: their own https hosts, on a phone and in a browser', () => {
-    it('the API, the app\'s web build, the site and the console are hosts.ts\' (PLAN §1.5)', () => {
+    it('the API, the app\'s web build, the site and the clubs\' console are hosts.ts\' (PLAN §1.5; klub since task 75)', () => {
         for (const [cfg, hosts, name] of [[configEnvDev, HOSTS_DEV, 'dev'], [configEnvProd, HOSTS_PROD, 'prod']] as const) {
             assert.equal(cfg.api.baseUrl, `https://${hosts.api}`, `${name} api`);
             assert.equal(cfg.web.appUrl, `https://${hosts.app}`, `${name} app`);
             assert.equal(cfg.web.siteUrl, `https://${hosts.web}`, `${name} site`);
-            assert.equal(cfg.web.srvUrl, `https://${hosts.admin}`, `${name} console`);
+            assert.equal(cfg.web.srvUrl, `https://${hosts.klub}`, `${name} console: the clubs' build, never our admin's`);
+            assert.notEqual(cfg.web.srvUrl, `https://${hosts.admin}`, `${name} console`);
         }
         assert.notEqual(configEnvDev.api.baseUrl, configEnvProd.api.baseUrl, 'prod never talks to dev');
     });
@@ -97,10 +98,10 @@ describe('dev and prod: their own https hosts, on a phone and in a browser', () 
 describe('the code profile finds the Mac (localApiBaseUrl)', () => {
     const phone = { android: false };
 
-    it('the ports are the local profile\'s (hosts.ts LOCAL): API 5190, site 5974, console 5973, the app\'s web build 8095', () => {
+    it('the ports are the local profile\'s (hosts.ts LOCAL): API 5190, site 5974, the clubs\' console 5975, the app\'s web build 8095', () => {
         assert.equal(String(API_PORT), portOf(LOCAL.api));
         assert.equal(String(SITE_PORT), portOf(LOCAL.web));
-        assert.equal(String(SRV_PORT), portOf(LOCAL.srv));
+        assert.equal(String(KLUB_PORT), portOf(LOCAL.klub));
         assert.equal(String(APP_WEB_PORT), portOf(LOCAL.app));
     });
 
@@ -135,7 +136,7 @@ describe('the code profile finds the Mac (localApiBaseUrl)', () => {
     it('the site, the console and the app\'s web build: the same machine as the API', () => {
         assert.equal(localUrl('http://192.168.18.11:5190', SITE_PORT), 'http://192.168.18.11:5974');
         assert.equal(localUrl('http://localhost:5190', APP_WEB_PORT), 'http://localhost:8095');
-        assert.equal(localUrl('https://mac.local:5190', SRV_PORT), 'http://mac.local:5973');
+        assert.equal(localUrl('https://mac.local:5190', KLUB_PORT), 'http://mac.local:5975');
         assert.equal(hostOf('http://192.168.18.11:8095/index.bundle?x'), '192.168.18.11');
         assert.equal(hostOf('192.168.18.11:8095'), '192.168.18.11');
         assert.equal(hostOf(''), null);
@@ -148,6 +149,6 @@ describe('the code profile finds the Mac (localApiBaseUrl)', () => {
         assert.match(src, /page: browser \? window\.location : null,/);
         assert.match(src, /metroHostUri: browser \? null : Constants\.expoConfig\?\.hostUri,/);
         assert.match(src, /android: Platform\.OS === 'android',/);
-        for (const k of ['siteUrl: localUrl(API_BASE_URL, SITE_PORT)', 'appUrl: localUrl(API_BASE_URL, APP_WEB_PORT)', 'srvUrl: localUrl(API_BASE_URL, SRV_PORT)']) assert.ok(src.includes(k), k);
+        for (const k of ['siteUrl: localUrl(API_BASE_URL, SITE_PORT)', 'appUrl: localUrl(API_BASE_URL, APP_WEB_PORT)', 'srvUrl: localUrl(API_BASE_URL, KLUB_PORT)']) assert.ok(src.includes(k), k);
     });
 });

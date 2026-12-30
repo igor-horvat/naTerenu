@@ -13,6 +13,9 @@ stranica nosi „NACRT”.*
 reketom). Kad stigne odgovor: vrsta „Najam terena” je red `court` u `treasuryTypes.sql`; obavijest o fiskalizaciji na ekranima s
 cijenama ovisi o poreznom profilu kluba (`ClubTaxSwitchesGet`).*
 
+*Dopunjeno 27. 12. 2026. (zadatak 77): odjeljak **I. Pretplata, povrat i obiteljska uplata**. Kad stigne odgovor: vrsta „Povrat preplate
+članu” je red `refund` u `treasuryTypes.sql` (izdatak); povrat i prijenos pretplate rade `ClubCreditRefund` i `ClubCreditTransfer`.*
+
 ---
 
 Poštovani,
@@ -170,5 +173,25 @@ račune**.
     termina (dan, sat, teren)?
 28. Klub koji je u sustavu PDV-a, obveznik poreza na dobit ili nije udruga na ekranima s cijenama dobiva obavijest „Na Terenu ne izdaje
     fiskalizirane račune ni eRačune”. Treba li toj obavijesti još nešto, npr. da cijene uključuju PDV?
+
+## I. Pretplata, povrat i obiteljska uplata
+
+Kad roditelj uplati više nego što duguje, ili klub otkaže već plaćeno zaduženje (npr. dijete prestane trenirati), novac ostaje
+**pretplata člana**. Aplikacija je sama troši na sljedeće zaduženje tog člana, a klub je može **vratiti** ili, uz pristanak
+zajedničkog platitelja, **prenijeti bratu ili sestri** (zapisuje se tko je pristao, kako i kada). Povrat: **gotovinom** (isplatnica iz
+blagajne, vrsta izdatka „Povrat preplate članu”) ili **bankom** (aplikacija pripremi podatke za nalog, klub ga plati iz svog
+internetskog bankarstva; kad stigne izvadak, stavka isplate knjiži se kao isti izdatak). Jedna **obiteljska uplata** (jedna uplatnica
+ili jedna gotovinska uplata za više djece) knjiži se kao jedan primitak, a u evidenciji članova raspoređuje po djeci; zaduženje se
+može podijeliti i **na rate** (svaka rata je svoje zaduženje s pozivom na broj). Aplikacija ne šalje novac i ne izdaje račune.
+
+29. Je li **povrat pretplate** izdatak u knjizi primitaka i izdataka (vrsta „Povrat preplate članu”), ili ga treba knjižiti kao
+    **smanjenje primitka** (storno dijela članarine) u razdoblju u kojem je primitak bio?
+30. Je li **isplatnica** s potpisom primatelja dovoljna isprava za povrat gotovinom, ili treba i pisani zahtjev roditelja?
+31. **Prijenos pretplate na brata ili sestru**: je li to samo preraspodjela među članovima (u knjigama ništa), kako ga aplikacija sada
+    vodi, ili ga treba knjižiti?
+32. **Obiteljska uplata** za troje djece ulazi u blagajnu kao **jedan unos** (jedna uplatnica, jedan broj potvrde). Je li to u redu, ili
+    knjiga treba stavku po djetetu?
+33. Pretplata člana koji je **otišao iz kluba** i nije tražio povrat: koliko je klub mora čuvati i kako je zatvoriti (npr. na kraju
+    godine)?
 
 Hvala vam! Vaš odgovor mijenja samo stupce i nazive, a ne podatke koje klub upisuje.

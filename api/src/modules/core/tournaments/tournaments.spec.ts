@@ -356,7 +356,7 @@ describe('the procs say the same (mysql/proc/Tournaments/)', () => {
         for (const name of writers) {
             const sql = proc(name);
             const who = sql.search(/SELECT 11\d{4} AS exit_code/);
-            const write = sql.search(/CALL `ClubWriteCheck`\((myclub|_ClubID), mycode\);/);
+            const write = sql.search(/CALL `Club(?:Feature)?WriteCheck`\((myclub|_ClubID), (?:'\w+', )?mycode\);/);
             const feature = sql.indexOf("'tournaments', mycode);");
             const tx = sql.indexOf('START TRANSACTION');
             expect({ name, ok: who > 0 && write > who && feature > write && (tx < 0 || write < tx) }).toEqual({ name, ok: true });
@@ -432,7 +432,8 @@ describe('the procs say the same (mysql/proc/Tournaments/)', () => {
         expect(tr).toContain("enum('ladder','tournament')");
         expect(read('mysql/tables/337_MatchResults.sql')).toContain("`Context`            enum('ladder','tournament')");
         const enumOf = (s: string): string => /`Type`\s+(?:ENUM|enum)\(([^)]*)\)/.exec(s)?.[1] ?? '';
-        expect(enumOf(read('mysql/tables/29_Notifications.sql'))).toBe(enumOf(tr));
+        // the table's list starts with this transform's (a later version adds its types at the end: task 77's instalments)
+        expect(enumOf(read('mysql/tables/29_Notifications.sql')).startsWith(enumOf(tr))).toBe(true);
         for (const t of ['tournament_partner', 'tournament_entry', 'tournament_draw', 'tournament_match', 'tournament_result', 'tournament_disputed']) {
             expect(enumOf(tr)).toContain(`'${t}'`);
             expect(read('src/modules/core/clubs/clubsNotify.service.ts')).toContain(`${t}:`);

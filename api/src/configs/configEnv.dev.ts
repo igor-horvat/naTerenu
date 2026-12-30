@@ -72,10 +72,11 @@ export const configEnvDev: IEnvConfig = {
     },
     cors: {
         // EXACTLY the origins of PLAN §1.3 / §1.5 (hosts.ts): the app's web build, the
-        // console and the site. The phone app sends no Origin.
+        // two consoles (ours and the clubs', task 75) and the site. The phone app sends no Origin.
         accConAllowOrigin: [
             `https://${H.app}`,
             `https://${H.admin}`,
+            `https://${H.klub}`,
             `https://${H.web}`,
         ],
     },
@@ -89,7 +90,7 @@ export const configEnvDev: IEnvConfig = {
         announcementLink: `https://${H.app}/obavijest/`,
         membershipLink: `https://${H.app}/klubovi/clanstvo/`,
         medicalListLink: `https://${H.app}/klub/lijecnicki`,
-        srvLink: `https://${H.admin}/`,
+        klubLink: `https://${H.klub}`,
     },
     swagger: {
         status: 1,

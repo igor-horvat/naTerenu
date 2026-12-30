@@ -60,8 +60,13 @@ describe('the guard: a typed address cannot open a feature that is off', () => {
         const named = [...MOJE_MENU, ...KLUB_MENU].filter((m) => m.feature).map((m) => [m.key, m.feature]);
         // task 72: Privatni sati in both modes name the lessons
         // task 73: Rang-lista and Klub › Rang-liste name the ladder; task 74: Turniri and Klub › Turniri the tournaments
+        // task 79: Klub › Utakmice names the matches (a team sport's); "Moje" has no row, a match opens from its event
         assert.deepEqual(named, [['bookCourt', 'booking'], ['lessons', 'lessons'], ['ladder', 'ladder'], ['tournaments', 'tournaments'], ['kLessons', 'lessons'], ['kCourts', 'booking'],
-            ['kLadders', 'ladder'], ['kTournaments', 'tournaments']]);
+            ['kLadders', 'ladder'], ['kTournaments', 'tournaments'], ['kMatches', 'matches']]);
+        assert.equal(featureOfScreen({ screen: 'klubMatches' }), 'matches');
+        assert.equal(featureOfScreen({ screen: 'teamMatch', eventID: 4, date: '2027-03-06' }), null, 'one match opens from its event and its alerts: not a row\'s screen');
+        assert.equal(featureOfScreen({ screen: 'teamMatch', teamMatchID: 9 }), null);
+        assert.equal(screenBlocked({ screen: 'klubMatches' }, ctx('klub', tk), true), true, 'TK Primjer (tennis) has no matches');
         assert.equal(featureOfScreen({ screen: 'tournaments' }), 'tournaments');
         assert.equal(featureOfScreen({ screen: 'klubTournaments' }), 'tournaments');
         assert.equal(featureOfScreen({ screen: 'tournaments', eventID: 4 }), null, 'one event opens from a match and an alert: not a row\'s screen');
@@ -97,7 +102,7 @@ describe('the guard: a typed address cannot open a feature that is off', () => {
     it('the sources: YouScreen passes the gate, AppContent pops a blocked screen, the store keeps the features', () => {
         assert.match(code('screens/YouScreen/index.tsx'), /menuView\(mode, rolesOf\(activeClub\), \(m\) => menuItemShown\(m, \{ mode, activeClubID, features \}\)\)/);
         assert.match(code('App.tsx'), /if \(screenBlocked\(currentScreen, \{ mode, activeClubID: activeClubIDForGate, features: clubFeatures \}, clubsLoaded\)\) popScreen\(\);/);
-        assert.match(code('hooks/useClubs.ts'), /setMine\(res\.data\.clubs \?\? \[\], res\.data\.roles \?\? \[\], res\.data\.ActiveClubID \?\? null, res\.data\.sports \?\? \[\], res\.data\.features \?\? \[\]\)/);
+        assert.match(code('hooks/useClubs.ts'), /setMine\(res\.data\.clubs \?\? \[\], res\.data\.roles \?\? \[\], res\.data\.ActiveClubID \?\? null, res\.data\.sports \?\? \[\], res\.data\.features \?\? \[\],\s*res\.data\.readOnly \?\? \[\]\)/);
         assert.match(code('navigation/appTabs.ts'), /feature\?: ClubFeatureKey;/);
     });
 });

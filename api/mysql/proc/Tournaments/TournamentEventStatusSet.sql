@@ -38,7 +38,12 @@ MyProc:BEGIN
     IF myboard = 0 THEN
         SELECT 117002 AS exit_code; LEAVE MyProc;
     END IF;
-    CALL `ClubWriteCheck`(myclub, mycode);
+    IF IFNULL(_Status, '') = 'cancelled' THEN
+        -- plan-open: withdraw: an event may always be cancelled, the entry fees go back
+        CALL `ClubWriteCheck`(myclub, mycode);
+    ELSE
+        CALL `ClubFeatureWriteCheck`(myclub, 'tournaments', mycode);
+    END IF;
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

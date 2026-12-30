@@ -15,8 +15,9 @@
 # (The sign-up path -- a NEW account, the mailed link, back on the form with the text kept, sent -- is e2eTask06.sh.)
 #
 #   bash bin/e2eTask11ui.sh     # needs: the API (5190), the app's web build's preview (4975: npm run build:web &&
-#                               # npm run preview:web), the console's preview of a CODE build (4973: npm run
-#                               # build:code && npm run preview) and the site's (4974: the same)
+#                               # npm run preview:web), the clubs' console's preview of a CODE build (4976: npm run
+#                               # build:klub:code && npm run preview:klub; task 75) and the site's (4974: npm run build:code &&
+#                               # npm run preview)
 #
 # * The CODE PROFILE ONLY. It WRITES to the local database: accounts e2e11u-<run>-*@example.com and one club.
 # * Prints PASS / FAIL per check and exits 1 if any failed. Screenshots: /tmp/nt11/shots/.
@@ -54,7 +55,7 @@ uidOf(){ $Q -N -e "SELECT UserID FROM Users WHERE Email='$(E $1)'"; }
 PW='Proba2026x'
 E(){ echo "e2e11u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SITE="${SITE:-http://localhost:4974}"
 SHOTS=/tmp/nt11/shots; mkdir -p "$SHOTS"
 SLUG="e11u-$RUN"
@@ -85,13 +86,13 @@ shot(){ echo "{\"shot\":\"$SHOTS/$1.png\",\"width\":${2:-390},\"height\":${3:-84
 # Task 61: the sign-up form is one question per screen, each an inner level; the TOP level's ‹ Natrag is the last in the page
 backTop(){ echo "{\"eval\":\"([...document.querySelectorAll('[data-testid=header-back]')].pop().click(), true)\",\"as\":\"_\"}"; }
 cw(){ echo "$(w $1),$(c $1)"; }
-gos(){ echo "{\"goto\":\"$SRV$1\"}"; }
+gos(){ echo "{\"goto\":\"$KLUB$1\"}"; }
 ws(){ echo "{\"wait\":\"$1\",\"timeout\":${2:-15000}}"; }
 cs(){ echo "{\"click\":\"$1\"}"; }
 srvIn(){ echo "{\"size\":[1280,900]},$(gos /login),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 spa(){ echo "{\"eval\":\"(history.pushState({}, '', '$1'), window.dispatchEvent(new PopStateEvent('popstate')), true)\",\"as\":\"_\"}"; }
 BODYTXT='{"eval":"document.body.textContent","as":"body"}'
-for u in "$APP" "$SRV" "$SITE"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB" "$SITE"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 
 echo "== run $RUN"
 $Q -e "DELETE FROM Log4Procedures" 2>/dev/null

@@ -14,6 +14,12 @@ restored and in `s3://staronaut-backups/naTerenu-dev/daily/`; the uptime test ma
 is the setup to do, in order (PLAN §10 steps 13 and 16). The per-release steps are `../ORDERTODO.md`; **the order of everything left before
 the pilot goes live -- this runbook is part B of it -- is `../../docs/GO-LIVE.md`**.
 
+**Since task 76 (2026-12-23, written, not carried out): the clubs' console has hosts of its own**, `klub.naterenu.app` and
+`klub.dev.naterenu.app` (task 75 split the console: klub for a club's board, admin for us). §4 and §5 below name them for a box
+built from nothing; **this box already runs §1–§7 for dev and has prod's DNS, vhosts and certificate, so the two names are added
+by §4b, "Adding klub to a running box"** (two A records, two new vhosts, the certificate expanded keeping all nine old names, the
+first dev deploy, a read-only check), not by running §4 again.
+
 **How to use it.** Every step is a block to paste. Prompts are pre-answered (`printf 'YES\n' | …`);
 where a password is asked, that line is the LAST of its block. Each round ends with a **read-only
 check** and a table of what each line should show: paste the check and send its output back.
@@ -41,7 +47,8 @@ and the front ends' deploy scripts.
 | backups off the box| `s3://staronaut-backups/naTerenu-prod/daily/` | `s3://staronaut-backups/naTerenu-dev/daily/` |
 | API                | `api.naterenu.app`                         | `api.dev.naterenu.app`                       |
 | app on the web     | `app.naterenu.app` (the claim letters' host) | `app.dev.naterenu.app`                       |
-| console (srv)      | `admin.naterenu.app`                       | `admin.dev.naterenu.app`                     |
+| our admin's console (srv, ours only) | `admin.naterenu.app`     | `admin.dev.naterenu.app`                     |
+| the clubs' console (klub, task 75; a club's board) | `klub.naterenu.app` | `klub.dev.naterenu.app`            |
 | site (web)         | `naterenu.app`, `www.naterenu.app`         | `dev.naterenu.app` (noindex)                 |
 | uptime check       | Route 53 health checks + an e-mail alarm (the box from outside) and `bin/uptimeCheck.sh` (cron on the box, mails) | `bin/uptimeCheck.sh` (cron on the box, mails) |
 | app bundle         | `com.staronaut.naterenu` (task 34; final) | `com.staronaut.naterenu.dev`                |
@@ -59,9 +66,12 @@ its own home's `.env` and refuses to run if it is missing or disagrees with the 
 different secrets: UserIDs repeat across the two databases, so a shared `JWT_SECRET` makes a dev
 token a valid prod login.
 
-**The laptop's exports** take `TARGET=dev` (default) or `TARGET=prod` and ship up to four
-archives (the API, srv, the site, the app's web build; the API's carries the front ends' server
-scripts too). The API archive is the same for both targets; the front ends are compiled per target.
+**The laptop's exports** take `TARGET=dev` (default) or `TARGET=prod` and ship up to five
+archives (the API, our admin's console `srv_`, the clubs' console `klub_` since task 76, the site, the
+app's web build; the API's carries the front ends' server scripts too). The API archive is the same
+for both targets; the front ends are compiled per target. The console is one source built twice
+(task 75): both archives deploy with `bin/deploySrvVersion.sh` (`--klub` for the clubs'), each into its
+own docroot, and the script refuses the other console's archive and the other environment's bundle.
 
 ---
 
@@ -452,11 +462,13 @@ for H in Prod:prod Dev:dev; do (set -a; . ~/naTerenu_${H#*:}/.env; set +a; MYSQL
 
 ## 4. Apache: the vhosts, DNS A records, certificates (CloudShell, then the box)
 
-**First the A records** (CloudShell; all nine names at the box's Elastic IP):
+**On a box that already runs (this one) do not run §4 again: §4b adds the two klub names.** On a new box, all of §4.
+
+**First the A records** (CloudShell; all eleven names at the box's Elastic IP; the two `klub` names since task 76):
 
 ```bash
 ZONE=$(aws route53 list-hosted-zones-by-name --dns-name naterenu.app --query 'HostedZones[0].Id' --output text | cut -d/ -f3); CH=""
-for n in naterenu.app www.naterenu.app api.naterenu.app app.naterenu.app admin.naterenu.app dev.naterenu.app api.dev.naterenu.app app.dev.naterenu.app admin.dev.naterenu.app; do
+for n in naterenu.app www.naterenu.app api.naterenu.app app.naterenu.app admin.naterenu.app klub.naterenu.app dev.naterenu.app api.dev.naterenu.app app.dev.naterenu.app admin.dev.naterenu.app klub.dev.naterenu.app; do
   CH="$CH{\"Action\":\"UPSERT\",\"ResourceRecordSet\":{\"Name\":\"$n\",\"Type\":\"A\",\"TTL\":300,\"ResourceRecords\":[{\"Value\":\"63.185.243.214\"}]}},"; done
 aws route53 change-resource-record-sets --hosted-zone-id "$ZONE" --change-batch "{\"Comment\":\"Na Terenu hosts\",\"Changes\":[${CH%,}]}" --query 'ChangeInfo.Status' --output text
 ```
@@ -525,9 +537,11 @@ static naterenuweb           naterenu.app            '    ServerAlias www.natere
 ' ''
 static naterenuapp           app.naterenu.app        '' ''
 static naterenuadmin         admin.naterenu.app      '' "$NOINDEX"
+static naterenuklub          klub.naterenu.app       '' "$NOINDEX"
 static naterenudev-web       dev.naterenu.app        '' "$NOINDEX"
 static naterenudev-app       app.dev.naterenu.app    '' "$NOINDEX"
 static naterenudev-admin     admin.dev.naterenu.app  '' "$NOINDEX"
+static naterenudev-klub      klub.dev.naterenu.app   '' "$NOINDEX"
 sudo httpd -t && sudo systemctl reload httpd
 ```
 
@@ -536,32 +550,211 @@ sudo httpd -t && sudo systemctl reload httpd
 none yet):
 
 ```bash
-sudo certbot --apache --redirect -d naterenu.app -d www.naterenu.app -d api.naterenu.app -d app.naterenu.app -d admin.naterenu.app \
-    -d dev.naterenu.app -d api.dev.naterenu.app -d app.dev.naterenu.app -d admin.dev.naterenu.app
+sudo certbot --apache --redirect --cert-name naterenu.app -d naterenu.app -d www.naterenu.app -d api.naterenu.app -d app.naterenu.app \
+    -d admin.naterenu.app -d klub.naterenu.app -d dev.naterenu.app -d api.dev.naterenu.app -d app.dev.naterenu.app \
+    -d admin.dev.naterenu.app -d klub.dev.naterenu.app
 ```
 
 Round 4's check (the box, read-only):
 
 ```bash
 sudo httpd -S 2>&1 | grep -E 'namevhost .*naterenu' | sed 's/^ *//' | sort -u
-for h in naterenu.app www.naterenu.app app.naterenu.app admin.naterenu.app api.naterenu.app dev.naterenu.app app.dev.naterenu.app admin.dev.naterenu.app api.dev.naterenu.app; do printf '%-24s %s\n' $h "$(curl -s -o /dev/null -w '%{http_code} %{ssl_verify_result}' https://$h/)"; done
+for h in naterenu.app www.naterenu.app app.naterenu.app admin.naterenu.app klub.naterenu.app api.naterenu.app dev.naterenu.app app.dev.naterenu.app admin.dev.naterenu.app klub.dev.naterenu.app api.dev.naterenu.app; do printf '%-24s %s\n' $h "$(curl -s -o /dev/null -w '%{http_code} %{ssl_verify_result}' https://$h/)"; done
 sudo certbot certificates 2>/dev/null | grep -E 'Domains|Expiry' | head -4; sudo httpd -M 2>/dev/null | grep -cE 'rewrite|headers|proxy_module|proxy_http|proxy_wstunnel|ssl'
 curl -s -o /dev/null "https://dev.naterenu.app/u/00000000-0000-4000-8000-000000000000?token=x"; sleep 1; sudo grep -cE '/(u|invite|p|newpassword|verifyemail)/|\?' /var/log/httpd/naterenudev-web-access.log
 ```
 
 | line | should show |
 |---|---|
-| `httpd -S` | each of the nine hosts with `port 443 namevhost …` and `port 80 namevhost …` (www as an alias) |
+| `httpd -S` | each of the eleven hosts with `port 443 namevhost …` and `port 80 namevhost …` (www as an alias) |
 | the `curl` lines | static hosts `403 0` (an empty docroot) or `200 0`; the API hosts `503 0` (nothing on 5191 / 5192 yet). `0` = a valid certificate |
-| `certbot certificates` | the nine names, expiry in ~90 days (renewed by `/etc/cron.d/certbot`) |
+| `certbot certificates` | the eleven names, expiry in ~90 days (renewed by `/etc/cron.d/certbot`) |
 | the module count | `6` |
 | the last `grep -c` (a made-up slip link opened once) | `0`: the link's path and its query string are not in the access log (task 32) |
 
 ---
 
+## 4b. Adding klub to a running box (task 76; written, not carried out)
+
+The clubs' console (task 75) gets two hosts of its own, `klub.naterenu.app` and `klub.dev.naterenu.app`, on this box, which
+already runs dev and has prod's DNS, vhosts and certificate (§4, 2026-12-18). **Do not run §4 again**: these steps touch only
+the two new names. **The order matters**: `klub.dev.naterenu.app` answers first (steps 1-4); then what sends people there --
+our admin's console (since task 75 it sends a board's `/club/...` and `/app-only` to klub), the API (its CORS lets klub's page
+in, and its mails link to klub: `fixLinks.klubLink`), the site's "Prijava za upravu kluba" and the web app's "Otvori konzolu"
+(step 5); last the phone app's update (step 7). Until step 5 the board keeps working at `admin.dev.naterenu.app`, as deployed
+with 0.0.2. Prod gets its DNS, vhost and certificate now and its first klub deploy with prod's first deploy (§5).
+
+**1. The two A records** (CloudShell; UPSERT, so pasting it twice changes nothing; the other nine records are not touched):
+
+```bash
+ZONE=$(aws route53 list-hosted-zones-by-name --dns-name naterenu.app --query 'HostedZones[0].Id' --output text | cut -d/ -f3); echo "zone: $ZONE"
+aws route53 change-resource-record-sets --hosted-zone-id "$ZONE" --query 'ChangeInfo.Status' --output text --change-batch '{"Comment":"Na Terenu klub hosts (task 76)","Changes":[
+ {"Action":"UPSERT","ResourceRecordSet":{"Name":"klub.naterenu.app","Type":"A","TTL":300,"ResourceRecords":[{"Value":"63.185.243.214"}]}},
+ {"Action":"UPSERT","ResourceRecordSet":{"Name":"klub.dev.naterenu.app","Type":"A","TTL":300,"ResourceRecords":[{"Value":"63.185.243.214"}]}}]}'
+aws route53 list-resource-record-sets --hosted-zone-id "$ZONE" --query "ResourceRecordSets[?Type=='A'].[Name,ResourceRecords[0].Value]" --output text
+```
+
+Expect `PENDING`, then eleven A lines, every one `63.185.243.214`, `klub.naterenu.app.` and `klub.dev.naterenu.app.` among them.
+
+**2. The two vhosts** (the box). First the names must answer from the box (a minute after step 1; ask again if a line is empty):
+
+```bash
+dig +short klub.naterenu.app; dig +short klub.dev.naterenu.app
+```
+
+Both `63.185.243.214`. Then §4's `static()` (copied here unchanged, so the block stands alone), and the two files, only if no
+klub vhost is there yet (an existing file is never overwritten); both `noindex`, like admin:
+
+```bash
+static() { sudo mkdir -p /var/www/$2 && sudo chown ec2-user: /var/www/$2
+sudo tee /etc/httpd/conf.d/$1.conf > /dev/null <<EOF
+<VirtualHost *:80>
+    ServerName $2
+$3    DocumentRoot /var/www/$2
+    <Directory "/var/www/$2">
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+$4    ErrorLog  /var/log/httpd/$1-error.log
+    # No link's secret in the access log (task 32): the path without its query string (%U, not %r), no Referer (a page
+    # at /u/<token> sends its own address as the Referer of every file it loads), and a request whose path IS a secret
+    # is not logged here at all -- the API logs it itself with the token cut (startEnd.middleware.ts). (`expr=-z`: an
+    # exclamation mark in a pasted heredoc would be bash's history expansion.)
+    SetEnvIf Request_URI "^/(u|invite|p|newpassword|verifyemail)/" naterenu_secret
+    SetEnvIf Request_URI "^/api/v1/(invites|public/slips|user/verifyemail)/" naterenu_secret
+    CustomLog /var/log/httpd/$1-access.log "%h %l %u %t \"%m %U %H\" %>s %b \"%{User-Agent}i\"" "expr=-z reqenv('naterenu_secret')"
+</VirtualHost>
+EOF
+}
+NOINDEX='    Header always set X-Robots-Tag "noindex, nofollow"
+'
+if ls /etc/httpd/conf.d/ | grep -q klub; then echo "STOP: a klub vhost is already there:"; ls /etc/httpd/conf.d/ | grep klub
+else static naterenuklub          klub.naterenu.app       '' "$NOINDEX" \
+  && static naterenudev-klub      klub.dev.naterenu.app   '' "$NOINDEX" \
+  && sudo httpd -t && sudo systemctl reload httpd && echo "klub vhosts: OK"; fi
+```
+
+Expect `Syntax OK` and `klub vhosts: OK`.
+
+**3. The certificate, expanded** (the box). certbot's `--cert-name` with `-d` REPLACES the certificate's list of names, so the
+new list must hold all nine old ones. First a look (read-only):
+
+```bash
+sudo certbot certificates 2>/dev/null | grep -E 'Certificate Name|Domains|Expiry'
+```
+
+Expect `Certificate Name: naterenu.app`, the nine names, `Expiry Date: 2027-03-18 …`. Then the expansion, which runs only when
+every old name is in the new list and there are exactly nine of them now (otherwise it stops and says so: send the output back);
+`--non-interactive` answers certbot's "update the certificate?" with its default, yes:
+
+```bash
+CERT=naterenu.app
+NAMES="naterenu.app www.naterenu.app api.naterenu.app app.naterenu.app admin.naterenu.app klub.naterenu.app dev.naterenu.app api.dev.naterenu.app app.dev.naterenu.app admin.dev.naterenu.app klub.dev.naterenu.app"
+OLD=$(sudo certbot certificates --cert-name "$CERT" 2>/dev/null | sed -n 's/^ *Domains: //p'); MISSING=""
+for d in $OLD; do case " $NAMES " in *" $d "*) ;; *) MISSING="$MISSING $d" ;; esac; done
+echo "now: $(echo $OLD | wc -w) names; old names missing from the new list:${MISSING:- none}"
+if [ -z "$MISSING" ] && [ "$(echo $OLD | wc -w)" -eq 9 ]; then
+  sudo certbot --apache --redirect --expand --non-interactive --cert-name "$CERT" $(printf -- '-d %s ' $NAMES)
+else echo "STOP: the certificate is not the nine names this block expects; nothing was changed"; fi
+```
+
+Expect `now: 9 names; old names missing from the new list: none`, then certbot's "Successfully deployed certificate" for the
+two klub vhosts and "Congratulations! You have successfully enabled HTTPS". `https://klub.dev.naterenu.app/` answers `403` now (an
+empty docroot).
+
+**4. The first klub deploy, dev** (the laptop, then the box). The laptop builds the clubs' console for dev, checks the bundle
+(`checkSrvBundle.sh`: dev's API only, klub's build mark, none of our admin's routes) and copies `klub_dev_<stamp>.tar.bz2` to
+`~/naTerenu_dev/exports/`:
+
+```bash
+cd ~/_mycode/naTerenu/app && TARGET=dev bash bin/exportSrvToAWSgen.sh --klub
+```
+
+The box: dev's `bin/` still has 0.0.2's deploy script, which knows no `--klub`, so the three scripts come out of the archive
+first (the next API deploy brings the same three in its own archive):
+
+```bash
+cd ~/naTerenu_dev && K=$(ls -t exports/klub_dev_*.tar.bz2 | head -1) && echo "klub archive: $K" \
+  && tar xvfj "$K" bin/deploySrvVersion.sh bin/basicSrvExports.sh bin/checkSrvBundle.sh \
+  && bash bin/deploySrvVersion.sh --klub "$K"
+```
+
+Expect `console : klub, the clubs' console  (klub.dev.naterenu.app)`, `docroot : /var/www/klub.dev.naterenu.app`, `==> bundle  :
+… for dev, API https://api.dev.naterenu.app`, `docroot is empty, nothing to back up`, then `/` and `/club/overview` `HTTP 200`, the
+`X-Robots-Tag` line and `DONE`. **Signing in there fails until step 5** (the running API 0.0.2 does not let klub's page in: a
+CORS refusal in the browser); nobody is sent there before step 5. From now on the deploy script refuses an archive made before
+task 76 (it has no `CONSOLE` file); rollbacks are unaffected (they use the docroot backups).
+
+**5. The release: the API, both consoles, the site, the web app** (0.0.2 update 1 also carries tasks 77–84: the transforms 27–34, DB
+version 26 → 34, with the API stopped). On the laptop, after
+`../ORDERTODO.md` §1-§5 (the checks, `/changes`, the commit of the update) and this file's "Before every deploy":
+
+```bash
+cd ~/_mycode/naTerenu/api && bash bin/exportVersionToAWSgen.sh
+```
+
+The box, in this order (the API first: its CORS and its links; then the consoles; then what links to klub):
+
+```bash
+cd ~/naTerenu_dev && echo "SELECT MAX(Version) FROM VersionDB;" | bash bin/connectToDB.sh \
+  && bash bin/prepareThatVersion.sh "$(ls -t exports/api_dev_*.tar.bz2 | head -1)" \
+  && pm2 stop naTerenuApiDev \
+  && bash bin/backupDatabase.sh \
+  && ( for n in 26 27 28 29 30 31 32 33; do bash bin/importInDBFromFile.sh -f mysql/transform/ver${n}_to_ver$((n+1)).sql || { echo "STOP at ver${n}: send the output back"; exit 1; }; done ) \
+  && bash bin/saveProceduresInDB.sh \
+  && bash bin/runWorkingToRunning.sh
+cd ~/naTerenu_dev && bash bin/deploySrvVersion.sh "$(ls -t exports/srv_dev_*.tar.bz2 | head -1)" \
+  && bash bin/deploySrvVersion.sh --klub "$(ls -t exports/klub_dev_*.tar.bz2 | head -1)" \
+  && bash bin/deployWebVersion.sh "$(ls -t exports/web_dev_*.tar.bz2 | head -1)" \
+  && bash bin/deployAppWebVersion.sh "$(ls -t exports/appweb_dev_*.tar.bz2 | head -1)"
+```
+
+The `connectToDB.sh` line says `26` (another number: stop, and start the loop at that one); the last import says "database version now
+34"; each deploy ends `DONE`. **Going back to the dump this block made** (version 26, so its `MemberCredits` view stops a plain restore
+with `ERROR 1166`): restore it with `mysql --force …`, then `bash bin/importInDBFromFile.sh -f mysql/tables/245_MemberCredits.sql`. A dump
+made at 27 or later restores without either.
+
+**6. The check** (the box, read-only):
+
+```bash
+sudo httpd -S 2>&1 | grep -E 'namevhost klub' | sed 's/^ *//' | sort -u
+for h in klub.dev.naterenu.app klub.naterenu.app admin.dev.naterenu.app dev.naterenu.app app.dev.naterenu.app; do printf '%-24s %s\n' $h "$(curl -s -o /dev/null -w '%{http_code} %{ssl_verify_result}' https://$h/)"; done
+sudo certbot certificates --cert-name naterenu.app 2>/dev/null | grep -E 'Domains|Expiry'
+curl -s -o /dev/null -w 'klub deep link %{http_code}\n' https://klub.dev.naterenu.app/club/overview; curl -s -o /dev/null -D - https://klub.dev.naterenu.app/club/overview | grep -i '^x-robots-tag'
+curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: https://klub.dev.naterenu.app' -H 'Access-Control-Request-Method: POST' https://api.dev.naterenu.app/api/v1/login | grep -i '^access-control-allow-origin'
+curl -s -o /dev/null -w 'admin deep link %{http_code}\n' https://admin.dev.naterenu.app/club/members
+cd ~/naTerenu_dev && bash bin/deploySrvVersion.sh --klub --list | tail -3
+grep -o 'naterenu-console:[a-z]*' /var/www/klub.dev.naterenu.app/assets/*.js | sort -u; grep -o 'naterenu-console:[a-z]*' /var/www/admin.dev.naterenu.app/assets/*.js | sort -u
+grep -c 'klub.dev.naterenu.app' /var/www/dev.naterenu.app/assets/*.js | grep -v ':0$'
+curl -s https://api.dev.naterenu.app/api/v1/check/health; echo; curl -s https://api.dev.naterenu.app/api/v1/health; echo
+```
+
+| line | should show |
+|---|---|
+| `httpd -S` | `klub.naterenu.app` and `klub.dev.naterenu.app`, each `port 443 namevhost …` and `port 80 namevhost …` |
+| the `curl` lines | `klub.dev.naterenu.app 200 0`; `klub.naterenu.app 403 0` (prod's docroot is empty until prod's first deploy); the other three `200 0`. `0` = a valid certificate |
+| `certbot certificates` | the eleven names, the expiry ~90 days from step 3 |
+| klub deep link | `200` (the SPA rewrite of the bundle's `.htaccess`), then `X-Robots-Tag: noindex, nofollow` |
+| the CORS preflight | `Access-Control-Allow-Origin: https://klub.dev.naterenu.app` (none = the API is still 0.0.2's: step 5) |
+| admin deep link | `200` (our admin's build sends a board's `/club/...` on to klub in the page) |
+| `--list` | one backup in `klubbackups`: step 4's deploy, saved by step 5's (the empty docroot of step 4 was none) |
+| the two `grep -o` | `naterenu-console:klub` in klub's docroot only, `naterenu-console:staff` in admin's only |
+| the site's `grep -c` | one file with a count of 1 or more: the site's "Prijava za upravu kluba" points at klub.dev |
+| `check/health`, `health` | `{"ok":true,"db":"ok","jobs":"ok","daily":"ok"}`; `"config":"dev"`, `"version"` = `APPVERSION.txt`, `"db":true`, `"schema":34` |
+
+Then in a browser: `https://klub.dev.naterenu.app` -- a president signs in and lands on Pregled; `https://admin.dev.naterenu.app`
+-- our admin signs in; a president who signs in there is sent to klub. `https://dev.naterenu.app` -- "Prijava za upravu kluba" in
+the header and the footer opens klub.dev.
+
+**7. Last, the phone** (the dev app's "Otvori konzolu" opens klub since task 75): the update over the air, `../../PUBLISHNEWdev.md`
+B (`../../ORDERTODO.md` §7).
+
+---
+
 ## 5. The first deploy, dev first (the laptop, then the box)
 
-**The laptop** (checks, then build and ship the four archives to `~/naTerenu_dev/exports`):
+**The laptop** (checks, then build and ship the five archives to `~/naTerenu_dev/exports`):
 
 ```bash
 cd ~/_mycode/naTerenu/api && bash bin/CheckErrorCodes.sh && bash bin/CheckS3UrlColumns.sh && bash bin/CheckEraseCoverage.sh \
@@ -582,6 +775,7 @@ cd ~/naTerenu_dev && bash bin/prepareThatVersion.sh "$(ls -t exports/api_dev_*.t
   && bash bin/saveProceduresInDB.sh \
   && bash bin/runWorkingToRunning.sh
 cd ~/naTerenu_dev && bash bin/deploySrvVersion.sh "$(ls -t exports/srv_dev_*.tar.bz2 | head -1)" \
+  && bash bin/deploySrvVersion.sh --klub "$(ls -t exports/klub_dev_*.tar.bz2 | head -1)" \
   && bash bin/deployWebVersion.sh "$(ls -t exports/web_dev_*.tar.bz2 | head -1)" \
   && bash bin/deployAppWebVersion.sh "$(ls -t exports/appweb_dev_*.tar.bz2 | head -1)"
 ```
@@ -606,7 +800,7 @@ curl -s https://api.dev.naterenu.app/api/v1/health; echo
 curl -s -o /dev/null -w 'docs %{http_code}\n' https://api.dev.naterenu.app/api/v1/docs
 pm2 ls | grep -E 'naTerenuApi(Dev|Prod)'; bash ~/naTerenu_dev/bin/CheckDbTimezones.sh 2>&1 | tail -1
 grep -h "mail transport\|jobs:\|field encryption" ~/naTerenu_dev/logs/$(date +%Y%m)/*.log | tail -3; bash ~/naTerenu_dev/bin/ensureSecrets.sh --check | grep FIELD
-for h in dev.naterenu.app admin.dev.naterenu.app app.dev.naterenu.app; do printf '%-24s %s\n' $h "$(curl -s -o /dev/null -w '%{http_code}' https://$h/)"; done
+for h in dev.naterenu.app admin.dev.naterenu.app klub.dev.naterenu.app app.dev.naterenu.app; do printf '%-24s %s\n' $h "$(curl -s -o /dev/null -w '%{http_code}' https://$h/)"; done
 curl -s -o /dev/null -w 'claim link %{http_code}\n' https://app.dev.naterenu.app/p/ABCDEFGH; free -m | sed -n 2p
 ```
 
@@ -618,7 +812,7 @@ curl -s -o /dev/null -w 'claim link %{http_code}\n' https://app.dev.naterenu.app
 | `pm2 ls` | `naTerenuApiDev` online (prod: `naTerenuApiProd`) |
 | `CheckDbTimezones` | OK |
 | the log lines | `mail transport OK: … authenticated`, `jobs: … minute job(s): reminders`, `field encryption: key #1 loaded`, then `FIELD_ENCRYPTION_KEY: kept` |
-| the three hosts | `200` |
+| the four hosts | `200` |
 | claim link | `200` (the SPA answers every route; the app shows "unknown code") |
 | `free -m` | "available" still ≥ ~300 MB |
 
@@ -643,13 +837,13 @@ the chat roster's notices, a club's export) and **daily steps** from an hour in 
 
 **Then the same in `~/naTerenu_prod`**: on the laptop `printf 'prod\n' | TARGET=prod bash
 bin/exportVersionToAWSgen.sh` (it asks you to type `prod`); on the box the two blocks above with
-`naTerenu_prod`, `api_prod_`, `srv_prod_`, `web_prod_`, `appweb_prod_`, and — **prod's
+`naTerenu_prod`, `api_prod_`, `srv_prod_`, `klub_prod_`, `web_prod_`, `appweb_prod_`, and — **prod's
 `createTablesInDB.sh` wants the database name typed, not YES**: `printf 'naTerenu_prod\n' | bash
 bin/createTablesInDB.sh`. Then the first admin at `https://naterenu.app` and
 `bash ~/naTerenu_prod/bin/connectToDB.sh`.
 
 **Now copy prod's `FIELD_ENCRYPTION_KEY` into the password manager** ("The field-encryption key"
-in §3). From srv (`admin.naterenu.app`, PLAN §3.1 step 3): the first club (its OIB, the
+in §3). From our admin's console (`admin.naterenu.app`, PLAN §3.1 step 3): the first club (its OIB, the
 president's e-mail) and its contract record with the signed data processing agreement.
 
 ---
@@ -702,6 +896,19 @@ chat texts only encrypted): an erased account stays in
 them until they age out (box: 12 months for the monthly tier; the bucket: 365 days). A restore
 never runs into a live schema: into `<db>_restoretest` first (`backupDatabase.sh --verify`), then
 `bin/importInDBFromFile.sh`.
+
+**Secret votes and MySQL's own logs (task 81, PLAN §4.26 "The limits").** A dump holds no link between a voter and a secret choice
+(the box's rows carry a random key, no member and no time). MySQL's own logs can: **the binary log** (on by default in MySQL 8,
+kept `binlog_expire_logs_seconds`, 30 days by default) and **the general log** (off by default) keep every insert in its order and
+transaction, and a cast writes the voter's `VoteCasts` row and the box's rows in one transaction. Read what the box has (read-only):
+
+```bash
+mysql -u root -p -e "SELECT @@log_bin, @@binlog_expire_logs_seconds, @@general_log, @@slow_query_log, @@log_output"
+```
+
+Whether to switch the binary log off or shorten it is **the owner's decision** (the MySQL is the box's, shared with the other
+apps, and the binary log also serves a recovery to a point in time): `ORDERTODO.md` › *Waiting for you*, task 81. Keep the
+general log off. Until then PLAN §4.26 says what a person with root on the box could still read.
 
 ### Restoring one (by hand, deliberately; for dev the same with `dev`)
 
@@ -839,7 +1046,8 @@ last run and its counts) and the mail log; `GET /api/v1/check` names the last da
 signature changes, `backupDatabase.sh` first, `prepareThatVersion.sh`, each missing transform in
 order (start above `SELECT MAX(Version) FROM VersionDB`; each `importInDBFromFile.sh` then ends
 "database version now N", task 41), `saveProceduresInDB.sh`, `runWorkingToRunning.sh`, then the
-front ends — dev first, prod after the same checks.
+front ends (our admin's console, the clubs' console with `--klub`, the site, the web app) — dev first, prod after the same
+checks.
 
 ## Rollback
 
@@ -849,8 +1057,9 @@ front ends — dev first, prod after the same checks.
   cd ~/naTerenu_prod && P=$(ls -t exports/api_prod_*.tar.bz2 | sed -n 2p) && echo "back to $P" \
     && bash bin/prepareThatVersion.sh "$P" && bash bin/saveProceduresInDB.sh && bash bin/runWorkingToRunning.sh
   ```
-- **A front end:** `bash bin/deploySrvVersion.sh --rollback` (also `deployWebVersion.sh`,
-  `deployAppWebVersion.sh`; each asks `[y/N]`: `printf 'y\n' | bash bin/deploySrvVersion.sh --rollback`).
+- **A front end:** `bash bin/deploySrvVersion.sh --rollback` (the clubs' console: `bash bin/deploySrvVersion.sh --klub
+  --rollback`, its own backups in `klubbackups/`; also `deployWebVersion.sh`, `deployAppWebVersion.sh`; each asks `[y/N]`:
+  `printf 'y\n' | bash bin/deploySrvVersion.sh --rollback`, `printf 'y\n' | bash bin/deploySrvVersion.sh --klub --rollback`).
 - **A schema change (a transform):** transforms go forward only. Take the API back as above AND
   the database to the dump `backupDatabase.sh` made just before the release: stop pm2, restore it
   into `<db>_restoretest` and check it, then `printf 'naTerenu_prod\n' | bash bin/importInDBFromFile.sh

@@ -48,7 +48,7 @@ it.
 | **api** | `api/` | NestJS + MySQL (mysql2); logic and access checks in stored procedures; socket.io, Expo push, SES, S3, PDF (slips, books, lists), the jobs worker. It builds the slips, reads the bank statements and keeps the audit of sensitive data | everything below | the Staronaut box (dev, prod) |
 | **app** | `app/src/naTerenuApp/` | Expo (React Native) app, Zustand navigation (not expo-router). Parents, players, coaches and the board in one app | everyone, every day | App Store, Google Play |
 | **app on the web** | same folder, `expo export --platform web` | the same app in the browser (naRedu task 05, mojaRunda task 08), **so a parent can sign a child up, answer an invitation or open a slip without installing**, and a coach or treasurer can work on a laptop | parents without the app; staff at a desk | static files on the box |
-| **srv** | `app/src/naTerenuSrv/` | Vite + React console, for management | the club's board (president, treasurer, secretary); our admin | static files on the box |
+| **srv** | `app/src/naTerenuSrv/` | Vite + React console, for management, **built twice since task 75**: `klub` for the clubs, `staff` for us (§2.5) | the club's board (president, treasurer, secretary) on klub; our admin on admin | static files on the box, two hosts |
 | **web** | `app/src/naTerenuWeb/` | Vite + React site, for information: landing, a club's public page, the slip by link, legal texts, mailed token pages | the public, parents | static files on the box |
 | **library** | `app/src/library/` | shared providers, services, forms, types (the Vite apps deep-import only) | all three front ends | — |
 | **assets** | `app/src/assets/` | i18n (hr, en), help articles, icons drawn in code | all three front ends | — |
@@ -90,7 +90,8 @@ naTerenu/
   (Proposal; a placeholder until the name is checked).
 - **Expo account (`owner`):** the team **`staronauts-team`**, for both EAS projects (dev, prod;
   §8 decision 13). Until task 34 this plan said a personal Expo account (§10 step 14).
-- **Version gate** `AppName` values: `naterenu` (the app, native and web), `srv`, `web`.
+- **Version gate** `AppName` values: `naterenu` (the app, native and web), `srv`, `web`. **Both console builds
+  (klub and admin, task 75) send `srv`**: one version gate, one session length (8 hours), the same sessions list.
 - **Code is in English** (tables, procedures, routes); the user interface is Croatian first, then
   English. The glossary (§1.7) gives the code name for each term.
 - **Module names in the UI** (IDEA): Svlačionica (chat), Blagajna (treasury), Uprava (the board's
@@ -105,7 +106,8 @@ Reserved in `~/_mycode/_docs/PORTS.txt` on 11.11.2026 (marked "reserved, not bui
 | API | **5190** | **5191** (127.0.0.1) | **5192** (127.0.0.1) |
 | Metro (the app, also `npm run web`) | **8095** | — | — |
 | The app's web build, preview | **4975** | static | static |
-| srv (Vite dev / preview) | **5973** / **4973** | static | static |
+| srv, admin's build (Vite dev / preview) | **5973** / **4973** | static | static |
+| srv, klub's build (Vite dev / preview; task 75) | **5975** / **4976** | static | static |
 | web (Vite dev / preview) | **5974** / **4974** | static | static |
 | MySQL | 3306 | 3306 (127.0.0.1) | 3306 (127.0.0.1) |
 
@@ -145,10 +147,19 @@ different domain is a change in four files (and the deploy scripts' host pattern
 |---|---|---|---|
 | API | `http://localhost:5190` | `https://api.dev.naterenu.app` | `https://api.naterenu.app` |
 | The app on the web | `http://localhost:8095`, preview `:4975` | `https://app.dev.naterenu.app` | `https://app.naterenu.app` |
-| srv (console) | `:5973` / `:4973` | `https://admin.dev.naterenu.app` | `https://admin.naterenu.app` |
+| srv, klub (the clubs' console; task 75) | `:5975` / `:4976` | `https://klub.dev.naterenu.app` | `https://klub.naterenu.app` |
+| srv, admin (ours only) | `:5973` / `:4973` | `https://admin.dev.naterenu.app` | `https://admin.naterenu.app` |
 | web (site) | `:5974` / `:4974` | `https://dev.naterenu.app` | `https://naterenu.app` (+ `www`) |
 
 Static files go to `/var/www/<host>`; Apache proxies the API hosts to 127.0.0.1:5191 / 5192.
+
+**The console has two addresses since task 75** (the owner, 23 Dec 2026): the club's board works on **klub**, and
+**admin** is ours only. They are two builds of one project (§2.5). The links a mail or the app gives to the board (the
+obligations' fixes, a club request approved, the background digest, the coach warnings, "Otvori konzolu") go to klub
+(`fixLinks.klubLink` in the API, `web.srvUrl` in the app). Old `/club/...` and `/app-only` addresses on admin send the
+browser on to the same path and query on klub. Putting the klub host on the server is task 76 (written 23 Dec 2026, not
+carried out): its own archive and deploy (`klub_`, `deploySrvVersion.sh --klub`), `api/docs/RUNBOOK-environments.md` §4b on the
+running box, and the site's **"Prijava za upravu kluba"** (header and footer) to the profile's klub. **No public page links admin.**
 
 **The links** (Proposal):
 
@@ -172,13 +183,14 @@ Static files go to `/var/www/<host>`; Apache proxies the API hosts to 127.0.0.1:
   is due, an announcement). Server side as weAndMe, app side as naRedu restored it. No push on the
   web; the socket covers an open page, and e-mail covers the rest.
 - `expo-camera`: scanning a claim code's QR from the club's letter (on the web the phone's camera
-  opens the link anyway). Later: QR check-in, tickets.
+  opens the link anyway), and since task 78 the membership cards at check-in (§4.23). Later: tickets.
 - `expo-document-picker` / `expo-image-picker`: a photo of a bill for a treasury entry, a photo in
   chat, a document for a decision.
 - `expo-sharing`, `expo-clipboard`: sharing the slip's PDF or image to a banking app, copying the
   IBAN, the reference and the amount.
 - A PDF417 renderer that works on native and web for the slip on screen (the API renders the
-  symbol; the app shows the image), and `react-native-qrcode-svg` for QR.
+  symbol; the app shows the image). QR: the membership card's code is drawn in the app with the pure-JS `qrcode`
+  matrix on `react-native-svg`, and checked with `@noble/hashes` (task 78: no native module).
 - API side: `pdfkit` with Noto Sans (č ć đ š ž) and the PDF417 encoder, as iZgrada's
   `common/pdf/`; an XML parser for camt.053; an Excel reader and writer (`read-excel-file` and the
   writer in iZgrada's `buildings/import/`).
@@ -281,7 +293,7 @@ The rule (Proposal; open question 7): **the phone is for the week, the console i
 paperwork**. Whatever a parent or a coach needs is in the app, and so in its web build. Whatever
 needs a table, a file or a printer is in srv. The site needs no account.
 
-| | **app** (store) | **app on the web** | **srv** | **web** (site) |
+| | **app** (store) | **app on the web** | **srv** (klub; our admin: admin, task 75) | **web** (site) |
 |---|---|---|---|---|
 | **Parent** | Home per child (next event with RSVP, open fees, news, warnings), the schedule, chat, announcements, fees with the slip (barcode, copy, share), consents, the child's attendance and medical dates, polls, my children (add a child, the child's other adults) | The same. Reached from the mailed links too: the sign-up form, the claim code, RSVP, the slip. **No push**; e-mail instead | — | The club's page, the slip by link `/u/<token>`, the invitation page, legal texts |
 | **Player (16+)** | as parent, for themself | same | — | same |
@@ -344,7 +356,7 @@ Srednja · Veća) scales them, and at every step no target is under 44 pt and no
 
   | Izbornik | first level | under Više |
   |---|---|---|
-  | "Moje" (everyone, whatever the roles) | Moja djeca, Moji klubovi, Članarine i uplate, Obavijesti, Pomoć, Postavke, Prijavi zabrinutost | Privole, Odluke kluba, Posebno uvjerenje, Prijava kluba |
+  | "Moje" (everyone, whatever the roles) | Moja djeca, Moji klubovi, Članarine i uplate, Obavijesti, Pomoć, Postavke, Prijavi zabrinutost | Privole, Odluke kluba, Glasanja (task 80), Volontiranje (task 83), Posebno uvjerenje, Prijava kluba |
   | "Klub", president | Termini, Dolasci, Popis grupe, Obavijesti kluba, Ankete, Upisi, Članovi | Dužnici, Blagajna, Liječničke svjedodžbe, Obveze kluba, Odluke, Zaštita djece |
   | "Klub", treasurer | Članovi | Dužnici, Blagajna, Obveze kluba, Odluke, Zaštita djece |
   | "Klub", secretary | Termini, Dolasci, Obavijesti kluba, Ankete, Upisi, Članovi | Liječničke svjedodžbe, Obveze kluba, Odluke, Zaštita djece |
@@ -394,7 +406,10 @@ Srednja · Veća) scales them, and at every step no target is under 44 pt and no
     tile that switches to "Klub", the memberships and my sign-up requests as rows → pages, a club's invitation a tile → its
     page, under Više the claim code, join another and register a club. **Članarine i uplate** (task 58): each member a row →
     the open charges as rows, each → its Uplatnica, and Više › Ostala terećenja, Uplate, Kartica (§4.3, §4.4). Under Više:
-    **Privole** (§3.3), **Odluke kluba** and **Posebno uvjerenje** (below, with "Klub" mode's pages), **Prijava kluba**
+    **Privole** (§3.3), **Odluke kluba** and **Posebno uvjerenje** (below, with "Klub" mode's pages), **Glasanja** (task 80,
+    §4.25: each vote with "Imaš pravo glasa" or why not per member, Prigovor na popis, Privola za glasanje), **Volontiranje**
+    (task 83, §4.28: the clubs' open actions, Prijavi se for me or a child, Privola za volontiranje, Sati za potvrdu, Zatraži
+    potvrdu; the action's leader enters the hours on the action's page), **Prijava kluba**
     (§3.1). **Profil** (task 64, one hand; the account tile opens it): the name and the
     children as the answer, the photo a tile → its page (take, choose, remove asking on the page), the facts (e-mail, member since, the
     account number, the language in words), my roles per club, Ime i prezime and Telefon each a row → its question with Spremi (the
@@ -514,14 +529,29 @@ Srednja · Veća) scales them, and at every step no target is under 44 pt and no
   Metro `--clear`, `.htaccess` SPA fallback in every build.
 
 ### 2.5 srv
-One console; the menu depends on the roles.
+One console project, **two builds since task 75** (the owner, 23 Dec 2026): **klub** (`VITE_CONSOLE=klub`, `klub.naterenu.app`)
+for the club's board and **admin** (`staff`, the default, `admin.naterenu.app`) for us. Each build carries only its own screens:
+klub the sign-in, the forgotten password, `/app-only` and the club's menu; admin the sign-in, the forgotten password and our
+menu (what both use, the onboarding checklist and the club's parts, is shared). The paths stay (`/club/...`). Who gets in:
+
+| account | klub | admin |
+|---|---|---|
+| president, treasurer, secretary | in | refused, the new session revoked, with a link to klub |
+| coach, team manager (no board role) | `/app-only` | refused, with `/app-only`'s words |
+| ours (Role ≤ 1), on no board | refused, with a link to admin | in |
+| ours and on a board | in, only their own clubs | in, without the club menu |
+| parent, player | refused | refused |
+
+Our admin keeps the read-only, audited support view of a club (`/admin/clubs/:id/support`), the onboarding checklist and
+the club's closing on admin. Both builds send `AppName 'srv'` (§1.2). The menu depends on the roles.
 - **The board:** Pregled (today, what is waiting), Članovi, Grupe i sezone, Upisi, Članarine
   (plans, charges, slips), Izvadci i uplate, Dužnici i opomene, Blagajna (entries, the books),
   Uprava (medical certificates, coaches, criminal-record certificates, obligations), Obavijesti,
-  Ankete i odluke, Postavke kluba (since task 69 with Sportovi and Moduli, §4.17). Each item appears only for the roles
+  Ankete i odluke, Volonteri (task 83, §4.28: actions, volunteers, the yearly report), Postavke kluba (since task 69 with Sportovi
+  and Moduli, §4.17), Paket kluba (task 84, §4.29: the president and the treasurer only). Each item appears only for the roles
   of §2.1, and an item that belongs to a feature only while that feature is on (§4.17 step 6).
 - **Our admin:** Klubovi (with the onboarding checklist; since task 69 the sports and a filter by sport), Zahtjevi klubova,
-  RNO registar, Ugovori i paketi, Sportovi (task 69: the sports list), plus weAndMe's console (Users, UserDetail, DeletionRequests, Notifications,
+  RNO registar, Ugovori i paketi, Pretplate (task 84, §4.29), Sportovi (task 69: the sports list), plus weAndMe's console (Users, UserDetail, DeletionRequests, Notifications,
   MailLog, Audit, System, Config, Announcements, Logs, Database, S3Sweep, Reference, I18n).
 - Every change goes through the API's audited routes. Changing the club's IBAN, the president, or
   the criminal-record data needs the step-up re-authentication. **So does every grant of money or sensitive data**
@@ -709,7 +739,7 @@ Each flow: the steps, who may do what, and the rule it follows from IDEA "Must-h
 - **Amounts** are integer euro cents. **Times** are UTC in the database; due dates, books and
   slips use the Zagreb date.
 - **Free now:** every feature below is free until the paid launch (`beta_all_free`, §5.1). The
-  ones that will be in the paid "Uprava" plan are marked **(Uprava)**.
+  ones that will be in the paid "Uprava" plan are marked **(Uprava)**; the whole list, with the add-on Tereni, is §4.29 (task 84).
 
 ### 4.1 Members and their guardians
 **Steps**
@@ -753,7 +783,8 @@ tryouts, transfers between clubs, the QR membership card, documents per member.
    joining date, category, end date. srv shows what is missing ("12 članova bez OIB-a") and
    blocks nothing.
 2. **Export** as PDF (header: the club's name, OIB, address, the date; numbered pages) and Excel,
-   for a date ("stanje na dan"), with or without former members. **(Uprava)**
+   for a date ("stanje na dan"), with or without former members. **Free, always** (task 84, §4.29: the law obliges the
+   club to keep this list).
 3. **For members:** the law says the list is open to all members (čl. 12(5)); AZOP says
    publishing it online needs consent (RESEARCH §4.7). **Proposal:** a member sees in the app the
    names and categories of the club's members of full age only when the club switches that on;
@@ -804,7 +835,8 @@ udruga must give an invoice for a `training` fee: **not researched**; the accoun
 (outside step 4, open question 15).
 
 **Not in v1:** instalments, one payment for all of a guardian's children, automatic sibling discounts, refunds
-by card, match fees.
+by card, match fees. **Task 77 (2026-12-27) built the first two and credits paid back** (§4.22): a charge split into instalments,
+one slip for several children, a charge cancelled into the member's credit; card refunds and automatic sibling discounts stay later.
 
 ### 4.4 HUB-3A slips with HR01 references
 **Steps**
@@ -874,7 +906,9 @@ holder's name is stored exactly, because Verification of Payee checks it (RESEAR
 
 **Who:** treasurer and president. **Rule:** bank statements are matched automatically on the
 reference; paid, partly paid, overdue (IDEA §2; RESEARCH §4.4). **Later:** a bank API, SEPA
-direct debit, IPS request-to-pay, cards (Phase 2).
+direct debit, IPS request-to-pay, cards (Phase 2). **Task 77** (§4.22): a family slip's reference is a fifth case of step 2 (its
+charges, oldest due first, suggested when the amount is not exact), an outgoing line pays a prepared refund of a credit, and family
+cash is one entry with one confirmation.
 
 ### 4.6 Reminders
 **Steps**
@@ -937,7 +971,9 @@ reason (IDEA §6). **Not in v1:** calendar feeds (ICS), carpool, duty rosters, t
    added as a guest from its own page (＋ Gost iz druge grupe: the search, Traži, the hit). The coaches present are switch
    rows (the base for coach hours, later); the change log is under Više; a refused tap's "Odbaci" asks first.
 2. Saved at once per tap; with no connection the sheet stays on the phone and is sent when the
-   connection is back, with a visible "nije poslano" (real offline work is Phase 2).
+   connection is back, with a visible "nije poslano". **Since task 78 (§4.23 step 6)** Danas keeps today's sheets and their
+   check-in lists on the phone while it has a signal, so a sheet opened in a hall with none works, a card is scanned (**Skeniraj
+   iskaznice**, §4.23 step 4), and when two coaches mark one child the later mark wins and both are in the log.
 3. The coach can change a sheet for 7 days; after that the secretary.
 4. **Numbers:** per player (this month, the season, percent), per group, per event kind; in the
    app for the child's adults (own child only), in "Klub" mode and srv for staff; Excel export per group
@@ -1032,8 +1068,9 @@ members' contact details are hidden from each other by default (IDEA §8, RESEAR
    and the president; to the guardians on the child's page.
 5. **Reminders:** to the guardians 30 and 7 days before and on the day; a weekly digest to the
    secretary and each coach ("3 svjedodžbe istječu, 1 je istekla").
-6. **The effect in v1 is a warning**, because v1 has no squad selection. Blocking an expired
-   player from a match squad comes with lineups (Phase 3).
+6. **The effect in v1 is a warning**, because v1 has no squad selection. **Since task 79 (§4.24 step 2) an expired or missing
+   certificate on the match day blocks the player from a team match's squad** (118195; one running out is still valid), the look
+   logged (context `squad`); everywhere else it stays a warning.
 7. **The list** (srv): per group, with export. Every look at the list or at one member by staff,
    and every change, is in the sensitive-data log (§5.8). **(Uprava)**
 
@@ -1066,7 +1103,9 @@ the Registar stručnih kadrova may run training; a level 1 coach may not train u
 **Steps**
 1. **For whom:** every person with a club role in a group that has minors, and anyone the
    president adds (a volunteer, a driver). The research found volunteers not named in the law and
-   concluded they should be checked too (RESEARCH §4.1, "Concl.").
+   concluded they should be checked too (RESEARCH §4.1, "Concl."). **Since task 83** (§4.28 step 4) everyone signed up or
+   accepted on a volunteer action with children that has not ended is on the list by that (`Why volunteer`), accepting them needs
+   a clear, current check, and a ban takes them off those actions too.
 2. **What is stored:** the person's consent to the request (date), requested on, issued on,
    **clear: yes**, next check (the club's interval; default 12 months: the law sets none,
    Proposal). No document, no content.
@@ -1129,6 +1168,14 @@ records on the cash basis; the cash book kept 7 years (ZFPRNO čl. 13, 16; RESEA
 the year lock with an electronically signed PDF, the G-PR-IZ-NPF export, the threshold watch
 (€30,526.25 and €60,000), the budget by funding source.
 
+**Task 77** (§4.22): a credit paid back is an expense of the new type `refund` (Povrat preplate članu; in cash an isplatnica now, by
+bank the statement's outgoing line), never typed by hand and never stornoed in Blagajna (the refund is cancelled instead); a
+family's cash is ONE uplatnica. How the accountant books a refund is question I in `ACCOUNTANT-questions.md`.
+
+**Task 83** (§4.28 step 7): a volunteer's cost paid back is an expense of the new type `volunteer` (Naknada troškova volontera, fixed
+by the plan: the report needs it apart), in cash an isplatnica made from the volunteer's page, by bank the statement's line typed so
+and linked; it is a cost against a bill, never a reward (Zakon o volonterstvu čl. 15).
+
 ### 4.15 Simple polls and the register of decisions (Glas kluba, first step)
 **Polls**
 1. **Who asks:** staff in their groups and conversations; the president and the secretary to the
@@ -1156,7 +1203,7 @@ the year lock with an electronically signed PDF, the G-PR-IZ-NPF export, the thr
 **Who:** as above. **Rule:** quick polls are informal and shown apart from binding votes; a
 numbered register of decisions; binding votes need the statute's clause (IDEA §5). **Phase 3**
 adds the decision types, the voter roll, quorum and majority checks, secret ballots, the minutes
-as a PDF and the audit chain; §6 leaves room for them.
+as a PDF and the audit chain; §6 leaves room for them (the decision types and the voter roll: task 80, §4.25).
 
 ### 4.16 Home and the obligations list
 - **Home** per role, built from the flows above (§2.3): no new data.
@@ -1166,7 +1213,8 @@ as a PDF and the audit chain; §6 leaves room for them.
     licences running out, missing criminal-record checks, the three steps after a conviction,
     members with no OIB or date of birth, a statement not imported for 10 days;
   - from the calendar of the law (reminders only in v1): the annual financial report 60 days after
-    the year-end, the volunteers' report by 31 March, the minutes of the regular assembly to the
+    the year-end, the volunteers' report by 31 March (since task 83 its numbers and a reminder from 1 March: §4.28 step 9), the
+    minutes of the regular assembly to the
     registry office, changes to the Registar udruga within 60 days and to the RNO within 7 working
     days (raised when the president, the address or the name changes), the AED and first-aid duty
     from about March 2028.
@@ -1188,7 +1236,8 @@ list**, so a club with football and tennis sections gets both sets of features.
    editable (1–24). The transform (DB 21) maps today's typed names by `foldText` (and a few other names, `Sports.Aliases`) and
    puts anything else under Ostalo with its text.
 3. **Features** (`CLUB_FEATURES` in `clubRules.ts`, the library's twin, the proc `ClubFeaturesGet`): courts and booking (task
-   70), court prices (71), lessons (72), ladder (73), tournaments (74), each offered by the racket kind. A feature is **offered**
+   70), court prices (71), lessons (72), ladder (73), tournaments (74), each offered by the racket kind; **matches (task 79, §4.24),
+   offered by the team kind** (a football club's Moduli: Utakmice). A feature is **offered**
    when the club has an active section of a kind that offers it; it is **on** when offered, built (task 0) and not switched off.
 4. **Moduli** (srv › Postavke kluba): the offered features, each on by default, one line on what it does, "dolazi sa zadatkom N"
    while not built. Only the president switches one off or on again, audited (`club.feature`). `GET /clubs/:id` and `ClubsMine`
@@ -1199,7 +1248,8 @@ list**, so a club with football and tennis sections gets both sets of features.
    (§4.18: srv's Tereni on `courts` and Rezervacije on `booking`, the app's Rezerviraj teren and Klub › Tereni on `booking`);
    task 72 srv's Privatni sati and the app's Moje › Privatni sati and Klub › Privatni sati on `lessons` (§4.19); task 73 srv's
    Rang-liste and the app's Moje › Rang-lista and Klub › Rang-liste on `ladder` (§4.20); task 74 srv's Turniri and the app's
-   Moje › Turniri and Klub › Turniri on `tournaments` (§4.21).
+   Moje › Turniri and Klub › Turniri on `tournaments` (§4.21); task 79 srv's Utakmice and the app's Klub › Utakmice on `matches`
+   (§4.24; a match's own page opens from its Termin).
 7. **The sports are shown in the reader's language**: on the site's club page, in Moji klubovi, in our admin's Klubovi (with a
    filter by sport) and on the club's page there.
 
@@ -1472,6 +1522,551 @@ full guardian (§2.1), and no private chat between an adult and a minor (§4.9).
 site, Americano and Mexicano for padel, results from tournamentsoftware for HTS (Hrvatski teniski savez) tournaments, the entry
 fee paid by card (Phase 2), consolation draws, a tournament across clubs.
 
+### 4.22 One payment for several children, instalments and credits (task 77)
+PLAN §7 Phase 2's "One payment for several children, instalments, refunds", built before card payments (2026-12-27, queue task 77):
+**slips, the bank and cash only**, no card. It sits on §4.3–§4.6 and §4.14 and changes none of their rules: a charge keeps its own
+HR01 reference, the matcher stays one procedure per line, the member's credit stays a ledger (never a stored balance).
+
+**Steps**
+1. **One slip for a family** (the app's Članarine › **Zajednička uplatnica**): a payer picks **2–30 open charges with a reference**
+   of members they pay for (§4.3's payers: own, a full guardian, a named payer), in **one club**, and gets **one amount, one
+   reference and one HUB-3A barcode** (`HR01 0-<YYYYMM>-<No><K>`: member number 0 never exists, the slip's number from 10000 in the
+   club, MOD11INI as §4.3). Each charge keeps its own reference and slip and may still be paid alone. **A charge paid, changed or
+   cancelled separately** turns the family slip `changed` (it says which, and what is left); **Napravi novu uplatnicu** makes it again
+   from the charges still open (the old one `replaced`; with fewer than two left, the charge's own slip). The PDF, the PNG and the copy rows are
+   §4.4's. A helper who is not a named payer, and another guardian's slip, see nothing (118162, 118163).
+2. **Matching** (§4.5 step 2, a fifth case): the family reference names its slip; **the exact amount closes its charges with no
+   click** (one payment per child, in one `PaymentGroup`); **a smaller amount is spread by the written order -- the oldest due date
+   first, then the charge's number** -- and **a larger one leaves the rest as a credit** of a member of the slip (the one the treasurer picks; by default the member of its oldest charge);
+   both are **suggested** (`familyShort`, `familyOver`; `familyChanged` when a charge changed since the slip), and **the treasurer sees
+   the split per child before Prihvati obiteljsku uplatu** (the split is worked out again at that moment). The same line twice adds
+   nothing (§4.5's line key); undoing one payment of a group undoes the group.
+3. **Instalments** (srv's member card › **Plaćanje na rate**): the treasurer or the president splits an open fee (a plan's) or an
+   opening debt into **2–12 parts with dates** (rising, none before today, at most two years ahead) **adding up to the charge's amount
+   to the cent** (118168); what was already paid moves onto the first parts; the charge is closed "Podijeljeno na N rata" and each
+   part is a charge of its own (plan numbers 9000–9999 of that period, its reference, its slip). **Reminders and debts follow the parts**
+   (§4.6 sees only the parts: a part is late, never the split charge; the next run does not issue it again). **A payer asks** (the app's
+   Članarine › member › Više › **Plaćanje na rate**: how many parts, a note; one open request per charge, 118169); the treasurer and
+   the president get `instalment_asked`; **the club decides** (Podijeli po zahtjevu = the split with the request, or Odbij with a note;
+   `instalment_decided` to the asker). Another guardian never sees the request or its note.
+4. **Credits**: a credit is an overpayment (§4.5) or **a charge cancelled into the credit** (Otkaži u pretplatu, a reason: what was paid
+   of it, or of its parts, becomes the member's credit; the parts go with it). It is kept per member and **used on the next charge by
+   itself** (§4.5's rule), **paid back**, or **moved to a brother or sister** (the same club, a common payer) **only with a common
+   payer's agreement**: who agreed, how (osobno, telefonom, e-poštom, porukom) and when are written down, logged and audited. A member
+   who left with a credit is listed first (srv › Članarine › **Pretplate**).
+5. **Paying back** (srv's card › **Povrat pretplate**): **in cash** = an isplatnica in Blagajna at once (type `refund`); **by bank** = the
+   app prepares the order (from the club's IBAN, to the payee's, the amount, HR99, the description) with its barcode for the club's own
+   banking: **the app never sends money**. A bank refund is paid when the statement's outgoing line arrives (the same amount and IBAN;
+   by itself when exactly one prepared refund fits, else Poveži s povratom on the line). Never more than the credit (118174); a refund
+   is cancelled, not stornoed (its isplatnica reversed, the credit back).
+6. **Two parents**: each sees, under §4.3's rules, what is open, what was paid and how (the family payment as one line per child);
+   neither sees the other guardian's request, note, family slip or contact; a family payment's confirmation is for a payer of every
+   child on it (118183), and its mail goes to them.
+7. **Family cash** (the app's Klub › member › Naplati gotovinu › **Naplata za cijelu obitelj**, srv's card): the member and their
+   brothers and sisters with a common payer, the charges picked, one amount (spread oldest due first; more = a credit of a member
+   picked), **one entry in Blagajna and one confirmation** (one number), mailed to the payers of every child on it. Nothing in `setup`.
+
+**Who:** a payer (steps 1, 3's request), the treasurer and the president (the rest; the secretary and the coaches see none of it).
+**Rule:** money stays on the club's account and its cash box (§4.4, §4.5): the app sends nothing and is no payment institution; a refund
+is the club's expense with its document (ZFPRNO čl. 13; the accountant's question I). **Still later:** card payments and refunds by card
+(Phase 2, tasks 28–29 of §11), automatic sibling discounts, a credit moved between clubs, an instalment plan's own interest or fee (none).
+
+### 4.23 The membership card, QR check-in and attendance with no signal (task 78)
+PLAN §7 Phase 2's "QR membership card, QR check-in, real offline attendance" (§11 row 34), built 2026-12-27 by queue task 78. It sits
+on §4.8 and changes none of its rules: the sheet is the same sheet, a scan is a tap made by the camera, the 7 days and who writes stay.
+
+**Steps**
+1. **The card** (the app's ☰ › **Članska iskaznica**, "Moje"): one card per member record I may act for -- my own, my children's (a
+   full guardian), and the children I accompany (a helper: the same card without the member number and the category, and no printing).
+   It shows the name, the club, the groups, the season, the category, the member number and the **QR code**; **a photo only if the
+   holder adds one** (Više › Dodaj fotografiju: the holder's own choice, kept as a small picture **on that phone only**, never sent, so
+   the club holds no photo and asks no photo consent for it). **It opens with no signal** (the cards and their keys are kept on the
+   phone) and says when it was last refreshed ("Osvježeno prije 5 min"; with no signal "Nema veze: iskaznica je s ovog telefona").
+   The card is made by the server the first time its holder opens the list; a member who left gets none (118188), a paused club makes
+   no new one.
+2. **The code** (`NT1A.<Ref>.<T>.<F>.<MAC>`): `Ref` is the card's 16 random characters (80 bits, Crockford base32) -- **the only thing
+   the code names**: no name, no OIB, no member number, no birth date, no health or money data, no link (a stranger's camera shows a
+   line of letters). `T` is the 30-second window, `F` is `N`, or `O` when the card was opened from the phone's copy with no signal, and
+   `MAC` is HMAC-SHA-256 of the rest with **the card's own 32-byte key** (the first 80 bits). The phone makes a new code every 30 seconds
+   with no signal; the coach's phone accepts a window from 2 minutes back to 1 minute ahead (the two clocks), so **a screenshot stops
+   working within about two and a half minutes** ("Kod je istekao"; a phone whose clock is far ahead "Sat na mobitelu nije točan"). **A
+   card opened offline is accepted with the mark** "iskaznica bez signala", kept on the sheet (`ScanMark`). The key is kept encrypted
+   with the field key (context `card:<Ref>`) and is handed only to the card's holder and to whoever may take the sheet the member is on.
+   **Limits, chosen on purpose** (a signature with a public key would let any phone check a code, but the check is the coach's alone,
+   and a MAC is shorter, so the QR stays small): within its window a code can be replayed by someone standing next to the holder; a
+   coach's list read before a card was cancelled still takes that card until the list is read again (the next opening of the sheet
+   with a signal); the keys rest in the app's storage on the phone, not in the keychain (no new native module, §1.6).
+3. **For a child without a phone: the printed card** (the app's card › Više › **Ispiši iskaznicu**, own / full; the console's member
+   page › **Članska iskaznica**, the president and the secretary): a PDF card to cut out with **"Luka P."** (the first name and the
+   surname's first letter), the club, the groups, the season, "Iskaznica N" and a **fixed code** `NT1P.<Ref>.<MAC>` -- a stranger who
+   scans it learns nothing and opens nothing. **Printing again cancels the card before** (reason `reprint`, it reads "Iskaznica je
+   poništena" at once); Poništi ispisanu iskaznicu (lost), and the board's Poništi (`left` for a member who left) cancel it.
+4. **Check-in** (the sheet's row **Skeniraj iskaznice**, a writer of the sheet on a phone): the camera opens inside the sheet's page and
+   the coach scans **one card after another without a tap**; each gets **a big yes or no** ("Upisan", "Već upisan", "Nije na ovom popisu",
+   "Iskaznica je poništena", "Kod nije ispravan", "Kod je istekao") with **a vibration** (short = yes, two = already, long = no) and
+   the same answer read aloud by VoiceOver / TalkBack. A yes is **a tap on the sheet** (present, `Via 'scan'`), through the same outbox
+   and the same writer as a tap, so **the coach can still tick by hand** and change what a scan set. The medical status shows only as
+   the sheet shows it (the dot, §4.11: one logged look per opening), never its detail. **No sound**: a sound needs a native module
+   (`expo-audio`) and a new build -- a decision for the owner (`ORDERTODO.md`, task 78); the web build has no scanner (the sheet works by hand).
+5. **Is membership valid: the fee only for those who may see it now.** The check-in list carries the fee as the sheet's roster already
+   does for that role: a coach the state (ok / kasni / duguje dugo) of the members of their own groups, the president and the secretary
+   "duguje / ne duguje", never an amount; the treasurer takes no sheet. It is **a small word under the name on the coach's screen,
+   never in the big answer, the vibration or what is read aloud**: nothing about money goes out to the hall.
+6. **With no signal**: when Danas opens with a signal, **today's sheets (up to six) and their check-in
+   lists are kept on the phone**, and Danas keeps its answer ("Nema veze: prikazano stanje od 16:42"). With no signal the sheet opens,
+   the scan checks the codes against the kept list (keys, cancelled cards: "Iskaznica na popisu: 14 · osvježeno prije 20 min"), and
+   every tap and scan waits in the outbox and **is sent once** when the signal is back (§4.8 step 2: a batch sent twice changes
+   nothing). **Two coaches change the same child: the later mark wins** (by the moment it was tapped, not when it arrived), and **both
+   are in the log**: a mark that arrives after a newer one is not applied but written down once as `lost` with both names -- "Nema ·
+   Toni Trener · nije primijenjeno, vrijedi kasnija oznaka: Kasni · Tanja Proba" in Promjene evidencije.
+
+**Who:** the card's holder and the member's full guardians (all of it), a helper (to show the card), the president and the secretary
+(the printed card, cancelling, the console's history: who made and cancelled each card and why, never a code or a key); the sheet's
+writers (check-in, §4.8). **Rule:** a code proves only "this card, now"; who the member is, their fee and their health stay where they
+were (the roster's rules), and what the club already knew is all it learns: nothing in the code, nothing new stored but the card.
+**Still later:** a sound (above), tickets and gates (Phase 4, §11 row 47), a card shown at another club, the screen's brightness raised
+while the code shows, the keys in the keychain.
+
+### 4.24 Matches, squads, lineups and statistics (task 79)
+PLAN §7 Phase 3's "Matches: fixtures and results, squads and lineups with the medical block, live score, player stats" (§11 row 45),
+built 2026-12-27 by queue task 79. **Results by hand; COMET later** (§11 row 46). For the team sports only: a club is offered the
+feature `matches` by an active section of the team kind (§4.17), and the racket clubs' results (§4.20, §4.21) stay theirs -- the two
+never mix (`TeamMatches` is not `MatchResults`).
+
+**Steps**
+1. **A match is an event of a team** (§4.7, Kind `match`): the opponent, the place, the gathering time and the RSVP are the event's;
+   the match adds **home / away / a neutral ground, the competition, the periods** (the sport's usual: football 2 × 45, futsal 2 × 20,
+   handball 2 × 30, basketball 4 × 10, water polo 4 × 8; volleyball the sets, 3 or 5) and **the result**. One match per day of the
+   event (`TeamMatches`, EventID + OccurDate), its row made the first time the coach does something with it; an older app keeps
+   seeing the plain event. **A season's fixtures from a CSV** (the console's Utakmice › Uvoz rasporeda: Datum, Vrijeme, Protivnik,
+   Domaćin D / G / N, Mjesto, Natjecanje, Okupljanje, Trajanje; Croatian or English headers, `;` or `,`): checked first, every wrong
+   cell named by its line, nothing made from a file with an error; then each line is an event through the event form's own checks, a
+   line already in the calendar (the same group, day, time and opponent) skipped. The president, the secretary or the group's coach.
+2. **The squad** (Termin › Utakmica › Sastav, a picker: the president, the secretary, a coach of the event's groups; a team manager
+   only scores): picked **from those who answered "Dolazim"** (where the event asks; the whole list where it does not), at most the
+   sport's squad (football 23, futsal 14, handball 16, basketball 12, volleyball 14, water polo 15). **The medical block where the
+   sport's rule asks for it** (every team sport: the six and the plain list): a player whose certificate is expired or missing on the match day (§4.11; one
+   running out is still valid) cannot be put in (118195). The pick page shows the 🩺 icons as the RSVP list does (one logged look per
+   opening, §5.8), and the refusal's look is logged too (context `squad`): the coach sees only what the certificate rules let them
+   see. **Pošalji poziv**: one alert per adult of each player called and not told yet (the player's own account, every guardian and
+   helper) with **the gathering time** -- "Poziv na utakmicu: Luka Horvat, Utakmica U11 – NK Gost, sub 13.12. 10:00, okupljanje
+   9:15" -- and a mail to whoever has no phone with the app; a player taken off after being told gets "Promjena sastava". Sent in the
+   club's name (`ClubSendCheck`).
+3. **The lineup by sport** (Sastav › Postava): football, futsal, handball, basketball, volleyball and water polo each with their
+   positions (GK DF MF FW; GK FX WG PV; GK LW LB CB RB RW PV; PG SG SF PF C; S OH MB OP L; GK CF CB WG PT), the shirt numbers
+   (1–99, basketball from 0, water polo 1–15, each once), the starters within the sport's numbers (one goalkeeper where it has one) and the bench; the captain.
+   **Any other team sport is a plain list** (the squad, no positions). **The coach decides when players see it**: by hand (Pokaži
+   postavu), at once, at the gathering time or at the start -- a lineup shown before it is whole is refused (118201). Until then the
+   families see the squad, not the positions.
+4. **During the match one person taps** (Zapisnik uživo, a picker or a team manager): goals (basketball 1, 2 or 3 points, volleyball
+   points), cards (handball and water polo a suspension, basketball a foul), substitutions, the periods' start and end, **Poništi** (an undo marks the tap it
+   takes back; nothing is deleted) and Kraj utakmice. **One scorer at a time**: the first tap claims the match, another phone's taps are
+   refused (118202) until it takes over (Preuzmi zapisnik). **It works with no signal**: each tap has the phone's own id, waits on
+   the phone and is sent when the signal comes back; a batch sent twice counts once (`same`), the score on the phone is worked out by
+   the same rules as the server's (`teamMatchRules.ts` `scoreOf`, the twin of `TeamMatchScoreFill`). **Members see the result live**
+   (the match's page updates on `match:changed`); the end tells the squad's families once ("Rezultat: NK Gost – NK Primjer U11 0:1").
+   A result typed by hand (Rezultat rukom, also after the day) wins over the taps until it is cleared.
+5. **Statistics** (Klub › Utakmice, the console's Utakmice › Sezona: the board and the group's coaches): per player and season
+   **appearances, minutes, goals and cards**, the team's record, as a CSV for Excel. **For younger children no rankings and no public
+   goals per child**: under the club's age limit (**12 by default**, PLAN §9 question 31) the table is by surname, never by goals,
+   the scorers' list leaves them out, and the match's page shows another family "Gol" without the name; **a club can only make the
+   limit stricter** (12–18, the president: Utakmice › Dobna granica). A family always sees its own child's goals.
+6. **Privacy.** **A child's name on anything public needs the existing consent** (`results_names`, §4.1, read only through
+   `MemberConsentCheck`): the report to share (Podijeli izvještaj: the score, the competition, who played) names a player only with
+   it, else **only the shirt number** ("#9"); no child under the limit is named as a scorer ("Strijelci se ne objavljuju za mlađe od
+   12 godina."). Nothing of a match is on the site. Inside the club the names follow the roster's rules.
+7. **A cancelled or moved match tells everyone who was called** (§4.7's notice reaches the called players' adults too, also those
+   who never answered). **The season's record for the coach, with CSV** (step 5); the club's export has the matches and the squads.
+
+**Who:** a match's page: the club's staff, the families on its list; the squad, the call, the lineup and the details: a picker; the
+taps: a picker or a team manager; the season: the board and the group's coaches; the age limit: the president. **Rule:** Zakon o
+sportu čl. 15 (the medical certificate; §4.11), GDPR čl. 6 and 8 with the club's consent purpose `results_names` for a child's name
+in public (§4.1), the age limit as the club's own rule. **Still later:** COMET (§11 row 46), a player's own season page in the app,
+lineups drawn on a pitch, a match report PDF, the federation's match sheet, minutes from the substitutions in sports without a clock.
+
+### 4.25 Votes 1: the statute's rules, decision types and the voter roll (task 80)
+PLAN §7 Phase 3's first step (§11 row 37, "Decision types and the voter roll"), built 2026-12-27 by queue task 80. **What a vote
+is, who may vote in it, and whether it binds**: the casting itself (yes / no / abstain, secret ballots, receipts, the count against
+the quorum and the majority) is row 38, the minutes and proxies row 39. The simple polls of §4.15 stay as they are (always advisory,
+one answer per account); a vote counts members, never accounts.
+
+**Steps**
+1. **The club's rules from its statute** (the console's Glasanja › Statut). **The president types them, each with the article's
+   number**: the bodies (the assembly always; the board, the supervisory board), each with its article, its quorum (none, a third,
+   more than half, two thirds of the members with the right to vote) with its article, and **whether the statute provides for its
+   electronic voting** with that article; who votes (the membership categories: active, supporting, honorary, executive) with the
+   article; the fee condition (none; the membership fee due by the day of the call paid; nothing overdue at all) with its article;
+   **minors from 14** (allowed or not) with the article; **a parent voting in a child's name** (only where the statute says so) with
+   the article; proxies and their limit, secret ballots, each with the article. A rule that allows something without its article is
+   refused (42256); the rules that do not fit together (no assembly, a kind for a body that is not there, a secret ballot the statute
+   does not allow) 42255. **Another board member confirms them** (the treasurer or the secretary: never the one who typed, 118223)
+   or sends them back with a note; a confirmed version is replaced by the next confirmed one, never edited, and a vote already called
+   keeps the version it was called under. The president or the secretary also enter who sits on the board and the supervisory board
+   (current members of the club, 118242): they are those bodies' voters.
+2. **No statute clause for a body's electronic voting = a consultation only.** Every vote of such a body is called a consultation,
+   never a decision: **the notice is the first thing on every screen, alert and paper of a vote** ("Savjetovanje, nije odluka kluba:
+   statut kluba ne predviđa elektroničko glasanje upravnog odbora. Odluku donosi upravni odbor na sjednici." / "Obvezujuće glasanje:
+   statut kluba (čl. 20) predviđa elektroničko glasanje skupštine."), the app's and the console's, the roll's PDF, the alerts.
+3. **Decision types**: annual report, financial report, election, statute change, fee, other -- each with its body, its majority
+   (more for than against; more than half of those who voted; more than half of all with the right to vote; two thirds of those who
+   voted; two thirds of all) and whether it must be secret, with the article. **The defaults are the app's proposals with their
+   source, not law** (Zakon o udrugama čl. 16–18 for the assembly's powers; HAVK Mladost's statute of 28. 3. 2024. for 2/3 of all
+   on a statute change; RESEARCH §5.2): a kind saved with no article reads "prijedlog aplikacije" wherever it shows.
+4. **The roll.** For the assembly every member of the club on the day (joined by it, not left); for the board or the supervisory
+   board its members. Each member with the right, or **the reason without it, in this order**: the category has no vote under the
+   statute; no date of birth (the age cannot be checked); under 14; 14–17 and the statute lets no minor vote; 14–17 without a
+   parent's written consent; the statute's fee condition not met on the day. **The Pregled shows the roll as it would freeze, writing
+   nothing.** While the vote has not started the president or the secretary may **correct a row with a reason** (also put a member
+   missed at the call on it, marked as added by a correction): **the correction goes into the log** (who, the role, when, from what
+   to what, the reason, the objection if one led to it) and the member (or the parent) is told.
+5. **The roll is frozen when the vote is called** (Raspiši: the president or the secretary, the next number of the year with no gaps
+   -- "1/2027" --, the start from now to 180 days ahead, at least one member with the right): **its day and number** are the vote's,
+   the rules are copied from the statute's confirmed version, and **a later payment, a new member, a birthday or a consent changes
+   nothing** (only a correction does). The call tells every member on the roll (their own account) and, for a member under 18, every
+   full guardian -- never pratnja. **A member sees "Imaš pravo glasa" or why not** (☰ › Više › Glasanja, per member they act for),
+   the vote's rules with their articles, and may **object before the vote** (Prigovor na popis: for themself, or a full guardian for
+   a minor; one open objection per member; withdrawn while open); the board accepts (the row corrected in the same call) or refuses
+   with its reasons, and the objector is told. A vote cancelled with a reason tells everyone the call told; its number stays used.
+6. **Minors from 14** vote only if the statute allows it, **with a parent's written consent kept like the plan's other consents**
+   (the purpose `minor_vote` in `MemberConsents`, append-only, the text's version and who signed; given by a full guardian only, for
+   a member aged 14–17 only: 118241). Under 14 nobody votes. **A parent never votes in a child's name unless the statute says so**
+   (then the row says "glasa roditelj"); the casting itself is row 38's.
+
+**Who:** the statute's rules, the votes, the roll and the objections: the board (the president, the treasurer, the secretary;
+`VoteBoardAccess`) -- the president types, another board member confirms, the president or the secretary enter the bodies, call,
+correct, decide and cancel; a member and a full guardian their own rows (never pratnja, never a guardian of an adult). **Rule:**
+Zakon o udrugama čl. 13(3) (the statute sets how bodies decide), čl. 16–18 (the assembly), čl. 17(3)–(4) (minors from 14 only as the
+statute allows, with a parent's written consent); quorum, majorities, proxies, secret ballots and electronic sessions are left to
+the statute (RESEARCH §5.2: no Ministry model statute found), so the app copies the club's own. **Built on a sample:** no real
+statute has been seen (the demo's NK Primjer statute is made up), and the minor's consent text is a draft for the lawyer (§9
+question 32). **Still later:** the ballots, receipts and the count (row 38, §4.26), the minutes, hybrid sessions and proxies (row 39, §4.27), the
+statute clause generator (row 40), a vote's own reminder before it opens.
+
+### 4.26 Votes 2: binding votes (task 81)
+PLAN §7 Phase 3's second step (§11 row 38, "Binding votes"), built 2026-12-27 by queue task 80's successor, queue task 81, on top of
+§4.25: **the call's texts, the ballot, secrecy, the chain, the count and the register**. The minutes, hybrid sessions, proxies and paper
+ballots stay row 39. A vote of a body without the statute's clause is still a consultation (§4.25 step 2), said first everywhere,
+and goes into the register as one.
+
+**Steps**
+1. **The call** (the console's Glasanja › Raspiši): the title and type as in §4.25, now with **the proposals** (1 to 10, in their
+   order: each a title of 3–200 characters and a text; a **yes / no** proposal answered za · protiv · suzdržan; **one of several**
+   with 2–30 options; **an election of N** with 1–30 candidates and 1..N seats; 118248), **the start and the end** (the end more than
+   an hour after the start and at most 30 days after it: 118247) and **the notice period from the statute**: each body's notice in
+   days (0–90) with its article, typed into the statute by the president like the other rules (42255 / 42256) -- the start at least
+   that many days after the call (118246; "Pregled" shows the notice, its article and the earliest start). **Attachments** (PDF or
+   pictures, at most 10, each with its SHA-256) are added by the president or the secretary between the call and the opening only
+   (118257). A vote called by task 80 (no end, no proposals) keeps working as it did and takes no ballot (118263).
+2. **The opening**: at the start the vote's clock (`VoteTickApply`: the minute job `votes-tick`, and any read or ballot first) writes
+   the chain's `opened` event with **the content**: every proposal's text, every option, every file's name and SHA-256 and the frozen
+   roll; **its SHA-256 is the vote's `ContentHash`**, shown on the vote's page. Nothing of it can change after that (no route edits a
+   proposal, an option or a file; the chain check finds a changed row: step 4). **A mistake means cancelling and calling again** (the
+   next number; the cancelled one keeps its own).
+3. **The ballot** (the app's ☰ › Više › Glasanja › the vote › **Glasaj**: one proposal per screen, then "Poslati glas?" with the
+   answers, then **Pošalji glas** once): for a member on the roll with the right, cast by whom the frozen roll says (the member's own
+   account; a full guardian only where the statute lets a parent vote: 118253); **every proposal answered once, as it allows** (118254);
+   one ballot per member (**two taps at once wait for each other on the vote's locked row, and a unique key stands behind it**:
+   118251); before the start 118249, from the end's second on 118250 (`UTC_TIMESTAMP(3) >= EndsAt`: the last second counts, the
+   next does not); a member who left the club during the vote 118255 (the frozen roll keeps them: E does not change). **The receipt**
+   (`XXXX-XXXX-XXXX`, random) and the cast event's fingerprint are shown once and kept in the app; **it proves that the ballot was
+   counted (it is on the list of counted receipts after the end, and the chain check takes the fingerprint), never what was chosen**.
+4. **Public and secret.** A **public** vote keeps the answers by member (`VoteBallots`), and the cast event carries them: after the end
+   the board sees who answered what. A **secret** vote (the type's rule from the statute) keeps **who voted apart from what was
+   chosen**: the cast event and `VoteCasts` hold the member, the time and the receipt only; the choices go into the box
+   (`VoteSecretBallots`): one row per proposal under a random key, **with no member, no user, no time, no counter, no shared key and
+   no order** (the key is random, so the rows' order is too); nothing of a choice is in an alert, the audit, the API's log (the route
+   logs no body; the proc's error handler writes a number only), the backups' notes or an error report. `votes2.db.spec.ts` searches
+   the WHOLE database after secret casts for any column holding a voter next to a choice. **A secret group of fewer than 5 with the
+   right to vote** gets the warning ("mala skupina: tajnost se može naslutiti") at the call, on the vote's page and in the register.
+5. **The chain** (`VoteChain`, one per vote, written only by `VoteChainAdd`): called, roll_changed, file_added, opened, cast, reminder,
+   cancelled, closed, decision -- **each event's hash = SHA-256(previous hash | vote | seq | kind | time | payload)**, the first over 64
+   zeros. **The check** (`GET /votes/:id/chain`, the board's Provjeri lanac, after the end or a cancel: 118259; and
+   **`node bin/CheckVoteChain.js <VoteID> | --all`** in `api/`, on the box `node running/bin/CheckVoteChain.js`) walks a vote from start to end and **finds a changed, removed or
+   added row** -- of the chain (seq, prev, hash, kind, payload, time), of the content against the opening (content, content_hash), of
+   the rules and times against the call (rules), of the casts, the public ballots and the box against the chain and the close (cast,
+   ballot, box, closed) -- and a fingerprint kept outside (a receipt's, the register's) that is not in it (anchor).
+6. **The result**, only once the end has come (`VoteFinishApply`: the counts per proposal, the casts, the roll's E, **the box's hash and
+   the receipts' hash** go into the `closed` event; **before it nobody, the board included, sees a turnout, a count or who voted**):
+   turnout (casts of E), **the quorum and the majority by the frozen rules** (§4.25: none, a third, more than half, two thirds of E;
+   the six majorities), and **both ways of counting** on the page (of those who voted, and of all with the right to vote), whichever the
+   statute takes; an election elects the first N strictly above the next (a tie at the border fills neither seat), nothing adopted or
+   elected without the quorum. The alert `vote_result` goes to whoever the call told; who voted (names, never what, for a secret vote)
+   and the counted receipts show after the end.
+7. **The decision** (the console's Upiši u knjigu odluka, the president or the secretary, once: 118262, after the count: 118261) goes
+   into the **existing register of decisions** (§4.15, the next number of the year): the vote, its rules, the head lines, each proposal's
+   result and **the `closed` event's hash** (the anchor a later rewrite of the chain cannot match); the chain's `decision` event links
+   it. **A vote of a body without the statute's clause goes in as a consultation**, its notice first.
+8. **Reminders**: the board's **Podsjeti** while it is open (the president or the secretary, at most once in 6 hours: 118260) and one
+   automatic reminder in its last 24 hours past half its time, **only to those on the roll with the right who have not voted** (the
+   member's account, or the full guardians where a parent casts); **the text names the vote, the club, the title and its end, nothing
+   about how many or how others voted**.
+
+**The limits: what the server's administrator could still do** (said here honestly; no club data leaves the box, but a person with
+root on it and the database is trusted for these):
+- **Read who voted how in a secret vote while it is being cast**: the API process holds the ballot in memory for the request, and the
+  network between Apache and the API is the box's own; a modified API could log it. Nothing we ship does.
+- **Link a secret choice by MySQL's own records**: the binary log (if switched on), the redo and undo logs and the general / slow query
+  logs keep the statements with their order and time, and InnoDB writes the `VoteCasts` row and the box's rows in **one transaction**
+  (its hidden transaction id). **MySQL 8 keeps the binary log by default** (30 days): whoever reads it can match a cast to its box
+  rows while it lasts. Whether to switch it off on the box is the owner's decision (`api/docs/RUNBOOK-environments.md` §6, the
+  check; `ORDERTODO.md`); the general log stays off. The hourly and daily backups are dumps of the tables, which hold no such link.
+- **Change a secret answer before the end**: the box's hash enters the chain only at the close, so a row changed while the vote is open
+  is counted as changed and not found by the check; after the close any change is found.
+- **Rewrite a whole chain consistently** (every hash recomputed, as the rehearsal's R33 does to move a vote's clock): the chain alone
+  cannot see it; **only a fingerprint kept outside it can** -- a member's receipt and cast fingerprint (on their phone), the register's
+  entry, the club's export. `CheckVoteChain.js` takes them (the API's `Expect=`).
+- **The server's clock decides** the start, the end and the last second.
+- What this does not change: a minor aged 14–15 has no account (§4.9 rule 3), so votes only where the statute lets a parent cast; a
+  member who leaves during the vote cannot cast, and the turnout still counts against the frozen roll.
+
+**Who:** the call, the files, Podsjeti, the chain check and the register: the board (`VoteBoardAccess`; a treasurer reads, the
+president or the secretary write: 118226); the ballot: the member or the guardian the roll names. **Rule:** Zakon o udrugama čl.
+13(3), 16–18 (the statute sets the notice, quorum, majority and secret ballots: RESEARCH §5.2–5.4); the secret ballot's separation
+and receipts follow RESEARCH §4.6. **Built on a sample:** the NK Proba / NK Primjer statutes are made up; the notice period, the
+secret-ballot rule and the small-group threshold of 5 are the app's proposals until a real statute and the lawyer (§9 question 32).
+**Still later:** a re-count by hand on paper, the statute clause generator (row 40). (Minutes, hybrid sessions, proxies, paper
+ballots and a re-ballot: §4.27, task 82.)
+
+### 4.27 Votes 3: the session in the room and online, rounds, paper, proxies, the minutes (task 82)
+PLAN §7 Phase 3's third step (§11 row 39, "Minutes, hybrid assembly, proxies"), built 2026-12-27 by queue task 82 on top of §4.25
+and §4.26: **a body's session (the assembly, the board) with its agenda and its call, who is present in the room, online or by
+proxy, the quorum counted live, timed rounds voted on phones and on paper, the statute's rules for a tie and for no quorum, the
+minutes and what must go to the county office**. A session is a vote of its own (`Votes.Mode 'session'`: the number of the year,
+the roll frozen on the call day, the chain of §4.26) that takes no ballot itself; **each round is a vote too** (`Mode 'round'`, the
+session's child with its own roll, chain, receipts and count), so all that §4.26 says of a ballot, secrecy, the chain, the count and
+its limits holds for every round. A session is the body's own meeting, so it is binding whatever the statute says of electronic
+voting (§4.25 step 2): the phones and the paper only count the votes of the room ("Glasanje na sjednici: … odlučuje na sjednici;
+prisutni glasaju na mobitelu ili na papiru").
+
+**Steps**
+1. **The call** (the console's Glasanja › Sazovi sjednicu, the president or the secretary): the body, the title, regular (the
+   assembly's annual one: its minutes go to the county office, step 7) or extraordinary, the place, the start and **the agenda** (1 to
+   30 items in order: a title of 3–200 characters and a text; an item that **decides** names a decision type the statute gives that
+   body -- its majority, secrecy and article are copied onto it -- and a shape as in §4.26: yes / no, one of 2–30, an election of N;
+   an item that does not decide is a report or a discussion: 118293). **The statute decides, and is copied onto the session**: the
+   notice period (the start at least that many days after the call: 118246), whether members may take part online (a body's new
+   `Remote` with its article; a session online also needs the meeting's https link: 118271), the tie rule, the wait for a quorum and
+   the club's proxies (allowed, the limit per person, the article). "Pregled" shows them and the earliest start first. The call
+   freezes the roll (as §4.25) and alerts the roll's accounts and the full guardians of a member under 18 (`vote_called`). A session
+   is cancelled only before it opens (118295).
+2. **The desk and the officers**: the president and the secretary, and **the chair and the recorder through their own accounts** --
+   the desk opens, takes presence, opens rounds, types paper and ends (the treasurer reads: 118266). The board names the chair
+   (predsjedavajući), the recorder (zapisničar) and two verifiers of the minutes (ovjerovitelji), as the body elects them: each a
+   member of the roll or a guest by name, four different people (118292); the chain's `officers` event.
+3. **The opening and presence**: the chair opens the session from its start, once (118269); **the content locks** (the agenda, the
+   files and the roll into the chain's `opened` event, its SHA-256 the session's `ContentHash`: no correction or file after it).
+   Presence (from an hour before the start): **in the room by the member's card** (task 78's QR, read by the console: a code of this
+   session's roll that has not expired, 118296) **or by hand**, with "votes on paper" for whoever has no phone; **online by the member
+   in the app** (Pridruži se na daljinu, once the session is open and only where it allows it: 118268, 118271), leaving the same way;
+   a member not on the roll 118272. Every in and out is an `attendance` event.
+4. **The quorum, live and per item**: present = in the room + online + represented by a proxy whose holder is present, of the frozen
+   roll's E, by the body's quorum (§4.25); the desk's page shows it all the time and **a round opens only with the quorum** (118274).
+   With none at the start, where the statute has a wait ("sjednica se odgađa 30 minuta, nakon čega se odlučuje ako je prisutna
+   trećina"): **Čekamo kvorum** once (118288), and after its minutes rounds open with the statute's lower quorum (`Reduced`).
+   Still none: **Odgodi sjednicu** with a reason (118289), only before any round (118273: a session that voted is ended); **a new
+   call names the postponed one** (`RepeatOf`, the same body only: 118297) and its agenda is typed anew.
+5. **A round** (the chair's Otvori glasanje on one item, 1–30 minutes, 3 by default: 118275; one round open at a time: 118273):
+   **its voters are frozen at its opening** -- who is present by phone, on paper, and the members represented (`AssemblyRoundVoters`)
+   -- so someone who comes in during a round has no vote in it. The alert `session_round` goes to whoever may cast by phone (the
+   member's account or a full guardian, as the roll says; a proxy's holder), never to a represented member. **One vote per member per
+   item** (`AssemblyCastCheck`, before `VoteCast`'s one ballot): a member present by phone casts in the app (Glasaj, the round's page,
+   §4.26's ballot); **a represented member only through the holder** (`CastAs proxy`), never their own phone (118277); **a paper
+   voter never by phone** (118278). The minutes over, any read counts the round (`AssemblyRoundsTick`): its result, quorum and majority
+   as §4.26's, both bases.
+6. **Paper**: in a **public** round the desk types a paper voter's ballot under their name and **a second person of the desk types
+   it again**: only the same choices cast it (118279 the same person, 118280 other choices; the first entry stays until withdrawn).
+   In a **secret** round nobody's paper is typed one by one: the desk counts the box and types **the totals** (ballots, invalid,
+   abstain, for and against or each option), a second person confirms the same totals (118281 when they do not add up: at most the
+   paper voters, the invalid at most the ballots, the valid = the answers); the totals go into the round's `closed` event.
+   **Papir je gotov** closes a round's paper (118294 while an entry waits or a secret round's totals are not confirmed); a round with
+   no paper voters is done at once. The round is counted only when its minutes are over and its paper is done.
+7. **A tie** (yes / no as many for as against, two at the top of a choice, a tie at an election's last seat), by the statute's rule
+   copied at the call: **not adopted**; **a repeated round** of the tied only (Ponovi glasanje, `Reason tie`; an election keeps whom
+   it elected and repeats the seats left), at most **3 rounds** of an item (118276; the third tied is not adopted); or **the chair
+   decides** -- the chair's own vote in a public round (a secret one is repeated instead). A choice or an election with nobody over
+   the majority may be put again (`Reason again`), within the same three.
+8. **Proxies** (punomoć), only where the statute allows them (118283): who for whom, for this session, both on the roll with the
+   right and voting themselves (a child's vote is the parent's, never a proxy), one proxy per member, a holder gives none (118285), at
+   most the statute's limit per holder (118284), and **the signed paper as a file** (PDF or a picture, its SHA-256 in the chain's
+   `proxy` event: 118286 without it). **The member withdraws it in the app** (the session's page, Povuci punomoć, asking on the page)
+   or the desk does with a paper brought to the room; **it counts from the next round opened** -- a round already open keeps its
+   voters. The member then joins and votes themself.
+9. **The end and the minutes**: the chair ends the session when no round is open or uncounted (118273); the chain's `ended` event
+   names every round's close. **The app drafts the minutes** (ZAPISNIK: the body, the number, the time and the place, online if so,
+   the chair, the recorder and the verifiers, who was present in numbers -- in the room, online, by proxy, of E --, each item with its
+   text, rounds, result and decision), **the recorder edits them** (10 to 60 000 characters, after the end only: 118289), the PDF
+   (Zapisnik: the saved text, or the app's draft marked "NACRT" until one is saved; the list of those present as its attachment, "Prilog: popis prisutnih") is printed and **signed by
+   hand**, **the scan is kept** (its SHA-256), and the president or the secretary **locks them** (118290 without the scan): the
+   text's and the scan's SHA-256 into the chain's `minutes` event; nothing of them changes after that (118289).
+10. **What must go to the county office**, made at the lock from the session's results, a list with the article and the deadline:
+   the regular assembly's minutes (Zakon o udrugama čl. 19. st. 1. podst. 4.: to the county's office that keeps the register of
+   associations, "nadležno upravno tijelo županije, odnosno Grada Zagreba"; no deadline set), an adopted change of the statute and an
+   election of the persons authorised to represent (čl. 27. st. 1., 3. i 4.: within **60 days**, with the minutes). **The board marks
+   one handed in** (Predano, the day: not in the future nor before the session). **The app sends nothing anywhere.**
+
+**Who:** the call, the officers, proxies, the postponement, the lock and the filings: the president or the secretary (`AssemblyAccess`
+Enter); presence, rounds, paper, the end, the minutes' text and the scan: the desk (Enter + the session's chair and recorder); the
+treasurer and the rest of the board read; members see their own session (Glasanja › the session: the agenda, the facts, their
+presence and rounds, proxies given and held) and vote by phone. **Rule:** Zakon o udrugama čl. 13(3) (the statute sets how bodies
+meet and decide), 16–18 (the assembly), 19. st. 1. podst. 4. (the minutes to the register's office), 27 (changes within 60 days);
+quorum, proxies, secret ballots and taking part online are the statute's (RESEARCH §5.2: the law sets none); the paper entered by the
+desk and proxies with the signed authorisation and a cap per holder follow RESEARCH §5.3, the secret paper as totals only §4.6.
+**Built on a sample:** the NK Proba / NK Primjer statutes are made up (NK Primjer's demo session 2/<year>: `demoAssemblies.sql`);
+the tie rule's chair, the wait, the three rounds, 1–30 minutes and the two entries are the app's proposals; whether proxies, a
+session partly online and a scanned signature satisfy a club's statute and the law is the lawyer's (§9 question 34;
+`api/docs/DATA-rights.md` question 13). **Still later:** a fully virtual session with video and identification (as ZTD čl. 274 asks of
+a company), the statute clause generator (row 40), filings sent electronically (the register's e-service, when one exists), a
+proxy limited to some items.
+
+### 4.28 Volunteers (task 83)
+PLAN §7 Phase 3's "volunteers" (§11 row 43), built 2026-12-27 by queue task 83. **The law, read in the text in force on 2026-12-27:**
+the Zakon o volonterstvu, **NN 58/07, 22/13, 84/21** (in force since 31.7.2021; zakon.hr's consolidated text, which calls itself
+unofficial, and the NN issues it lists), and the **Pravilnik o sadržaju izvješća o obavljenim uslugama ili aktivnostima organizatora
+volontiranja, NN 109/2021** (8.10.2021, made under čl. 33 of the law; narodne-novine.nn.hr/clanci/sluzbeni/2021_10_109_1920.html).
+Every article below is the one that text gives. RESEARCH §4.6 names the same articles; two of its lines are made exact here: the
+under-15 night rule is čl. 13(3), and the 31 March date is the Pravilnik's (čl. 4), not the law's (čl. 33 leaves it to the Pravilnik).
+
+**Steps**
+1. **An action** (the console's **Volonteri › Nova akcija**, the president or the secretary): the title, what is done, what is expected
+   of the people (when to come, what to bring), the place, the start and the end (Zagreb time), how many people are needed, the
+   **leader** (an account the club knows, §4.13's list; none = the board leads), and what the law asks about it:
+   - **dugotrajno** (long-term): at least twice a month through at least three months without a break (čl. 3(2)); else short-term
+     (čl. 3(3));
+   - **s djecom** (with children, persons with disabilities, the elderly or the sick: čl. 10(1), 26(3));
+   - **u inozemstvu** (abroad, organised from here: čl. 26(3)) with the report's region (EU, Europe outside the EU, Africa, Asia,
+     other), and whether an adult of the club goes with minors (čl. 12(5));
+   - **povećani rizik** for life and health (čl. 26(3));
+   - **odgoj za volontiranje** (educational, for children under 15: čl. 13(1)) with its basis typed (the agreement with a school, or
+     the competent body's consent: čl. 13(1) lets a club organise it only so);
+   - the kind of service, as the report's section 3 groups it: administrative, intellectual, social, physical, other.
+   It is open for sign-up until its end or until the board closes it; a cancel takes a reason and tells everyone signed up.
+2. **Signing up** (the app's ☰ › Više › **Volontiranje**, "Moje"): the open actions of the clubs I belong to. **Members and parents
+   sign up**: an adult member or a member with an own account for themself, any account the club knows (a parent, a grandmother, a
+   role) for themself, a full guardian for their child; **a helper (pratnja) never for a child**. One question per screen: Za koga? →
+   what the club needs for the report and does not know yet (the birth date, the sex with "ne želim reći", the citizenship) →
+   "Želite li pisani ugovor?" (čl. 26(3) "kad volonter to zahtijeva") → the summary → **Prijavi se**. The board can add any person the
+   club knows and **a person from outside** (the console: the name, the birth date, the sex, the citizenship; no account, no contact
+   kept). A volunteer is ONE row per club and person (`Volunteers`): the member's record, the account, or the outside person. The board
+   (or the action's leader) **accepts or declines**; the person and a child's adults are told.
+3. **Age: the API refuses the rest** (`VolunteerAgeCheck`, the twin `ageRule`; the age on the action's first day):
+   - **18 or older**: yes;
+   - **15–17**: only with **a parent's written consent** (čl. 12(1)) -- a full guardian's tap in the app (`MemberConsents` purpose
+     `volunteering`, as task 80's `minor_vote`; the guardian signing the child up is asked it on the page first), or the signed paper
+     the board records (`Volunteers.PaperConsentOn`); **never at higher risk** (čl. 12(2): nothing that risks health, development or
+     school; čl. 12(5): no heavy effort); **abroad only with an adult of the club** (čl. 12(5));
+   - **under 15**: **only an educational action** (čl. 13(1)), with the parent's written consent (čl. 13(2)), **never between 23:00 and
+     06:00** (čl. 13(3): such an action's times and every hours entry stay inside 06:00–23:00), never abroad or at higher risk;
+   - **no birth date**: refused until it is known.
+   The check runs at the sign-up, the board's adding and accepting, an hours entry, and a change of the action (a minor already on it
+   stops a change that would refuse them).
+4. **Work with children needs the same criminal-record check as a coach** (§4.13): accepting a volunteer on an action with children
+   needs **a clear, current posebno uvjerenje on file and no ban** (`VolunteerChildWorkOk`, as task 72's lessons): ONE neutral refusal
+   that names none of the three, the board's list only "provjera: u redu / nije u redu" (as the coach register's fourth warning), the
+   leader nothing. The check is kept per account, so **a person from outside without an account cannot work with children**. Everyone
+   signed up or accepted on an action with children that has not ended is on the president's Posebna uvjerenja list (`Why
+   volunteer`), so a missing one is on Obveze (§4.16); **a ban takes them off every such action in the same transaction**. The law
+   asks the certificate only for long-term volunteering (čl. 10(6), 27(3)) and lets a short-term one rest on the volunteer's written
+   statement and constant supervision (čl. 10(5), 27(2)); the club's rule is the stricter one (§4.13 step 1, RESEARCH §4.1 "Concl.";
+   §9 question 35).
+5. **The contract** (čl. 26(3)): the app says when it must be written, and why: **long-term**, **with children**, **abroad**, **higher
+   risk**, **a foreign citizen**, or **the volunteer asked** (twin `contractReasons`); and prepares **the PDF to sign** (Ugovor o
+   volontiranju) with čl. 27(1)'s parts: the parties (the club's name, seat and OIB; the volunteer's name and birth date, the address
+   written by hand), the place and the time, the activities and what is expected, the rights and duties (čl. 30–32), the volunteer's
+   safety and, at higher risk, the insurance (čl. 32(2)), how the agreed rights are secured (costs paid back against a bill, čl. 15(2)),
+   how it ends (either side, any time; a minor with the parent's knowledge, čl. 12(7)); with children **the volunteer's statement** that
+   none of čl. 10(3) applies (čl. 27(2)) and, long-term, the consent to the club's request for the posebno uvjerenje (čl. 27(3)); for a
+   minor **the parent's consent and signature** (čl. 12(1)). **The signed copy is kept with the volunteer** (a scan, PDF or image up to
+   10 MB, its SHA-256; S3 `volunteer-contracts/<ClubID>/…`); a member's page shows it. An unsigned contract blocks nothing; the action's
+   and the volunteer's rows say "Ugovor nije potpisan" until the scan is in.
+6. **Hours: entered by the action's leader (or the board), confirmed by the volunteer.** Per volunteer and day: from and to (Zagreb), at
+   most 16 hours, not in the future, inside the action's days. **The volunteer confirms** in the app (Volontiranje › Sati za potvrdu:
+   **Potvrđujem** · **Nije točno** with a reason; for a child the full guardian); for a person who signs on paper the board records
+   "potvrđeno potpisom". An entry changes only until it is confirmed (a disputed one is corrected and asked again). Only confirmed
+   hours count in a confirmation and the report. More than 38 hours a week (čl. 11(2), over three months) is warned on the volunteer.
+7. **Costs paid back are Blagajna's and never a reward** (čl. 3(1), 15): the treasurer or the president records **Naknada troška** on
+   the volunteer -- the kind as the report groups it (prijevoz, smještaj, prehrana, edukacija, ostalo; čl. 15(2)'s list), the amount,
+   the day, **the bill's number** (čl. 15(2): against a bill; a per diem at most the state servants' rate), the action. In cash it is
+   **an isplatnica** of the new expense type `volunteer` ("Naknada troškova volontera"), written by Blagajna's one writer (§4.14); by
+   bank the statement's outgoing line is typed `volunteer` in Blagajna and then linked to the volunteer. No other kind exists, there is
+   no amount without a bill, and every text says it is not a reward. A storno in Blagajna takes the cost out of the report.
+8. **The confirmation** (potvrda o volontiranju, čl. 34), **on request**: the volunteer or the parent asks in the app (the year, or
+   everything); the board issues it in the console as **a PDF**: the volunteer's name and birth date, the period, the confirmed hours,
+   the actions and what was done, the training if any, the signature line of the person who represents the club (čl. 34(1), (2); signed
+   by hand, or by the club's own e-signature, čl. 34(3)). Every issued one is a row the report counts. Long-term volunteering is owed
+   one without a request (čl. 34(7)): its action's page says so. The potvrda o kompetencijama (čl. 34.a) is not built.
+9. **The yearly report** (Volonteri › **Godišnje izvješće**, the president and the secretary), due **31 March** for the year before
+   (Pravilnik čl. 3, 4), filed electronically in the ministry's system (čl. 7) -- **the app does not send it**. The page gives the
+   form's numbers one by one, each with **Kopiraj**, and a CSV: section 1's organizer data from the club; section 2 the volunteers (a
+   person with confirmed hours in the year, once however many actions), of them long-term, by sex (Ž / M / not stated), by age on the
+   first day volunteered that year (0–14 "djeca uključena u odgoj za volontiranje", 15–17, 18–30, 31–45, 46–65, 66+), by citizenship,
+   the Croatian citizens by region, the confirmed hours, the confirmations issued, the competence confirmations (0), the costs by
+   kind in euros (the 2021 form still says "u kunama"); section 3 the volunteers by kind of service. Inclusive volunteers, the number
+   of programmes, the cooperation and the coordinators are the secretary's (the page shows the actions and their leaders as a hint).
+   **The reminder from 1 March**: Obveze has the line since task 25; the daily step `volunteers` alerts the secretaries (else the
+   presidents) once from 1 March, with the year's numbers in words, and again 7 days before the due day unless the line is done --
+   only a club with volunteering recorded that year (Pravilnik čl. 2: an organizer who organised volunteering in the period).
+
+**Who:** the president and the secretary everything but the money; the treasurer reads and records the costs (`TreasuryAccess`); the
+action's leader their action's volunteers (names only) and their hours; the volunteer and a child's full guardians their own sign-ups,
+the consent, the hours to confirm, the confirmations; a helper nothing for a child. Criminal-record data as §4.13. **Rule:** a written
+contract where čl. 26(3) says; 15–17 with the parent's written consent, under 15 educational only and never at night (čl. 12, 13);
+costs against bills and never a reward (čl. 15); the confirmation on request (čl. 34); the report by 31 March (Pravilnik NN 109/2021);
+the check before work with children (§4.13). **Built on a draft:** the contract's and the confirmation's wording (the lawyer's, §9
+question 35), the consent text, the demo's actions. **Still later:** the potvrda o kompetencijama (čl. 34.a), volunteers of EU
+programmes, the insurance itself, the 38-hour rule enforced, the ministry's e-service.
+
+### 4.29 The club's subscription: by invoice, outside the app (task 84)
+§11 row 36, the owner's request of 2026-12-28, built the same day by queue task 84. **Switched off**: while `beta_all_free` is on (it
+is) nobody loses anything and nobody gets a mail about it. **It is a record our staff keep by hand**: no invoice is issued here (that
+is another program) and nothing is charged. The model was crkvaNaDlanu's task 23. **The prices are proposals** (§9 question 4).
+
+**What belongs to what** (`PlanFeatures`; the one list, shown to the club on its page):
+
+| part | features | from |
+|---|---|---|
+| **free core** | members, the members list and its exports (čl. 12), guardians, sign-ups and consents, the calendar, attendance, the membership card and QR check-in (task 78), chat, announcements, polls, fees with slips, matching and reminders, the family's payment, instalments and credits (task 77), matches (task 79), the obligations list | always |
+| **Uprava** | medical certificates, the coach register, criminal-record certificates, the treasury and the books, the register of decisions, votes and sessions (tasks 80–82), volunteers (task 83) | the plan `uprava`, by the number of active members |
+| **Tereni** (an add-on, with either plan) | courts, booking, court prices, lessons, the ladder, tournaments (tasks 70–74) | the add-on, per court |
+
+**Steps**
+1. **The price list is data** (`SubscriptionPrices`, one row per day it starts to hold): Uprava 19 € up to 100 active members, 29 € up to
+   250, 49 € above; Tereni 10 € per court; a month; **a year is 10 months**. Our staff type a new list behind the step-up, from tomorrow
+   at the earliest. A period is priced by the list in force **on its first day**, so a changed price counts from the next period. **An
+   agreed price** (per month, for everything the club has) replaces the list and stays with its club until our staff change it.
+2. **Per club** (`ClubSubscriptions`): the plan, the add-on, the agreed price, monthly or yearly, free until, the pilot's mark, a note.
+   The row begins when the club goes active, with **60 free days**; a pilot is free at most a year and always has an end. Nobody pays
+   before **1 September 2027** (`subscription_starts_on`), whatever its free days say.
+3. **A period** starts the day after the last covered day and ends the day before the same day of the next month or year; a club that
+   began on the 31st has the last day of a short month and the 31st again after it (`AnchorDay`). **The members and the courts are
+   counted on the period's first day and kept** (`SubscriptionCounts`): active and executive members who had joined and not left;
+   supporting and honorary members do not count (§9 question 36).
+4. **Our admin › Pretplate:** every club with its state: *nije počelo · besplatno · plaćeno · uskoro istječe* (14 days) *· kasni ·
+   besplatni dio* (nothing to pay). A payment is recorded by hand when it is seen on our account (the first unpaid periods in order, the
+   invoice's number); it is never edited or deleted, **the last one may be cancelled with a reason**. **Za račune:** the unpaid periods
+   that have begun or begin soon, as CSV for the program that makes the invoices. Everything here is audited and behind the step-up.
+5. **The club's console › Paket kluba, the president and the treasurer only** (anybody else a 403): the plan, until when it is paid, the
+   next amount, and a slip (HUB-3A, `HR01 <club>-<YYYYMM>`) to our IBAN once it is set; it is empty now, so there is no slip. One mail 14
+   days before the last covered day and one 3 days after it, to those two; days are settings, 0 = never sent.
+6. **When a paid part is not covered** (with the beta off; 14 days of patience after the last covered day for a club that has
+   something to pay): **the free core works on; Uprava and Tereni are read-only**. Everything is seen and exported by the same access
+   rules as before (health and criminal-record data too), nothing new is entered, nothing is deleted. The one gate is
+   `ClubFeatureWriteCheck` in every writer's proc (117401 Uprava, 117403 Tereni); **a read or an export never asks it**, held by a test
+   that reads every proc. **What stays open though it writes:** taking oneself out (cancel a booking or a lesson, leave a ladder,
+   withdraw an entry or a sign-up, the club cancelling an action or a tournament's event); a vote or a session already called, to its end and its
+   minutes; everything that keeps a barred person away from children (`ChildWorkBan`); deleting a health or criminal-record row, and the
+   volunteer's confirmation the law obliges; the treasury entries that a fee's payment makes by itself.
+7. **`beta_all_free` cannot be turned off by surprise.** Our admin › Pretplate › **Kraj uvodnog razdoblja** shows which clubs would
+   lose what on a chosen day, and what of it they use; each is told by mail from there, or a note says how else it was told. The
+   switch is refused (117405) while one of them has not been told at least **30 days** before. Turning it on again is always possible.
+8. **The phone app sells nothing:** no price, no plan, no "buy" and no link to one. GET /clubs gives it only the names of the read-only
+   features; a page says "Uređuje se u konzoli kluba" to the board and "Ovdje se sada ne upisuje novo" to the others. A test searches
+   every text and every source of the app (`naTerenuApp/__tests__/neutralPlan.test.ts`).
+
+**Who:** our staff everything of steps 1–4 and 7; the president and the treasurer read their own club's; nobody else anything.
+**Known limits:** a ladder's or a challenge's deadline that passes while the ladder is read-only expires as usual; an older app
+shows the API's refusal instead of the sentence of step 8; the CSV carries periods, not tax. **Not legal or tax advice:** the invoice, its VAT and the contract with
+the club are the accountant's and the lawyer's (§9 questions 4 and 24, `ORDERTODO.md`, task 84). **Still later:** invoices, payment by card.
+
 ---
 
 ## 5. Backend
@@ -1520,7 +2115,7 @@ Ported as mojaRunda task 04 and iZgrada task 01 did, with their fixes.
   | `messages` (DB 50): `ConversationAccessCheck` as the one membership rule, `MessageInsert` as the one insert, system lines, read marks, replies, photos, polls, mute, delete for me / everyone | **the chat** (§4.9), with the safeguarding rules added to that one check | the hard part is already built and compared with Viber and WhatsApp (`docs/messages-viber-whatsapp.md`) |
   | calendar: `Events`, recurrence expanded in one place (`EventOccurrencesFill`), attendees with an account (`EventAttendees`) and without (`EventPersonAttendees`), reminders fed from it | **club events and RSVP** (§4.7): an RSVP for a child without an account is the same two-table idea | no second recurrence engine |
   | `school`: one row per year tied by a group key, "new year" copies it | **groups per season** | same idea, code as a reference |
-  | `Plans` and `UserEffectivePlanIDGet` with `beta_all_free` | **`ClubPlans`** and `ClubEffectivePlanGet`: free and "Uprava", every limit through one proc, **all free until the paid launch** | the gate exists from day one, switched on later |
+  | `Plans` and `UserEffectivePlanIDGet` with `beta_all_free` | **`ClubPlans`** and `ClubEffectivePlanGet`: free and "Uprava", every limit through one proc, **all free until the paid launch** | the gate exists from day one, switched on later. **Since task 84** (§4.29): the add-on Tereni, `PlanFeatures` (which feature belongs to what), read-only instead of refused, and the flag goes off only when every club that would lose something was told 30 days before |
   | private-item rule ("not found" for anyone else) | health and criminal-record rows | same pattern |
 
 - **Taken from iZgrada, mojaRunda and naRedu** (copied, never changed there): PDF with Noto Sans
@@ -1623,6 +2218,8 @@ hash is what "one person, one vote" needs (Phase 3).
 One daily job with a lock, in steps (iZgrada's pattern): the charge run (on the club's day),
 dunning, medical and licence reminders, criminal-record reminders, obligations, RSVP reminders
 (hourly step), the ladder's deadlines (task 73: `ladder`, and its 48 hours hourly), mail-log pruning, the S3 sweep. Each step is idempotent and skips clubs in `setup`.
+A vote's clock (task 81: the minute job `votes-tick`) opens and counts votes on time and sends the one automatic reminder; a read
+or a ballot ticks the vote first, so nothing waits for it.
 
 ### 5.12 Safety rules for money and personal data
 - An issued charge with a payment is never edited; a numbered cash entry and a numbered decision
@@ -1739,7 +2336,15 @@ Club (OIB, legal name (as at the bank), short name, slug, address, legal form: u
  └─ Group (season, section, name, group key across seasons, born from–to, place, takes new
            members, has minors (derived))
      └─ GroupCoach (club role, main / assistant)
-ClubPlan (free / uprava; limits) — ClubEffectivePlanGet is the one gate; beta_all_free in AppConfig
+ClubPlan (free / uprava) — ClubEffectivePlanGet is the one gate; beta_all_free in AppConfig
+PlanFeature (feature, needs: free / uprava / tereni) (task 84, §4.29)
+ClubSubscription (club, Tereni?, pilot?, free until, month / year, agreed price, note, by) — one per club, from going active
+SubscriptionPrice (valid from, two member limits, three prices, per court, months in a year, by)
+SubscriptionCount (club, the period's first day, members, courts, counted on) — kept, never counted again
+SubscriptionPayment (club, paid on, amount, expected, plan, Tereni?, period, how many, from, until, the invoice's number, by;
+                     cancelled at / by / reason) — never edited or deleted
+SubscriptionNotice (club, kind: before / after / switch, about which day, told on, by mail / otherwise, by)
+ClubCover (a view: until when a club is covered, and what is open to it today)
 
 -- Members
 ClubMember (club, member number, name, surname, OIB (encrypted) + OIB hash, date of birth, sex,
@@ -1747,6 +2352,9 @@ ClubMember (club, member number, name, surname, OIB (encrypted) + OIB hash, date
             PersonID? (the claim), ClaimCode hash + expires, guardian contacts as the club has
             them, payers, note, NISuS fields later: place of birth, registration number, photo)
  ├─ MemberGroup (group, from–to) — the history of moves
+ ├─ MemberCard (kind: app / print, ref (random, the only thing the QR names), key (encrypted), print number,
+ │              status: active / cancelled, issued by + at, cancelled by + at, reason: lost / reprint / renewed /
+ │              left) — task 78, §4.23; the photo is never stored (it stays on the holder's phone)
  ├─ MemberConsent (purpose: internal photos / public web / social media / live stream /
  │                 recording archive / results with names / rules, given: yes / no, text
  │                 version, signed by user, at, device) — append-only
@@ -1766,9 +2374,18 @@ MemberFeeRule (member, plan?, discount % or amount, reason, exempt from–to, ot
 ChargeRun (club, period, status: draft / issued, by, at)
 Charge (club, member, plan, run?, period YYYYMM, amount, due, model HR01, reference,
         status: open / partly / paid / cancelled / written off, paid amount, reason, by; income type --
-        a plan's, or `court` for a court booking's: plan number 9000 the month's, 9001–9999 a booking's own, task 71)
+        a plan's, or `court` for a court booking's: plan number 9000 the month's, 9001–9999 a booking's own, task 71;
+        kind fee / opening / opening credit / refund / transfer out / transfer in (task 77: the credit's own lines, no reference);
+        instalment of charge?, instalment number, instalments (task 77, §4.22: the parts, plan numbers 9000–9999))
  └─ Slip (charge, payer, token, sent at, mail id, replaced by)
-MemberCredit — not a table: SUM of unallocated payment amounts (a ledger, never a stored balance)
+FamilySlip (club, payer, number from 10000, period, reference 0-<YYYYMM>-<No><K>, amount, replaced by, used) — task 77
+ └─ FamilySlipCharge (charge, the amount on the slip)
+InstalmentRequest (charge, member, asked by, parts, note, status: open / approved / refused / withdrawn, decided by, note) — task 77
+CreditRefund (club, member, credit charge, method: cash / bank, amount, payee, IBAN, description, status: prepared / paid /
+              cancelled, paid on, bank transaction?, treasury entry?, by) — task 77
+CreditTransfer (club, from member, to member, amount, agreed by (a common payer), how, on, note, by) — task 77
+MemberCredit — not a table: SUM of unallocated payment amounts and opening credits, less what was paid back or moved (a ledger,
+               never a stored balance; task 77's refund and transfer lines)
 BankStatement (club, account, file (S3), format: camt053 / csv, number, from–to, opening and
                closing balance, lines, imported by)
  └─ BankTransaction (statement, bank reference / hash, date, amount, in / out, payer name, payer
@@ -1776,7 +2393,9 @@ BankStatement (club, account, file (S3), format: camt053 / csv, number, from–t
                      / not a fee / ignored, suggestion, treasury entry?)
 CsvMapping (club, bank, columns)
 Payment (club, member?, method: bank / cash (later: card / kekspay), amount, date, bank
-         transaction?, taken by (cash), status: active / undone)
+         transaction?, taken by (cash), status: active / undone, group? (task 77))
+PaymentGroup (club, family slip?, bank transaction?, method, amount, credit member, one confirmation's number (cash)) — task 77:
+             one family payment, a payment per child
  └─ PaymentAllocation (payment, charge, amount) — the rest of a payment is the member's credit
 PayerHint (club, payer IBAN hash, payer name, member) — learned from accepted matches
 DunningStep (club, step, days from due, channel, text) · DunningSent (charge, step, at, to)
@@ -1789,7 +2408,8 @@ Event (club, kind: training / match / tournament / camp / meeting / other, title
  ├─ EventException (occurrence date: changed fields / cancelled + reason)
  ├─ EventReply (occurrence, member, answer: yes / no, reason, by user, at)
  └─ Attendance (occurrence, member | coach role, status: present / absent / excused / late,
-                guest, by, at) └─ AttendanceChange (old, new, by, at)
+                guest, by, at, via: tap / all / scan, scan mark: '' / offline (task 78))
+     └─ AttendanceChange (old, new, by, at, outcome: changed / lost, via, the mark it met: by, at)
 Conversation (club, kind: group / parents / staff / board / custom / direct, group?, title,
               has minors, photos allowed)
  ├─ ConversationMember (user, as: staff / player / guardian of <member>, system-added,
@@ -1837,20 +2457,99 @@ ClubContract (above), ClubPlan · later: OurInvoice (Phase 2)
 -- Room for the later phases (named so the first version does not block them; not built)
 Phase 2: PaymentProviderAccount (club, provider, credentials (vault)), CardPayment / PaymentEvent
          (Payment.method already has room), Invoice + InvoiceLine + invoice books, Asset,
-         YearClosing (signed PDF, hash), AnnualReport (G-PR-IZ-NPF values), MemberCard (QR)
+         YearClosing (signed PDF, hash), AnnualReport (G-PR-IZ-NPF values)
 Phase 3: DecisionType (body, binding / advisory, quorum basis, majority, turnout, window,
          secret) — Decision gets a TypeID; Proposal + ProposalThread; Vote (decision type, text
          locked, opens, closes, roll frozen at); VoterRoll (vote, member, weight) built from
          ClubMember category, charges paid and age; Ballot (vote, choice) stored apart from
          BallotReceipt (member, receipt code); VoteAuditChain (hash-chained); Proxy; Minutes (PDF)
-         · NisusExport · Grant, GrantReport, funding source on TreasuryEntry · Volunteer,
-         VolunteerHours · Payout, TravelOrder · Match, Squad, Lineup, MatchEvent, PlayerStat
+         · NisusExport · Grant, GrantReport, funding source on TreasuryEntry · [built by task 83, below: Volunteer,
+         VolunteerHours] · Payout, TravelOrder · [built by task 79, below: Match, Squad, Lineup, MatchEvent; PlayerStat worked out]
+         · [built by task 80, below: DecisionType as the statute's kinds, the Vote's call and its frozen VoterRoll; by task 81:
+         Proposal (no thread), the Ballot as VoteBallot / SecretBallot, the BallotReceipt as VoteCast, VoteAuditChain as VoteChain;
+         by task 82: Proxy as AssemblyProxy, Minutes as AssemblyMinutes, with the session, its rounds and paper]
 Phase 4: TicketType, Ticket, Gate, Scan (Event is already the match) · FanMembership,
          ClubFollower · Sponsor, SponsorPackage, SponsorDelivery · Campaign, Donation · Product,
          Order · FiscalCertificate, FiscalPoint, Receipt (from mojaRunda)
 Phase 5: BookingPayment (by card), AccessDevice; the court as a Place, its hours, blocks and Booking are built (task 70,
          racket clubs), and PriceRule as CourtPriceRule with the booking's price on the account (task 71)
 Phase 6: Stream, Clip · ClubSite · Federation (many clubs under one payer)
+
+-- Matches (task 79, §4.24; Phase 3 built early)
+TeamMatch (club, event + day, sport, home / away / neutral, competition, periods, minutes, state: planned / live / finished, our
+           score, their score, sets text, from: live / hand, squad sent at / by, lineup shown: manual / now / meet / start, the
+           scorer + since, started, finished, told, from: app / csv, made by)
+ └─ TeamMatchPlayer (member, called / removed, starter, position, shirt no., captain, called by, told at, removed at, told)
+ └─ TeamMatchEvent (the phone's id, kind: goal / point / yellow / red / suspension / foul / sub / period start / end / end / undo,
+                    us / them, period, minute, member, member in, points, own goal, undoes, undone, tapped at, by)
+Club.MatchStatsMinAge (12–18, default 12: under it no ranking and no goals by name to other families)
+
+-- Votes 1 (task 80, §4.25; Phase 3's first step)
+ClubStatute (club, version, status: draft / confirmed / replaced, adopted on, reference, voter categories + article, fee rule:
+             none / membership / any + article, minors 14+ + article, a parent votes + article, proxies + limit + article, secret
+             ballots + article, typed by / at, confirmed by / at, returned by / at + note) -- confirmed by another board member
+ └─ StatuteBody (assembly / board / supervisory, article, quorum: none / third / half / two_thirds + article, electronic voting + article)
+ └─ StatuteDecisionType (annual_report / financial_report / election / statute_change / fee / other: body, majority, secret, article)
+ClubBodyMember (club, board / supervisory, member, from, to, by)
+Vote (club, year, number, title, kind, body, binding = the body's electronic voting in the statute, the rules copied from the
+      statute version, starts at, roll date, roll size, with the right, status: called / cancelled + reason, called by / at)
+ └─ VoteCounter (club, year, last number) -- the locked row: no gaps
+ └─ VoteRoll (vote, member, number, name, category, age, eligible, reason, casts: self / guardian, frozen eligible + reason,
+              added later, corrected at) -- FROZEN at the call
+ └─ VoteRollChange (vote, member, from, to, reason, note, objection?, by, role, at) -- append-only
+ └─ VoteObjection (vote, member, by, text, status: open / accepted / refused / withdrawn, decided by / at, note)
+MemberConsent.Purpose + minor_vote (a parent's written consent to a minor's vote, 14-17)
+
+-- Votes 2 (task 81, §4.26; Phase 3's second step)
+StatuteBody + notice days + article (the call's notice period)
+Vote + ends at, notice days + article (copied), opened at, content hash (SHA-256 of the opened content), finished at, reminded at,
+       automatic reminder at, decision?
+ └─ VoteProposal (vote, seq, kind: yes_no / choice / election, title, text, seats)
+     └─ VoteOption (proposal, seq, label) -- an answer of a choice, a candidate of an election
+ └─ VoteFile (vote, name, type, size, SHA-256, the file's key, added by / at) -- only before the opening
+ └─ VoteCast (vote, member, cast as: self / guardian, by, at, receipt, chain seq) -- ONE per member: who voted, never what
+ └─ VoteBallot (vote, member, proposal, answer: for / against / abstain / option, picks) -- a PUBLIC vote's answers
+ └─ SecretBallot = VoteSecretBallots (random key, vote, proposal, answer, picks) -- a SECRET vote's box: no member, user, time
+                   or counter
+ └─ VoteChain (vote, seq, kind, at, payload, previous hash, hash) -- append-only, written by VoteChainAdd only
+Decision + vote?, consultation (the register's entry of a counted vote)
+
+-- Votes 3 (task 82, §4.27; Phase 3's third step)
+StatuteBody + remote + article, tie rule: not_adopted / repeat / chair + article, wait minutes (0-240) + the lower quorum: none /
+             third / half + article
+Vote + mode: vote / session / round, parent (a round's session), item seq, round no, status + postponed
+ └─ VoteCast.cast as + proxy / paper; VoteChain kinds + attendance, proxy, officers, waited, round_opened, postponed, ended, minutes
+Assembly (vote = the session, regular, place, remote + article + meeting link, proxies allowed + limit + article, tie rule + article,
+          wait + lower quorum + article, chair / recorder / verifier 1 / verifier 2 (member or a guest's name), officers at, wait
+          started at, postponed: reason, repeat of)
+ └─ AssemblyItem (session, seq, title, text, decides, decision type, majority, secret, article, kind, seats, options, represents)
+ └─ AssemblyAttendance (session, member, via: room / online, paper, method: card / hand / self, in at, out at, by)
+ └─ Proxy = AssemblyProxy (session, principal, holder, the signed paper: key, name, type, size, SHA-256, status: active /
+                           withdrawn, added by / at, withdrawn by / at / how: member / board)
+ └─ AssemblyRound (round vote, session, item, round no, reason: first / tie / again, minutes, present, room, online, proxies, paper
+                   voters, quorum, reduced, seats, paper done by / at, opened by / at)
+     └─ AssemblyRoundVoter (round, member, via, paper, holder, proxy) -- FROZEN at the round's opening
+     └─ AssemblyPaperEntry (round, kind: ballot / totals, member?, choices, ballots, invalid, status: pending / confirmed /
+                            withdrawn, entered by / at, confirmed by / at) -- two people of the desk
+ └─ Minutes = AssemblyMinutes (session, text, saved by / at, the signed scan: key, name, type, size, SHA-256, by / at, text SHA-256,
+                               locked by / at, locked hash = the chain's `minutes` event)
+ └─ AssemblyFiling (session, kind: minutes / statute / representatives, item?, article, due on, done on, done by, note) -- a list,
+                    never sent
+
+-- Volunteers (task 83, §4.28; Phase 3)
+VolunteerAction (club, title, what, expected, place, starts at, ends at, needed, leader, long-term, with children, abroad + region,
+                 minors accompanied, higher risk, educational + basis, service: administrative / intellectual / social / physical /
+                 other, status: open / closed / cancelled + reason, by)
+Volunteer (club, member? / account? / from outside, name, birth date, sex, foreign, the parent's paper consent on, added by) -- ONE per
+          club and person
+ └─ VolunteerSignup (action, volunteer, status: signed / accepted / declined / withdrawn / removed / cancelled, asked for a contract,
+                     the signed contract: key, name, type, size, SHA-256, signed on, by; signed up by, decided by)
+ └─ VolunteerHours (signup, day, from, to, minutes, status: entered / confirmed / disputed, how: app / paper, the dispute's reason,
+                    entered by, confirmed by)
+ └─ VolunteerCost (the Blagajna entry, volunteer, action, kind: travel / lodging / food / training / other) -- the money is
+                  TreasuryEntry's (type `volunteer`)
+ └─ VolunteerConfirmation (volunteer, from, to, hours, actions, training, asked by / at, issued by / at)
+VolunteerReminder (club, year, step: first / last) · MemberConsent.Purpose + volunteering · TreasuryType out `volunteer`
 ```
 
 ---
@@ -1869,9 +2568,9 @@ are IDEA's steps 2–5 unchanged; Phase 2 is new and holds what was cut.
 | Books of incoming and outgoing invoices, the asset list | Phase 2 | They need invoices, which v1 does not issue; the two main books cover the daily work |
 | Year lock with a signed PDF | Phase 2 | Needed once, after the first year-end; "electronically signed" needs a decision on the signature (not researched) |
 | Instalments, one payment for several children, refunds | Phase 2 | Not needed to start; one slip per charge is what clubs do today |
-| QR membership card, QR check-in, real offline attendance | Phase 2 | The coach's two taps are enough for a pilot |
+| QR membership card, QR check-in, real offline attendance | Phase 2 | The coach's two taps are enough for a pilot (built early, task 78: §4.23) |
 | Waitlist, tryouts, transfers, documents per member | Phase 2 / later | Not needed by one club to start |
-| Blocking an expired medical certificate at squad selection | Phase 3 | There is no squad selection until matches and lineups; v1 warns |
+| Blocking an expired medical certificate at squad selection | Phase 3 | There is no squad selection until matches and lineups; v1 warns (built early, task 79: §4.24) |
 | NISuS export | Phase 3 (as IDEA) | v1 keeps room for the fields; the CSV layout must be asked for (outside step 11) |
 | Fans following a club | Phase 4 | Fans belong with tickets and fan membership |
 
@@ -1913,22 +2612,33 @@ lights and doors stay where they are.
 ### Phase 2 — Paying by card, and closing the year
 - Card payments and KEKS Pay (and Aircash, if wanted) behind one payment-provider interface, from
   mojaRunda; the club is the merchant; no surcharge.
-- One payment for several children, instalments, refunds and credits paid back.
+- One payment for several children, instalments, refunds and credits paid back. **Built 2026-12-27 by queue task 77**, by slip,
+  bank and cash (§4.22); card refunds come with the card payments.
 - Invoices (one per payer for kotizacije and camps), the books of incoming and outgoing invoices,
   the asset list.
 - The year lock with a signed PDF; G-PR-IZ-NPF pre-filled for Neprof701; the threshold watch with
   the Odluka and RNO-P drafts.
-- The QR membership card, QR check-in, offline attendance; waitlist; documents per member.
-- The paid "Uprava" plan switched on: the gate, the contract, our invoices.
+- The QR membership card, QR check-in, offline attendance. **Built 2026-12-27 by queue task 78** (§4.23; no sound yet: it needs a
+  native module and a new build). Waitlist; documents per member.
+- The paid "Uprava" plan switched on: the gate, the contract, our invoices. **The gate, the plan and the price per club, payments
+  recorded by hand, the read-only state and the switch's 30 days: built 2026-12-28 by queue task 84** (§4.29), switched off; the
+  invoices are made in another program, the contract is the lawyer's.
 
 ### Phase 3 — Glas kluba in full, and the rest of Uprava (IDEA step 2)
 - Binding votes: the decision types, the voter roll frozen when the vote is called, quorum and
   majority checks, secret ballots, the audit chain, receipts, the minutes as a PDF, hybrid
   assembly, proxies, paper ballots, the statute clause generator (with the lawyer's template).
+  **The statute's rules, the decision types and the voter roll frozen at the call: built 2026-12-27 by queue task 80** (§4.25;
+  a vote of a body without the statute's clause for electronic voting is a consultation only). **The ballot, secret ballots,
+  receipts, the hash chain, quorum and majority, the register's entry and the reminders: built 2026-12-27 by queue task 81**
+  (§4.26, with its limits). **The session in the room and online, its rounds on phones and paper, proxies, the tie and no-quorum
+  rules, the minutes as a PDF signed by hand and locked, and the county office's list: built 2026-12-27 by queue task 82** (§4.27).
+  The statute clause generator (row 40) is next.
 - NISuS export; the public page for the club's acts; grants (tracker, reports, the pre-flight
-  check, funding sources); volunteers; payouts with limits, travel orders, JOPPD export.
+  check, funding sources); volunteers (**built 2026-12-27 by queue task 83**: §4.28); payouts with limits, travel orders, JOPPD
+  export.
 - Matches: fixtures and results, squads and lineups with the medical block, live score, player
-  stats; COMET for football and futsal.
+  stats (**built early, task 79: §4.24**); COMET for football and futsal.
 
 ### Phase 4 — Money on match day (IDEA step 3)
 - QR tickets with the scanner and walk-up sales; the fiscal module for clubs that must fiscalize
@@ -2054,8 +2764,12 @@ it later costs the most. (The family question was answered on 11.11.2026: §8 de
    criminal-record certificates, the treasury and the books, the decisions register, and later
    the annual report, grants and binding votes); later a fee on card payments, tickets and
    bookings. **Everything is free until the paid launch**, and the pilot club is free for its
-   first year under a written agreement. Decide the split before task 36 (the plan gate is built
-   in task 02 and stays open until then).
+   first year under a written agreement. **Built so by task 84** (§4.29, 2026-12-28), switched off, with the split of §4.29's table: the
+   members list went to the free core (the law asks the club for it), courts and what stands on them to the add-on **Tereni**.
+   **Still yours to decide, before the first club pays:** the prices (proposed 19 € up to 100 active members, 29 € up to 250, 49 €
+   above; Tereni 10 € per court; a year = 10 months), 60 free days, the first day of charging (1 September 2027) and 14 days of
+   patience. All of them are typed in our admin, no release is needed. **Recommendation:** keep them for the first ten clubs and give
+   an agreed price where it does not fit.
 5. **Card payments in the first version?** **Recommendation:** no. Start with HUB-3A slips and
    statement matching; add cards in Phase 2 once a provider has answered (question 6). Blocks
    nothing in Phase 1.
@@ -2155,6 +2869,47 @@ it later costs the most. (The family question was answered on 11.11.2026: §8 de
     lotto under the law on games of chance; referees' fees. **Recommendation:** send the Porezna
     and Ministry letters with outside steps 9 and 11, so the answers are there when their phase
     starts.
+30. **The membership card's photo and its sound** (task 78, §4.23). **Recommendation:** the photo stays on the holder's phone only
+    (the holder adds it, nothing is sent, the club stores none), so no consent purpose is needed; a photo the club keeps (on the
+    printed card, on the coach's screen) would need its own purpose and a lawyer's look first. The check-in's yes / no is a
+    vibration and the words on screen; a sound needs `expo-audio` and a new build, the owner's call (`ORDERTODO.md`, task 78).
+31. **Matches: the age for rankings and goals by name, and who is named in public** (task 79, §4.24). **Recommendation:** under
+    **12** no ranking and no goals per child shown to other families or published (the youngest leagues play without tables; a
+    club can only make it stricter, 12–18); a player is named in anything public only with the `results_names` consent, else by
+    the shirt number -- adults too, since a record cannot tell "never asked" from "no"; the medical block on every team sport (the six and the plain list)
+    (expired or missing on the match day; running out still valid), as Zakon o sportu čl. 15 asks a valid certificate to compete.
+32. **Votes: the statute's rules typed by hand, and a minor's written consent** (task 80, §4.25). **Recommendation:** the club types
+    its own rules with the article of each (the app proposes defaults with their source, never as law); a vote of a body whose
+    electronic voting the statute does not provide for is a consultation, said first everywhere; a parent's written consent to a
+    minor's vote (14-17) is a tap in the app kept as a consent row (the purpose `minor_vote`, its text a draft): **the lawyer
+    confirms** that a recorded tap is "pisana suglasnost" under Zakon o udrugama čl. 17(4), or the club keeps a signed paper and
+    the board's correction records it (`ORDERTODO.md`, task 80).
+33. **Secret votes: how secret, from whom** (task 81, §4.26 "The limits"). **Recommendation:** a secret vote is secret from the club,
+    its board and the other members (the box keeps no voter, time or order; nothing of a choice is logged), not from whoever has root
+    on the server: the clubs are told so in plain words (the app says "aplikacija ih ne sprema zajedno i nitko u klubu ne može ih
+    povezati", never more); fewer than 5 with the right to vote is warned as a small group; the binary log on the box is the owner's
+    decision (`api/docs/RUNBOOK-environments.md` §6). **The lawyer confirms** that this is enough for a statute's "tajno glasanje", or
+    a club keeps secret elections on paper (task 82, §4.27: a secret round's paper is entered as totals only).
+34. **A session partly online, proxies and the signed minutes** (task 82, §4.27). **Recommendation:** a member takes part online
+    only where the statute's body says so (its article typed); a proxy only where the statute allows it, with the limit per holder
+    it sets and the signed paper kept as a file (the app checks the paper is there, never the signature); a member's own phone in
+    the room is the member's vote, a paper voter's ballot is typed by two people of the desk; the minutes are drafted by the app,
+    signed by hand and kept as a scan with its SHA-256, then locked. **The lawyer confirms** that a session partly online with the
+    votes counted by the app is valid for a statute that only says "sjednica", that a scanned proxy suffices, and how long the
+    proxies' papers are kept (`api/docs/DATA-rights.md` question 13; `ORDERTODO.md`, task 82).
+35. **Volunteers: the check, the consent, the count** (task 83, §4.28). **Recommendation:** every volunteer of an action with
+    children has a clear posebno uvjerenje before the board accepts them, short-term too (stricter than čl. 10(5) and 27(2), which ask
+    only the volunteer's statement and constant supervision; §4.13's rule), so a person from outside needs an account; a parent's tap
+    is the written consent for 15–17 and under 15 as question 32 for votes (or the board records the signed paper); a volunteer counts
+    once a year with confirmed hours, by the age on the first day; the costs are reported in euros; the contract and the confirmation
+    are drafts. **The lawyer confirms** the contract's and the confirmation's text and the tap as "pisana suglasnost"; **the ministry's
+    form** (its system) says whether it still asks kuna and how a short-term volunteer of one day is counted (`ORDERTODO.md`, task 83).
+36. **The subscription's count and its line** (task 84, §4.29). **Recommendation:** only active and executive members count, on the
+    period's first day (supporting and honorary members cost a club nothing to keep); matches stay in the free core, because parents
+    see them, and votes and volunteers belong to Uprava; a club's withdrawals and a vote already called stay open when the rest is
+    read-only. **Yours to decide:** whether matches should be in Uprava, and whether a club of children only (few members of full age) counts all its
+    children (it does now). One row of `PlanFeatures` moves a feature, in a DB version. **The accountant** says how the invoice and its VAT
+    look, and **the lawyer** the contract and the notice for a price rise (`ORDERTODO.md`, task 84).
 
 ---
 
@@ -2263,27 +3018,27 @@ These ARE queue numbers (`tasks/`, written 2026-12-21; §7 "Racket clubs", §4.1
 |---|---|---|---|
 | 28 | Card payments | the payment-provider interface and the first provider (from mojaRunda): per-club credentials in a vault, checkout from the Uplatnica ("Plati" until task 58), callbacks, the payment and its allocation, refunds; no surcharge | 8 |
 | 29 | KEKS Pay (and Aircash) | the second provider behind the same interface, per club | 8 |
-| 30 | One payment for several children, instalments, refunds | one payment for several charges and children, plans in instalments, credits paid back | — |
+| 30 | One payment for several children, instalments, refunds | one payment for several charges and children, plans in instalments, credits paid back. **Built 2026-12-27 as queue task 77** (§4.22): the family slip and its matching, instalments asked and split, credits cancelled into, used, moved with the payer's agreement and paid back by cash or bank, family cash; no card | — (the accountant: I) |
 | 31 | Invoices and the invoice books | one invoice per payer for kotizacije and camps, knjige ulaznih i izlaznih računa with the partner's OIB | 4 |
 | 32 | The asset list and the year lock | popis dugotrajne imovine; closing a year, the locked and signed PDF of the books | 4 |
 | 33 | G-PR-IZ-NPF and the threshold watch | the annual report pre-filled for Neprof701 and the accountant; the 3-year test, the VAT threshold, the Odluka and RNO-P drafts | 4 |
-| 34 | Membership card, QR check-in, offline attendance | the digital card with QR, check-in by scan, attendance that works with no connection | — |
+| 34 | Membership card, QR check-in, offline attendance | the digital card with QR, check-in by scan, attendance that works with no connection. **Built 2026-12-27 as queue task 78** (§4.23: the card in the app and printed, the signed changing code, the scan on the sheet, today's sheets kept for no signal, the later mark winning with both in the log; DB version 28; no sound: a native module, the owner's decision) | — |
 | 35 | Waitlist and documents | waitlists for full groups, documents per member with signatures | 3 |
-| 36 | The "Uprava" plan | the gate switched on, the contract and the plan per club, our invoices | 7 |
+| 36 | The "Uprava" plan | the gate switched on, the contract and the plan per club, our invoices. **Built 2026-12-28 as queue task 84, switched off** (§4.29: prices as data, the add-on Tereni, a trial, a pilot with an end, periods and the count kept on the first day, payments by hand, our admin's Pretplate with a CSV for the invoices, the club's Paket kluba with a slip, read-only instead of refused, the beta off only 30 days after every club that loses something was told; DB version 34). No invoice and no charge in the app; the contract's text is outside | 7 |
 
 ### Phase 3 — Glas kluba in full, and the rest of Uprava
 
 | # | Task | Delivers | Outside step first |
 |---|---|---|---|
-| 37 | Decision types and the voter roll | the catalogue mirroring the statute; the roll from categories, fees paid and age, frozen when the vote is called | — |
-| 38 | Binding votes | proposals with the locked text, yes / no / abstain, choices and elections, secret ballots apart from identity, receipts, the hash-chained log, quorum and majority checks | — |
-| 39 | Minutes, hybrid assembly, proxies | the zapisnik PDF with verifiers, timed rounds for a session, proxies, paper ballots, re-ballot | — |
+| 37 | Decision types and the voter roll | the catalogue mirroring the statute; the roll from categories, fees paid and age, frozen when the vote is called. **Built 2026-12-27 as queue task 80** (§4.25: the statute's rules typed by the president with their articles and confirmed by another board member, the bodies and their members, no electronic-voting clause = a consultation said first everywhere, the six kinds with their body, majority and secret ballot as proposals with a source, the roll with every exclusion's reason, corrections and objections in the log, frozen with its day and number at the call, minors from 14 with a parent's written consent, the roll's PDF; DB version 30) | — |
+| 38 | Binding votes | proposals with the locked text, yes / no / abstain, choices and elections, secret ballots apart from identity, receipts, the hash-chained log, quorum and majority checks. **Built 2026-12-27 as queue task 81** (§4.26: the call's proposals, files, start, end and the statute's notice period; the text locked at the opening by its SHA-256; the ballot one proposal per screen, once per member with a receipt; a secret vote's box with no member, time or order, a small group warned; the chain of every event, checked by the API and `api/bin/CheckVoteChain.js`; the count only after the end with both bases; the register's entry with the close's hash, a consultation as one; reminders that name nobody; the limits written down; DB version 31) | — |
+| 39 | Minutes, hybrid assembly, proxies | the zapisnik PDF with verifiers, timed rounds for a session, proxies, paper ballots, re-ballot. **Built 2026-12-27 as queue task 82** (§4.27: a session's call with the agenda and the statute's notice, online only where the statute allows; the chair, the recorder and two verifiers; presence by the QR card, by hand or online in the app; the quorum live, the statute's wait and the postponed session called again; timed rounds as votes of their own with their voters frozen, by phone, by the proxy's holder or on paper typed by two people (a secret round's paper as totals only), one vote per member per item; the tie by the statute: not adopted, repeated (three rounds at most) or the chair; proxies with the signed paper and the limit, withdrawn by the member in the app; the minutes drafted, edited, signed by hand, scanned and locked into the chain; the county office's list with the article and the deadline, never sent; DB version 32) | — |
 | 40 | The statute clause generator | the clause set from the lawyer's template | 3(i) |
 | 41 | NISuS and the public acts page | athlete records with the Pravilnik's fields, the export, the 30-day reminder; the club's statute and reports on its page | 11 |
 | 42 | Grants | funders, deadlines, reports from our data, funding sources on expenses, the pre-flight check | — |
-| 43 | Volunteers | contracts, age gates, hours, confirmations, the 31 March export | — |
+| 43 | Volunteers | contracts, age gates, hours, confirmations, the 31 March export. **Built 2026-12-27 as queue task 83** (§4.28: actions with what the law asks of them, members and parents signing up in the app, a person from outside added by the board; the contract's reasons of čl. 26(3) and its PDF to sign, the signed scan kept with the volunteer; 15–17 with a parent's written consent, under 15 educational only and never 23–06, refused by the API; the criminal-record check before work with children; hours entered by the leader and confirmed by the volunteer; costs as Blagajna's isplatnica of the type `volunteer`, never a reward; the potvrda as a PDF on request; the yearly report's numbers to copy and a CSV, the reminder from 1 March; DB version 33) | — |
 | 44 | Payouts and travel orders | typed payouts with the €600 and €3,000 limits, putni nalog, the JOPPD export | 4 |
-| 45 | Matches, lineups and stats | fixtures and results by hand, squads with the medical block, lineups, live events, player stats | — |
+| 45 | Matches, lineups and stats | fixtures and results by hand, squads with the medical block, lineups, live events, player stats. **Built 2026-12-27 as queue task 79** (§4.24: a match on the calendar's event, fixtures from a CSV, the squad from "Dolazim" with the medical block, the call with the gathering time, the lineup by sport for six team sports and a plain list for others, the coach's own moment to show it, one scorer's taps with undo and no signal needed, the result live, the season per player with its CSV, no ranking and no public goals under the club's age limit of 12 or more, names in public only with the consent; DB version 29) | — |
 | 46 | COMET | reading fixtures, results and registrations for football and futsal | 10 |
 
 ### Phase 4 — Money on match day

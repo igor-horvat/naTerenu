@@ -27,6 +27,8 @@ import { useSizes } from '../../hooks/useSizes';
 import { useTheme, useThemedStyles } from '../../providers/ThemeProvider';
 import { usePersonsStore } from '../../stores/usePersonsStore';
 import { useRealtimeStore } from '../../stores/useRealtimeStore';
+import { useClubsStore } from '../../stores/useClubsStore';
+import { matchRowShown } from '../../utils/teamMatchView';
 import { useScheduleStore } from '../../stores/useScheduleStore';
 import { formatBirthDate } from '../../utils/birthDate';
 import {
@@ -87,13 +89,16 @@ interface EventScreenProps {
     onOpenEventForm: (eventID: number, date?: string) => void;
     /** The Evidencija dolazaka tile: the occurrence's attendance sheet. */
     onOpenAttendance: (eventID: number, date: string) => void;
+    /** Task 79: the Utakmica tile, a team's match (its club's feature `matches`). */
+    onOpenMatch: (eventID: number, date: string) => void;
     /** Što je ovo? (task 49). */
     onOpenWhatIs: (params: WhatIsParams) => void;
     onOpenHelp: (articleId?: HelpArticleID) => void;
 }
 
-export default function EventScreen({ eventID, date, onClose, onOpenEvent, onOpenEventForm, onOpenAttendance, onOpenWhatIs, onOpenHelp }: EventScreenProps) {
+export default function EventScreen({ eventID, date, onClose, onOpenEvent, onOpenEventForm, onOpenAttendance, onOpenMatch, onOpenWhatIs, onOpenHelp }: EventScreenProps) {
     const { t } = useTranslation('app');
+    const clubFeatures = useClubsStore((st) => st.features);
     const styles = useThemedStyles(makeStyles);
     const { colors } = useTheme();
     const sizes = useSizes();
@@ -318,6 +323,10 @@ export default function EventScreen({ eventID, date, onClose, onOpenEvent, onOpe
                 {view.attendance && occ ? (
                     <Tile label={t('events.attendanceOpen')} context={`${dayTitle(occ.OccurDate)} · ${timeRange(occ.StartLocal, occ.EndLocal)}`}
                         onPress={() => onOpenAttendance(eventID, occ.OccurDate)} testID="event-attendance" />
+                ) : null}
+                {/* Task 79: a team's match -- the squad, the lineup, the live score -- where its club's feature `matches` is on. */}
+                {occ && ev && matchRowShown(ev.Kind, ev.ClubID, clubFeatures) ? (
+                    <Tile label={t('match.title')} context={t('match.eventTile')} onPress={() => onOpenMatch(eventID, occ.OccurDate)} testID="event-match" />
                 ) : null}
 
                 {/* The writer's (my.CanWrite): moved here from the header and the bottom of the page. */}

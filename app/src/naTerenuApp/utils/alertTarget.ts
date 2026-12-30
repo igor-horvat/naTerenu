@@ -52,8 +52,9 @@ export function alertTarget(type: string | null | undefined, refID?: unknown, co
     if (kind.startsWith('guardian_')) return { push: { screen: 'children' } };
     // Task 10: my request was answered -> that membership (refID = the member record). Task 20: a medical reminder -> the same.
     if ((kind === 'member_request_decided' || kind === 'medical_reminder') && ref) return { push: { screen: 'membership', memberID: ref } };
-    // Task 13: a new slip, task 15: a fee's reminder -> that member's Članarine.
-    if ((kind === 'slip_new' || kind === 'fee_reminder') && ref) return { push: { screen: 'fees', memberID: ref } };
+    // Task 13: a new slip, task 15: a fee's reminder, task 77: the club's answer to my instalments request -> that member's Članarine.
+    // (instalment_asked is the board's: answered in the console, it opens nothing here.)
+    if ((kind === 'slip_new' || kind === 'fee_reminder' || kind === 'instalment_decided') && ref) return { push: { screen: 'fees', memberID: ref } };
     // Task 16: a changed or cancelled event, an RSVP reminder -> that event with my next occurrences of it.
     if ((kind === 'event_cancelled' || kind === 'event_changed' || kind === 'rsvp_reminder') && ref) return { push: { screen: 'event', eventID: ref } };
     // Task 18: a chat message's push -> Poruke with that conversation; a reported message or a concern -> Zaštita djece, at it.
@@ -77,5 +78,20 @@ export function alertTarget(type: string | null | undefined, refID?: unknown, co
     if ((kind === 'tournament_partner' || kind === 'tournament_entry') && ref) return { push: { screen: 'tournaments', tournamentID: ref } };
     if (kind === 'tournament_draw' && ref) return { push: { screen: 'tournaments', eventID: ref } };
     if ((kind === 'tournament_match' || kind === 'tournament_result' || kind === 'tournament_disputed') && ref) return { push: { screen: 'tournamentMatch', matchID: ref } };
+    // task 79: the call to a match and its result (RefID = the TeamMatchID)
+    if ((kind === 'match_called' || kind === 'match_result') && ref) return { push: { screen: 'teamMatch', teamMatchID: ref } };
+    // task 80: a club vote called or cancelled, my objection answered (RefID = the VoteID) -> that vote as I see it. An objection to the
+    // roll (vote_objection) is the board's: answered in the console, it opens nothing here.
+    if ((kind === 'vote_called' || kind === 'vote_cancelled' || kind === 'vote_objection_decided') && ref) return { push: { screen: 'vote', voteID: ref } };
+    // task 81: a reminder to vote, the result counted (RefID = the VoteID); task 82: a round of a session opened for me (RefID = the
+    // round's own VoteID: its page is a vote's, with Glasaj while it runs)
+    if ((kind === 'vote_reminder' || kind === 'vote_result' || kind === 'session_round') && ref) return { push: { screen: 'vote', voteID: ref } };
+    // task 83: a sign-up (the leader's), accepted or declined, hours to confirm or disputed, an action cancelled (RefID = the ActionID)
+    // -> that action; a confirmation issued (RefID = the confirmation) -> Volontiranje, where its PDF is. The secretary's request and
+    // the yearly report's reminder (volunteer_report, RefID = the club) are the console's: they open nothing here.
+    if ((kind === 'volunteer_signup' || kind === 'volunteer_decided' || kind === 'volunteer_hours' || kind === 'volunteer_cancelled') && ref) {
+        return { push: { screen: 'volunteerAction', actionID: ref } };
+    }
+    if (kind === 'volunteer_confirmation' && ref) return { push: { screen: 'volunteering' } };
     return null;
 }

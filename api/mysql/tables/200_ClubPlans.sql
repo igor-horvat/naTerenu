@@ -1,15 +1,13 @@
 USE `naTerenu`;
 
--- A CLUB'S PLAN (PLAN §5.1, §9 question 4; Plans ported from weAndMe, per club instead of per user):
---   1 free     the core: members, guardians, calendar, attendance, chat, announcements, polls,
---              fees with slips and matching
---   2 uprava   "Uprava" (paid, later): the members list export, medical and coach registers,
---              criminal-record certificates, the treasury and the books, the decisions register
--- EVERY LIMIT GOES THROUGH ClubEffectivePlanGet / ClubPlanCheck, the one gate. While AppConfig
--- beta_all_free is on (it is, until the paid launch) a free club resolves as uprava; nothing is
--- written, so switching it off brings the free plan straight back. A club pays us by invoice,
--- outside the app: there is no store billing and no price is charged here (the prices are a
--- display hint; NULL = not decided).
+-- A CLUB'S PLAN (PLAN §4.29, §5.1, §9 question 4; Plans ported from weAndMe, per club instead of per user):
+--   1 free     the core: always works
+--   2 uprava   "Uprava" (paid): the club's paperwork
+-- Which feature belongs to which plan is PlanFeatures (with the add-on Tereni); until when a club is covered and what it may write
+-- is the view ClubCover. EVERY WRITE OF A PAID FEATURE ASKS ClubPlanCheck -> ClubEffectivePlanGet, the one gate; reads and exports
+-- never do. While AppConfig beta_all_free is on (it is, until the paid launch) everything is open to every club. A club pays us by
+-- invoice, outside the app: there is no store billing. OUR PRICES ARE SubscriptionPrices (task 84); the two price columns here were
+-- never used.
 -- The rows are part of the schema's meaning, so they live in this file (like AppConfig's).
 CREATE TABLE IF NOT EXISTS `ClubPlans` (
     `PlanID`       tinyint(3) UNSIGNED NOT NULL,

@@ -5,7 +5,7 @@ import { useHeaderTools } from '@/components/AppShell';
 import { DataTable, type Column } from '@/components/DataTable';
 import { Badge, Notice, Panel, Stat } from '@/components/ui';
 import { useClubsAdminService, type AdminClubRow } from '@/services/clubsAdminService';
-import { StatusBadge } from '../club/clubUi';
+import { StatusBadge } from '@/components/clubParts';
 
 /**
  * Ugovori i paketi (our admin; PLAN §2.5): every club with its plan and whether a signed data processing agreement is
@@ -30,7 +30,7 @@ export const ContractsPlansScreen: React.FC = () => {
     }, []);
     useEffect(() => { void load(); }, [load]);
 
-    useHeaderTools(t('menu.contracts'), [
+    useHeaderTools(t('staffMenu.contracts'), [
         { id: 'refresh', label: t('common.refresh'), icon: '⟳', onClick: () => { void load(); }, disabled: loading },
     ], [loading, t]);
 

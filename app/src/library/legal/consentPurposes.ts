@@ -15,5 +15,19 @@ export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
 export const REQUIRED_PURPOSES = ['notice', 'rules'] as const;
 export type RequiredPurpose = (typeof REQUIRED_PURPOSES)[number];
 
+/**
+ * The vote's consent (task 80; PLAN §4.25 step 6): a parent's written consent that a member aged 14-17 votes. Not on the sign-up
+ * form and not one of Privole's switches: signed in Moje › Glasanja (the API's VOTE_PURPOSES; CheckLegalVersions.sh compares).
+ */
+export const VOTE_PURPOSES = ['minor_vote'] as const;
+export type VotePurpose = (typeof VOTE_PURPOSES)[number];
+
+/**
+ * Volunteering's consent (task 83; PLAN §4.28 step 3): the legal representative's written consent to a minor's volunteering
+ * (Zakon o volonterstvu čl. 12, 13). Signed in Moje › Volontiranje (the API's VOLUNTEER_PURPOSES; CheckLegalVersions.sh compares).
+ */
+export const VOLUNTEER_PURPOSES = ['volunteering'] as const;
+export type VolunteerPurpose = (typeof VOLUNTEER_PURPOSES)[number];
+
 export type AnyPurpose = RequiredPurpose | ConsentPurpose;
 export const ALL_PURPOSES: readonly AnyPurpose[] = [...REQUIRED_PURPOSES, ...CONSENT_PURPOSES];

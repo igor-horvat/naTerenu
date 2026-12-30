@@ -11,9 +11,11 @@
 #                the sports / places / safeguarding panels in Postavke kluba, and GO ACTIVE
 #
 #   bash bin/e2eTask07ui.sh     # needs: the API (5190), the app's web build's preview (4975:
-#                               # npm run build:web && npm run preview:web), the console's
-#                               # preview of a CODE build (4973: npm run build:code && npm run
-#                               # preview) and the site's (4974: npm run build:code && npm run preview)
+#                               # npm run build:web && npm run preview:web), BOTH console builds'
+#                               # previews of a CODE build -- ours (4973: npm run build:code && npm
+#                               # run preview) for our admin, klub's (4976: npm run build:klub:code &&
+#                               # npm run preview:klub; task 75) for the president -- and the site's
+#                               # (4974: npm run build:code && npm run preview)
 #
 # * The CODE PROFILE ONLY. It WRITES to the local database: accounts e2e7u-<run>-*@example.com,
 #   one club, one register row per run (it loads docs/samples/rno-sample.csv plus that row).
@@ -72,17 +74,19 @@ until_(){ echo "{\"eval\":\"new Promise(r => { const t = Date.now(); const i = s
 back(){ echo "{\"eval\":\"history.back()\",\"as\":\"_\"},$(pause 500)"; }
 # signInAt PATH EMAIL : a cold load of PATH signed out -> the sign-in form -> signed in.
 signInAt(){ echo "$(go "$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
-SRV="${SRV:-http://localhost:4973}"
+SRV="${SRV:-http://localhost:4973}"    # our console (admin): our admin's screens
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75): the board's screens
 SITE="${SITE:-http://localhost:4974}"
 shot(){ echo "{\"shot\":\"$SHOTS/$1.png\",\"width\":${2:-390},\"height\":${3:-844}}"; }
-gos(){ echo "{\"goto\":\"$SRV$1\"}"; }
+gos(){ echo "{\"goto\":\"$KLUB$1\"}"; }
 ws(){ echo "{\"wait\":\"$1\",\"timeout\":${2:-15000}}"; }
 cs(){ echo "{\"click\":\"$1\"}"; }
-# srvIn EMAIL : the console's sign-in page -> signed in (the shell is there)
+# srvIn EMAIL : the clubs' console's sign-in page (klub, 4976) -> signed in (the shell is there); adminIn EMAIL : ours (4973)
 srvIn(){ echo "{\"size\":[1280,900]},$(gos /login),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+adminIn(){ echo "{\"size\":[1280,900]},{\"goto\":\"$SRV/login\"},$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 # spa PATH : go to a console route without a reload (a reload would sign out: the token is in memory)
 spa(){ echo "{\"eval\":\"(history.pushState({}, '', '$1'), window.dispatchEvent(new PopStateEvent('popstate')), true)\",\"as\":\"_\"}"; }
-for u in "$APP" "$SRV" "$SITE"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$SRV" "$KLUB" "$SITE"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 
 echo "== run $RUN"
 $Q -e "DELETE FROM Log4Procedures" 2>/dev/null
@@ -121,9 +125,9 @@ page "'Prijavite klub' links to the request in the app's web build" \
 
 echo "== 3. the console: our admin"
 page "RNO registar: the date of the last load, how many rows, a search by OIB" \
-  "[$(srvIn "$(E adm)"),$(spa /admin/rno),$(ws '[data-testid=rno-screen]'),$(tx rno-last last),$(tx rno-listed listed),{\"fill\":\"[data-testid=rno-q]\",\"value\":\"$OIB1\"},$(c rno-search),$(ws '[data-testid=rno-rows]'),$(tx rno-rows rows),$(shot srv-rno 1280 900)]" \
+  "[$(adminIn "$(E adm)"),$(spa /admin/rno),$(ws '[data-testid=rno-screen]'),$(tx rno-last last),$(tx rno-listed listed),{\"fill\":\"[data-testid=rno-q]\",\"value\":\"$OIB1\"},$(c rno-search),$(ws '[data-testid=rno-rows]'),$(tx rno-rows rows),$(shot srv-rno 1280 900)]" \
   "(.last | test(\"[0-9]{4}\")) and ((.listed | gsub(\"[^0-9]\"; \"\") | tonumber) >= 17) and (.rows | test(\"Odbojkaški klub E7U $RUN\"))"
-STEPS="$(srvIn "$(E adm)"),$(spa /admin/club-requests),$(ws '[data-testid=requests-table]'),$(tx requests-table list),$(c request-$RQ),$(ws '[data-testid=club-request]'),$(tx request-compare cmp),$(tx request-dpa dpa),$(has request-not-in-register nir)"
+STEPS="$(adminIn "$(E adm)"),$(spa /admin/club-requests),$(ws '[data-testid=requests-table]'),$(tx requests-table list),$(c request-$RQ),$(ws '[data-testid=club-request]'),$(tx request-compare cmp),$(tx request-dpa dpa),$(has request-not-in-register nir)"
 STEPS="$STEPS,{\"eval\":\"document.querySelector('[data-testid=club-request] .action > button').disabled\",\"as\":\"approveOff\"},{\"eval\":\"location.pathname\",\"as\":\"p\"},$(shot srv-club-request 1280 1100)"
 page "Zahtjevi klubova: the list, the request with the register beside the typed data; approve is off without the DPA" "[$STEPS]" \
   "(.list | test(\"OK E7U $RUN\")) and (.list | test(\"u registru\")) and (.cmp | test(\"Odbojkaški klub E7U $RUN\")) and (.cmp | test(\"Dvoranska 3\")) and (.dpa == \"Ne\") and (.nir == false) and (.approveOff == true) and (.p == \"/admin/club-requests/$RQ\")"
@@ -131,12 +135,12 @@ req GET "/clubs/admin/requests/$RQ" "$ADM"; C=$(j .request.ClubID)
 req POST "/clubs/admin/$C/contracts" "$ADM" "{\"Kind\":\"dpa\",\"Status\":\"signed\",\"SignedOn\":\"$(date +%Y-%m-%d)\",\"SignedByName\":\"Petra E2E\"}"; K=$(j .ContractID)
 printf '%%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' > /tmp/nt07/dpa.pdf
 curl -s -o /dev/null -X POST "$API/clubs/admin/contracts/$K/file" -H "Authorization: Bearer $ADM" -F "file=@/tmp/nt07/dpa.pdf;type=application/pdf"
-STEPS="$(srvIn "$(E adm)"),$(spa /admin/club-requests/$RQ),$(ws '[data-testid=club-request]'),$(ws '[data-testid=request-dpa]'),$(tx request-dpa dpa),$(cs '[data-testid=club-request] .action > button'),$(ws '.action__askrow > button'),{\"text\":\".action__asktitle\",\"as\":\"ask\"},$(ws 'input[type=password]'),{\"fill\":\"input[type=password]\",\"value\":\"$PW\"},$(cs '.action__askrow > button'),$(ws '[data-testid=request-approved]' 20000),$(tx request-approved done),$(pause 800),$(tx request-status st)"
+STEPS="$(adminIn "$(E adm)"),$(spa /admin/club-requests/$RQ),$(ws '[data-testid=club-request]'),$(ws '[data-testid=request-dpa]'),$(tx request-dpa dpa),$(cs '[data-testid=club-request] .action > button'),$(ws '.action__askrow > button'),{\"text\":\".action__asktitle\",\"as\":\"ask\"},$(ws 'input[type=password]'),{\"fill\":\"input[type=password]\",\"value\":\"$PW\"},$(cs '.action__askrow > button'),$(ws '[data-testid=request-approved]' 20000),$(tx request-approved done),$(pause 800),$(tx request-status st)"
 page "with the signed DPA's PDF on record our admin approves (her password again, task 32); the asker becomes the president" "[$STEPS]" \
   '(.dpa | startswith("Da")) and (.ask | test("odobriti zahtjev")) and (.done | test("klub je u pripremi")) and (.done | test("predsjednik")) and (.st == "Odobren")'
 req GET /clubs "$PRES"; expect "the club is setup and the asker has the role" 200 "(.clubs | length) == 1 and .clubs[0].ClubID == $C and .clubs[0].Status == \"setup\" and .clubs[0].Roles == \"president\""
 page "the club's page shows the same checklist to our admin" \
-  "[$(srvIn "$(E adm)"),$(spa /admin/clubs/$C),$(ws '[data-testid=checklist]'),{\"eval\":\"document.querySelector('[data-testid=checklist-dpa]').dataset.state\",\"as\":\"dpa\"},{\"eval\":\"document.querySelector('[data-testid=checklist-clubData]').dataset.state\",\"as\":\"data\"},{\"eval\":\"document.querySelector('[data-testid=checklist-members]').dataset.state\",\"as\":\"members\"},$(tx checklist-members mt)]" \
+  "[$(adminIn "$(E adm)"),$(spa /admin/clubs/$C),$(ws '[data-testid=checklist]'),{\"eval\":\"document.querySelector('[data-testid=checklist-dpa]').dataset.state\",\"as\":\"dpa\"},{\"eval\":\"document.querySelector('[data-testid=checklist-clubData]').dataset.state\",\"as\":\"data\"},{\"eval\":\"document.querySelector('[data-testid=checklist-members]').dataset.state\",\"as\":\"members\"},$(tx checklist-members mt)]" \
   '(.dpa == "done") and (.data == "todo") and (.members == "todo") and ((.mt | test("Dolazi sa zadatkom")) | not)'
 
 echo "== 4. the console: the president"

@@ -28,7 +28,8 @@ MyProc:BEGIN
     IF mypres = 0 THEN
         SELECT 117892 AS exit_code; LEAVE MyProc;
     END IF;
-    IF mywc <> 0 THEN
+    -- plan-open: law: the end of the work with children starts the days after which the data is deleted
+    IF mywc NOT IN (0, 117401) THEN
         SELECT mywc AS exit_code; LEAVE MyProc;
     END IF;
     UPDATE `BackgroundAdded` SET `EndedAt` = NOW(), `EndedByUserID` = _UserID WHERE `BgPersonID` = _BgPersonID;

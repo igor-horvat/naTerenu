@@ -1,38 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAdminService } from '@/services/adminService';
-import { useClubsAdminService } from '@/services/clubsAdminService';
 import { useClub } from '@/providers/ClubProvider';
-import { visibleMenu } from '@/navigation/menu';
+import { menuKeywordsKey, menuLabelKey, visibleMenu } from '@/navigation/menu';
+import { IS_KLUB } from '@/environment/console';
+import { useNoDataSearch, useStaffDataSearch, type SearchHit } from './staffSearch';
 
 // The header search box, and the command palette — deliberately the same control
 // (ported from busLineSrv by way of weAndMe).
 //
-// Commands are the menu entries this person can see (navigation/menu.ts), matched on the
-// label and on `srv:menu.keywords.<key>` in the console's language. The data half asks
-// the list endpoints that already search, five rows each: users (Role <= 1) and
-// clubs (our admin, Role 0). A club's board gets the commands only.
+// Commands are the menu entries this person can see (navigation/menu.ts: this build's), matched
+// on the label and on the entry's search words (`srv:menu.keywords.<key>`, ours
+// `srv:staffMenu.keywords.<key>`) in the console's language. The data half is our build's only
+// (staffSearch.ts: users for Role <= 1, clubs for our admin, five rows each); on klub a club's
+// board gets the commands only.
 //
 // `/` focuses it from anywhere; the listener ignores the keypress while a field already
 // has focus, otherwise typing a slash into a search would steal it.
 
-interface Hit {
-    kind: 'user' | 'club';
-    key: string;
-    title: string;
-    subtitle: string;
-    note: string;
-    path: string;
-}
+type Hit = SearchHit;
 
 const DEBOUNCE_MS = 250;
-const HITS_PER_KIND = 5;
+
+/** Which data half this build asks (task 75): one hook per build, picked once, so the hooks' order never changes. */
+const useDataSearch = IS_KLUB ? useNoDataSearch : useStaffDataSearch;
 
 export const GlobalSearch: React.FC = () => {
     const { t } = useTranslation('srv');
-    const { users } = useAdminService();
-    const { clubs } = useClubsAdminService();
+    const search = useDataSearch();
     const { access } = useClub();
     const navigate = useNavigate();
 
@@ -40,7 +35,7 @@ export const GlobalSearch: React.FC = () => {
         const needle = value.trim().toLowerCase();
         if (!needle) return [];
         return visibleMenu(access)
-            .map((e) => ({ label: t(`menu.${e.key}`), path: e.path, keywords: t(`menu.keywords.${e.key}`).toLowerCase() }))
+            .map((e) => ({ label: t(menuLabelKey(e)), path: e.path, keywords: t(menuKeywordsKey(e)).toLowerCase() }))
             .filter((c) => c.label.toLowerCase().includes(needle) || c.keywords.includes(needle))
             .slice(0, 5);
     };
@@ -94,34 +89,9 @@ export const GlobalSearch: React.FC = () => {
         const timer = window.setTimeout(() => {
             const seq = ++seqRef.current;
             setLoading(true);
-            const none = Promise.resolve(null);
-            void Promise.all([
-                access.platform ? users({ q: value, limit: HITS_PER_KIND }) : none,
-                access.ourAdmin ? clubs({ q: value }) : none,
-            ])
-                .then(([u, b]) => {
+            void search(value, access)
+                .then((next) => {
                     if (seq !== seqRef.current) return;
-                    const next: Hit[] = [];
-                    for (const r of u?.success ? (u.data?.rows ?? []) : []) {
-                        next.push({
-                            kind: 'user',
-                            key: `u${r.UserID}`,
-                            title: r.Email,
-                            subtitle: [r.Name, r.Surname].filter(Boolean).join(' '),
-                            note: `#${r.UserID}`,
-                            path: `/users/${r.UserID}`,
-                        });
-                    }
-                    for (const r of (b?.success ? (b.data?.rows ?? []) : []).slice(0, HITS_PER_KIND)) {
-                        next.push({
-                            kind: 'club',
-                            key: `c${r.ClubID}`,
-                            title: r.ShortName,
-                            subtitle: [r.LegalName, r.City].filter(Boolean).join(' · '),
-                            note: `OIB ${r.Oib}`,
-                            path: `/admin/clubs/${r.ClubID}`,
-                        });
-                    }
                     setHits(next);
                     setActive(0);
                     setOpen(true);

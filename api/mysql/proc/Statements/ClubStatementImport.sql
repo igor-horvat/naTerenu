@@ -53,7 +53,7 @@ MyProc:BEGIN
     DECLARE mycur CURSOR FOR
         SELECT t.`TransactionID` FROM `BankTransactions` t WHERE t.`StatementID` = mystatement ORDER BY t.`TransactionID`;
     DECLARE mymembers CURSOR FOR
-        SELECT DISTINCT p.`MemberID` FROM `BankTransactions` t INNER JOIN `Payments` p ON p.`PaymentID` = t.`PaymentID`
+        SELECT DISTINCT p.`MemberID` FROM `BankTransactions` t INNER JOIN `Payments` p ON p.`TransactionID` = t.`TransactionID` AND p.`Status` = 'active'
         WHERE t.`StatementID` = mystatement AND t.`Status` = 'matched' AND p.`MemberID` IS NOT NULL;
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET mydone = 1;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -115,11 +115,11 @@ MyProc:BEGIN
     SET mystatement = LAST_INSERT_ID();
     INSERT IGNORE INTO `BankTransactions` (`ClubID`, `StatementID`, `BankAccountID`, `LineKey`, `BankRef`, `BookingDate`, `ValueDate`, `Direction`, `AmountCents`,
             `PartyName`, `PartyIban`, `PartyIbanHash`, `PartyNameKey`, `Model`, `Reference`, `Description`,
-            `RefFound`, `RefSource`, `RefValid`, `RefMemberNo`, `RefPeriod`, `RefPlanNo`, `Status`)
+            `RefFound`, `RefSource`, `RefValid`, `RefMemberNo`, `RefPeriod`, `RefPlanNo`, `RefFamilyNo`, `Status`)
         SELECT _ClubID, mystatement, _BankAccountID, j.`k`, IFNULL(j.`r`, ''), j.`d`, j.`v`, IF(j.`io` = 'out', 'out', 'in'), j.`a`,
             LEFT(IFNULL(j.`pn`, ''), 140), LEFT(IFNULL(j.`pi`, ''), 34), NULLIF(j.`ph`, ''), LEFT(IFNULL(j.`pk`, ''), 140), LEFT(IFNULL(j.`m`, ''), 4),
             LEFT(IFNULL(j.`rf`, ''), 35), LEFT(IFNULL(j.`ds`, ''), 500),
-            LEFT(IFNULL(j.`f`, ''), 30), IF(j.`fs` IN ('structured', 'description'), j.`fs`, ''), IF(IFNULL(j.`fv`, 0) = 1, 1, 0), j.`fm`, IFNULL(j.`fp`, ''), j.`fl`,
+            LEFT(IFNULL(j.`f`, ''), 30), IF(j.`fs` IN ('structured', 'description'), j.`fs`, ''), IF(IFNULL(j.`fv`, 0) = 1, 1, 0), j.`fm`, IFNULL(j.`fp`, ''), j.`fl`, j.`ff`,
             IF(j.`io` = 'out', 'outgoing', 'unmatched')
         FROM JSON_TABLE(_Lines, '$[*]' COLUMNS (
             `k`  VARCHAR(80)  PATH '$.k',
@@ -140,7 +140,8 @@ MyProc:BEGIN
             `fv` TINYINT      PATH '$.fv',
             `fm` INT UNSIGNED PATH '$.fm' NULL ON EMPTY NULL ON ERROR,
             `fp` CHAR(6)      PATH '$.fp',
-            `fl` SMALLINT UNSIGNED PATH '$.fl' NULL ON EMPTY NULL ON ERROR)) j
+            `fl` SMALLINT UNSIGNED PATH '$.fl' NULL ON EMPTY NULL ON ERROR,
+            `ff` INT UNSIGNED PATH '$.ff' NULL ON EMPTY NULL ON ERROR)) j
         WHERE j.`k` IS NOT NULL AND j.`d` IS NOT NULL AND IFNULL(j.`a`, 0) > 0;
     SET mynew = ROW_COUNT();
     UPDATE `BankStatements` SET `LinesNew` = mynew, `LinesKnown` = IF(myinfile > mynew, myinfile - mynew, 0) WHERE `StatementID` = mystatement;

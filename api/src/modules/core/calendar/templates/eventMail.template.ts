@@ -8,7 +8,8 @@ import { whenText } from '../calendarRules';
  * parents (EventNotify asked ClubSendCheck). No token in it.
  */
 export interface EventNoticeMailInput {
-    kind: 'cancelled' | 'changed' | 'restored';
+    /** 'call': a team match's call or a change of its squad (task 79, TeamMatchCallSend). */
+    kind: 'cancelled' | 'changed' | 'restored' | 'call';
     series: boolean;
     clubName: string;
     title: string;
@@ -34,6 +35,13 @@ export function giveMeMailTemplateEventNotice(m: EventNoticeMailInput, lang: Mai
     if (m.kind === 'cancelled' && m.reason) lines.push(`${lang === 'hr' ? 'Razlog' : 'Why'}: ${safe(one(m.reason))}`);
     if (lines.length) blocks.push({ p: lines.join('<br>') });
     blocks.push({ button: { href: m.link, label: lang === 'hr' ? 'Otvorite raspored' : 'Open the schedule' } });
+    if (m.kind === 'call') {
+        return mailChrome(lang, blocks,
+            lang === 'hr'
+                ? `Ovu poruku dobivate jer ste u klubu ${one(m.clubName)} roditelj, pratnja ili igrač pozvan na utakmicu. S aplikacijom Na Terenu poziv stiže odmah na mobitel, s postavom kad je trener pokaže.`
+                : `You get this mail because at ${one(m.clubName)} you are a parent, a helper or a player called up for a match. With the Na Terenu app the call reaches your phone at once, with the lineup once the coach shows it.`,
+            lang === 'hr' ? 'Poziv na utakmicu' : 'Called up for a match');
+    }
     return mailChrome(lang, blocks,
         lang === 'hr'
             ? `Ovu poruku dobivate jer ste u klubu ${one(m.clubName)} roditelj, pratnja, član ili trener grupe za koju je termin. S aplikacijom Na Terenu ovakve obavijesti stižu odmah na mobitel.`

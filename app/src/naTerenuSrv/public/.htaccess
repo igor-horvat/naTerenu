@@ -1,5 +1,6 @@
-# naTerenuSrv — SPA rewrite for the Na Terenu console (our admin, owners and managers) at
-# admin.naterenu.app (prod) / admin.dev.naterenu.app (dev).
+# naTerenuSrv — SPA rewrite for the Na Terenu console. Both builds carry this file (task 75):
+# admin (ours) at admin.naterenu.app / admin.dev.naterenu.app from dist/, and klub (the clubs'
+# boards) at klub.naterenu.app / klub.dev.naterenu.app from dist-klub/.
 #
 # It briefly also served /verifyemail/* and /newpassword/*; those moved to
 # naTerenuWeb along with naterenu.app itself. What is left here is the

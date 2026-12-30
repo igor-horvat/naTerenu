@@ -19,6 +19,12 @@ USE `naTerenu`;
 --                live_stream        live stream of matches
 --                recording_archive  the archive of recordings
 --                results_names      results published with names
+--                minor_vote         a PARENT'S WRITTEN CONSENT that a member aged 14-17 votes in the club (Zakon o
+--                                   udrugama čl. 17(4); task 80, PLAN §4.25): only for a member of 14-17, signed by a
+--                                   guardian (level full); it counts only where the club's statute lets minors vote
+--                volunteering       a PARENT'S WRITTEN CONSENT that a member under 18 volunteers in the club (Zakon o
+--                                   volonterstvu čl. 12(1) for 15-17, čl. 13(2) under 15; task 83, PLAN §4.28 step 3):
+--                                   only for a member under 18, signed by a guardian (level full); read by VolunteerAgeCheck
 --   TextVersion  the version of the text that was on screen (common/legal/consentTexts.ts), stamped
 --                by the API, never sent by a client.
 --   SignedBy*    who signed: A GUARDIAN (level full) of the child, or the member themself when of
@@ -30,7 +36,7 @@ CREATE TABLE IF NOT EXISTS `MemberConsents` (
     `ConsentID`        int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
     `MemberID`         int(11) UNSIGNED NOT NULL,
     `ClubID`           int(11) UNSIGNED NOT NULL,
-    `Purpose`          enum('notice','rules','photos_internal','public_web','social_media','live_stream','recording_archive','results_names') COLLATE utf8mb4_unicode_ci NOT NULL,
+    `Purpose`          enum('notice','rules','photos_internal','public_web','social_media','live_stream','recording_archive','results_names','minor_vote','volunteering') COLLATE utf8mb4_unicode_ci NOT NULL,
     `Given`            tinyint(1) UNSIGNED NOT NULL,
     `TextVersion`      varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `SignedByUserID`   int(11) UNSIGNED NULL DEFAULT NULL,

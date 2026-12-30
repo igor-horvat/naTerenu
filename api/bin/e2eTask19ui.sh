@@ -8,7 +8,7 @@
 #   * the U11 COACH in "Klub" mode: Nova obavijest offers only U11 and no "Uprava" (since task 56 on its Kome? page: the Kome row first);
 #   * Početna: an IMPORTANT one (sent through the API) is on top of the mother's Home until she opens it.
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask19ui.sh   # the code builds on 4973 / 4975
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask19ui.sh   # the code builds on 4976 (klub) / 4975
 #
 # The CODE PROFILE ONLY. Accounts e2e19u-<run>-*@example.com, the club "E19U <run>". PNGs in /tmp/nt19/shots.
 # ---------------------------------------------------------------------------
@@ -81,7 +81,7 @@ uidOf(){ Q -N -e "SELECT UserID FROM Users WHERE Email='$(E $1)'"; }
 PW='Proba2026x'
 E(){ echo "e2e19u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt19/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y); TODAY=$(date +%Y-%m-%d)
 
@@ -106,7 +106,7 @@ net(){ echo "{\"network\":\"$1\"}"; }
 # wait until an element's text matches (a regexp), or it is gone ("" = gone); answers true / false as $3
 until_(){ echo "{\"eval\":\"new Promise(r => { const t0 = Date.now(); const ok = () => { const el = document.querySelector('$(T $1)'); return '$2' === '' ? !el : !!el && new RegExp('$2').test(el.textContent); }; const i = setInterval(() => { if (ok() || Date.now() - t0 > ${4:-40000}) { clearInterval(i); r(ok()); } }, 250); })\",\"as\":\"$3\"}"; }
 sel(){ echo "{\"eval\":\"(() => { const s = document.querySelector('$(T $1)'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '$2'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()\",\"as\":\"_\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
 
 # the secretary invites an existing account to a member; they confirm (task 10's claim, through the API)
@@ -114,7 +114,7 @@ claim(){ req POST "/members/$3/invites" "$TAJ" "{\"Email\":\"$(E $1)\",\"Relatio
   req GET /members/invites/received "$t"; local id; id=$(j '.received[0].InviteID')
   if [ "$2" = self ]; then req POST "/members/invites/$id/decide" "$t" '{"Accept":1}'; else req POST "/members/invites/$id/decide" "$t" "{\"Accept\":1,\"Relation\":\"$2\"}"; fi; }
 convOf(){ Q -N -e "SELECT ConversationID FROM Conversations WHERE ClubID=$1 AND SystemKey='$2'"; }
-for u in "$APP" "$SRV"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 printf '%%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%%%EOF\n' > /tmp/nt19/raspored.pdf
 TITLE="Roditeljski sastanak $RUN"
 
@@ -141,7 +141,7 @@ Q -e "INSERT INTO Guardians (ChildPersonID, AdultUserID, Relation, Level) VALUES
 [ "$LUKA" -gt 0 ] 2>/dev/null && ok "the club and its people" || no "setup"
 
 echo "== 1. THE CONSOLE, the secretary: Nova obavijest -> the picker -> Pošaljite"
-STEPS="$(srvIn "$(E taj)"),$(go "$SRV/club/announcements"),$(w announcements-screen 30000),$(c announcements-new),$(w announcement-form-screen 20000),\
+STEPS="$(srvIn "$(E taj)"),$(go "$KLUB/club/announcements"),$(w announcements-screen 30000),$(c announcements-new),$(w announcement-form-screen 20000),\
 $(f announcement-form-title "$TITLE"),$(f announcement-form-body "U ponedjeljak u 18:30."),{\"upload\":\"[data-testid=announcement-form-files]\",\"files\":[\"/tmp/nt19/raspored.pdf\"]},\
 $(c announcement-form-scope-groups),$(c "announcement-form-group-$G11"),$(w announcement-form-preview 20000),$(pause 900),\
 {\"eval\":\"document.querySelector('[data-testid=announcement-form-preview]').getAttribute('data-people')\",\"as\":\"people\"},$(has announcement-form-ToBoard board),\
@@ -159,7 +159,7 @@ page "the mother: 'Obavijesti (1)', the row, the text and the PDF; opening it co
 check "the API counted her open" "$(Q -N -e "SELECT IF(SeenAt IS NULL, 'no', 'yes') FROM ClubAnnouncementRecipients WHERE AnnouncementID=$A1 AND UserID=$(uidOf mama)")" "yes"
 
 echo "== 3. THE CONSOLE: \"seen by\" shows her"
-STEPS="$(srvIn "$(E taj)"),$(go "$SRV/club/announcements/$A1"),$(w announcement-seen-table 30000),$(tx announcement-seen-counts counts),$(tx announcement-seen-table table),\
+STEPS="$(srvIn "$(E taj)"),$(go "$KLUB/club/announcements/$A1"),$(w announcement-seen-table 30000),$(tx announcement-seen-counts counts),$(tx announcement-seen-table table),\
 {\"eval\":\"document.body.innerText.includes('$(E mama)') || document.body.innerText.includes('$(E baka)')\",\"as\":\"email\"},$(shot srv-seen 1280 1000)"
 page "Tko je pročitao: 'Otvorilo 1 od 2', Marta Horvatić (mama · Luka) opened, the grandmother 'nije otvoreno'; no recipient's e-mail on the page (the sidebar shows the secretary's own)" "[$STEPS]" \
   "(.counts | test(\"Otvorilo 1 od 2\")) and (.table | test(\"Marta Horvatić\")) and (.table | test(\"mama · Luka\")) and (.table | test(\"pratnja\")) and (.email == false)"

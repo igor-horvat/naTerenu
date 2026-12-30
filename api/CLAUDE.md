@@ -61,7 +61,30 @@ range answered with times, the deadlines by the daily step, the result in tennis
 the one move rule logged, the board's move by hand, `MatchResults` kept apart for task 74 (DB version 25; "The ladder" below). **Task 74
 (2026-12-22): club tournaments** -- events in singles or doubles, entries with the fee as a charge, the draw made in TypeScript and checked
 by the proc (seeds and byes, round-robin, groups then knockout), the order of play holding the courts through task 70's blocks, results on
-task 73's `MatchResults`, the winner moving on by itself, the draw's and the order's PDFs (DB version 26; "Tournaments" below). The spec is
+task 73's `MatchResults`, the winner moving on by itself, the draw's and the order's PDFs (DB version 26; "Tournaments" below). **Task 75 (2026-12-23): the clubs' console on its own host** -- `klub` beside `admin` in
+`hosts.ts`, CORS, `fixLinks.klubLink` (no DB version change; "The console's two hosts" below). **Task 76 (2026-12-23): klub's
+release** -- the `klub_` archive in `bin/exportVersionToAWSgen.sh`, `deploySrvVersion.sh --klub`, the bundle's check, the runbook's
+§4b (written, not carried out; "The console's two hosts" below). **Task 77 (2026-12-27): one payment for several children, instalments
+and credits** -- a payer's family slip (one HR01 reference for open charges of several members), its line matched and split oldest due
+first, charges split into instalments (a payer may ask), credits cancelled into, paid back (cash or a prepared bank order, never sent)
+or moved to a sibling with the payer's agreement, family cash in one entry (DB version 27; "Family payments, instalments and credits"
+below). **Task 78 (2026-12-27): the membership card, QR check-in and attendance with no signal** -- a card per member (`app` with a
+code that changes every 30 s, `print` with a fixed one), the coach's check-in list, a scan as a tap (`Attendance.Via` / `ScanMark`), a
+mark that loses to a newer one logged as `lost` (DB version 28; "Membership cards" below). **Task 79 (2026-12-27): team matches** --
+a match event's squad (from "Dolazim", the medical block), call, lineup by sport, the taps with undo and no signal, the result by
+hand, the report, the season (DB version 29; "Team matches" below). **Task 80 (2026-12-27): votes 1** -- the statute's voting rules
+typed by the president and confirmed by another board member, six decision types, a vote called with its roll frozen on the call day,
+corrections and objections, a minor's vote by a parent's consent (DB version 30; "Votes" below). **Task 81 (2026-12-27): votes 2** --
+the proposals, files, start, end and notice; the ballot with its receipt; a secret vote's box apart from who voted; the hash chain and
+`bin/CheckVoteChain.js`; the count after the end; the register's entry; reminders (DB version 31; "Votes" below). **Task 82 (2026-12-27):
+votes 3** -- a body's session with its agenda, presence (the card, by hand, online), the quorum live, timed rounds as votes of their own
+on phones, by proxy and on paper typed by two people, the tie and no-quorum rules, the minutes signed and locked, the county office's
+list (DB version 32; "Votes" below). **Task 83 (2026-12-28): volunteers** -- the board's actions with what the Zakon o
+volonterstvu asks of each, sign-ups by members and parents, the age rule in the procs, the criminal-record check for work with
+children, the contract's PDF and scan, hours entered by the leader and confirmed by the volunteer, costs through Blagajna, the
+confirmation, the yearly report's numbers and its reminder (DB version 33; "Volunteers" below). **Task 84 (2026-12-28): the club's
+subscription**, switched off: plans by feature, prices, periods, payments by hand, read-only instead of refused (DB version 34; "The plan
+gate" below). The spec is
 `../docs/PLAN.md`; what is left before the pilot: `../docs/GO-LIVE.md`.
 
 Swagger: `http://localhost:5190/api/v1/docs` locally; on `dev` behind `DOCS_USER` /
@@ -78,7 +101,7 @@ Swagger: `http://localhost:5190/api/v1/docs` locally; on `dev` behind `DOCS_USER
 pnpm install
 npm run build             # nest build (prebuild: ../bin/syncVersion.js copies APPVERSION.txt into the package.json files; no code)
 npm run start:dev         # watch mode, 5190
-pnpm test                 # EVERY spec (jest), the 23 *.db.spec.ts each on a throwaway MySQL of its own with the demo ("Tests" below); ~1.5 min; DB_TESTS=0 skips those
+pnpm test                 # EVERY spec (jest), the 25 *.db.spec.ts each on a throwaway MySQL of its own with the demo ("Tests" below); ~1.5 min; DB_TESTS=0 skips those
 npx jest <name>           # one spec (a *.db.spec.ts brings its own throwaway MySQL too); its XXX_DB_SEED=n repeats a random run
 npm run build && npm run test:platform   # THE PLATFORM END TO END (task 33): the built API on a throwaway MySQL, nothing sent ("Tests" below); port 5190 free (or API_PORT=5198)
 
@@ -93,59 +116,65 @@ bash bin/e2eTask04.sh           # the site's pages in headless Chrome: routes, t
 bash bin/e2eTask05.sh           # the app in headless Chrome: "Moja djeca", the two levels, "Klub" mode, the active club, push (35 checks; needs the app's `npm run web` on 8095, or APP=http://localhost:4975 for the built app)
 bash bin/e2eTask06.sh           # the app's WEB BUILD in headless Chrome: routes, sign-in and back, the form's text kept, back button, the bar (35 checks; needs the preview on 4975 and the site on 5974)
 bash bin/e2eTask07.sh           # club onboarding through the API: register, lookup, request, approval (behind the step-up), checklist, the safeguarding contact (the step-up), go active (100 checks)
-bash bin/e2eTask07ui.sh         # the same in headless Chrome: the app's /prijava-kluba, the console's screens (21 checks; needs 4973 code build, 4974, 4975)
+bash bin/e2eTask07ui.sh         # the same in headless Chrome: the app's /prijava-kluba, the console's screens (21 checks; needs 4973 and 4976 code builds -- our admin on admin, the president on klub, task 75 --, 4974, 4975)
 bash bin/e2eTask08.sh           # seasons, groups, members, who sees what, the members list, "Nova sezona" (157 checks; files in /tmp/nt08-e2e)
 bash bin/e2eTask09.sh           # the import: upload, guessing, the dry run's counts, apply, again = nothing, the log, the prune (88 checks; files in /tmp/nt09-e2e)
-bash bin/e2eTask09ui.sh         # the console's Članovi -> Uvoz in headless Chrome (11 checks; needs the console's code build on 4973)
+bash bin/e2eTask09ui.sh         # the console's Članovi -> Uvoz in headless Chrome (11 checks; needs the clubs' console's code build on 4976: `npm run build:klub:code`, task 75)
 bash bin/e2eTask10.sh           # claims: the batch (prepared in setup), the mailed link, an existing account, the father, a letter's code, the throttle, payers, corrections, the rule at 18 (168 checks; spends 7 of this address's 20 wrong codes an hour; the letters in /tmp/nt10-e2e)
 bash bin/e2eTask11.sh           # the sign-up form and consents through the API: the form, the public page, a request, approval, revoking, a helper refused (161 checks; files in /tmp/nt11-e2e)
-bash bin/e2eTask11ui.sh         # the same in headless Chrome over the site, the console and the app's web build (23 checks; needs 4973 code build, 4974, 4975)
+bash bin/e2eTask11ui.sh         # the same in headless Chrome over the site, the console and the app's web build (23 checks; needs 4976 code build, 4974, 4975)
 bash bin/e2eTask12.sh           # fee plans and charges through the API: plans, a sibling discount, an exemption, the draft, issue, again = nothing, who sees what, cancel + audit, openings, the daily step (153 checks; needs dist/; files in /tmp/nt12-e2e)
-bash bin/e2eTask12ui.sh         # the same in headless Chrome over the console and the app's web build (15 checks; needs 4973 code build, 4975)
+bash bin/e2eTask12ui.sh         # the same in headless Chrome over the console and the app's web build (15 checks; needs 4976 code build, 4975)
 bash bin/e2eTask13.sh           # slips through the API: setup = none + the sample, the account, "Pošaljite neposlane", the mail (PDF + link), Plati, the link, the token's life, a run, no account, the batch (101 checks; macOS: decodes the PDFs with Vision)
-bash bin/e2eTask13ui.sh         # the same in headless Chrome: /u/<token> cold, cancelled, replaced; Plati in the app's web build; the console's Uplatnice (10 checks; 4974, 4975, 4973 code builds)
+bash bin/e2eTask13ui.sh         # the same in headless Chrome: /u/<token> cold, cancelled, replaced; Plati in the app's web build; the console's Uplatnice (10 checks; 4974, 4975, 4976 code builds)
 bash bin/e2eTask14.sh           # statements through the API on a throw-away club: exact = paid with no click, every suggestion's why, the same file again, accept -> the hint on the next CSV (its columns asked once), not a fee, undo, rematch, cash + its PDF and mail, who is refused, an external entity (63 checks)
-bash bin/e2eTask14ui.sh         # the same in headless Chrome: the console's import (the file picked in the page), accept, not a fee, cash on the card, Uplate; the app's Članarine and "Naplati gotovinu" (8 checks; 4973 code build, 4975)
+bash bin/e2eTask14ui.sh         # the same in headless Chrome: the console's import (the file picked in the page), accept, not a fee, cash on the card, Uplate; the app's Članarine and "Naplati gotovinu" (8 checks; 4976 code build, 4975)
 bash bin/e2eTask15.sh           # reminders through the API, THE JOB'S DAY AS A PARAMETER (AsOf = today + 5 .. + 8; it deletes what those future days left on other clubs): each step once, the payers, the language, the stops (statement marked old, setup, a pause), debtors per role, the Excel's "=" escaped (58 checks; run it as `JOBS=0 bash bin/withLocalServers.sh -- …`)
-bash bin/e2eTask15ui.sh         # the same in headless Chrome: Dužnici, a pause set in the page, Danas, Poslano, the club's text, the stop; the app's Klub › Dužnici, the mother's alert (9 checks; 4973 code build, 4975)
+bash bin/e2eTask15ui.sh         # the same in headless Chrome: Dužnici, a pause set in the page, Danas, Poslano, the club's text, the stop; the app's Klub › Dužnici, the mother's alert (9 checks; 4976 code build, 4975)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask16.sh   # the calendar through the API: a weekly series, the mother and the GRANDMOTHER answer, who may not (403), the clash, cancel = alerts to the right adults + a push record + mails to those without the app, "this and the following", two clubs in Raspored, setup, a member who left, the RSVP reminders (the feeder as of an instant, the queue's worker), the export (79 checks)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask16ui.sh   # the same in headless Chrome: Raspored (the mother, the grandmother), Početna, Danas + the list + cancel, the form with a clash, the roster's icon, the console's Kalendar per place (12 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask16ui.sh   # the same in headless Chrome: Raspored (the mother, the grandmother), Početna, Danas + the list + cancel, the form with a clash, the roster's icon, the console's Kalendar per place (12 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask17.sh   # attendance through the API: the sheet, two taps, the same taps again (same / stale), an offline batch twice, a guest, the coaches, who reads (403s), the team manager's switch, the 7-day rule and the secretary's correction, tomorrow / cancelled, the numbers with excused and a guest, a player's numbers (the mother, not another child, a helper, setup), the Excel (a real .xlsx, audited), "this and the following" carries the sheets, no delete (77 checks; files in /tmp/nt17-e2e)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask17ui.sh   # the same in headless Chrome: Danas -> the sheet -> two taps; the NETWORK OFF in the browser, a tap, "Nije poslano", back on -> sent once; ☰ › Evidencija; the mother's Dolasci; the console's Evidencija dolazaka with a correction and the Excel (10 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask17ui.sh   # the same in headless Chrome: Danas -> the sheet -> two taps; the NETWORK OFF in the browser, a tap, "Nije poslano", back on -> sent once; ☰ › Evidencija; the mother's Dolasci; the console's Evidencija dolazaka with a correction and the Excel (10 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask18.sh   # the chat through the API on a throw-away club: the roster (not the grandmother), messages / reply / reaction / poll / read / mute / delete, the body ciphertext, each rule (1 refused + the three-way, 2 auto guardians, 4, 6 photos refused, 7 + 8 report and the kept copy behind a logged reason, 9 no back door, 10 a concern), the roster following join / move / leave / a father added / a link ended, setup, the export (118 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask18ui.sh   # the same in headless Chrome, a fresh browser per person: the mother's U11, the grandmother's nothing, the coach's refused private chat -> three-way, the added father, a photo refused, the safeguarding contact's report + kept copy, our admin's counts (15 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask19.sh   # announcements through the API on a throw-away club: setup = nothing (the preview says so before a file is stored), the picker per role, the secretary to U11's guardians with a PDF -> THE MAIL LOG has U11's receivers (the grandmother, the club's typed contact) and not U13's, the mother opens it -> "seen by", who may write to whom (403s), the mail switch vs an important one, corrected (the mark, the old text, who is told), withdrawn (74 checks)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask19ui.sh   # the same in headless Chrome: the console's Nova obavijest -> Tko je pročitao, the mother's Poruke › Obavijesti, the coach's picker, Početna's important one (8 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask19ui.sh   # the same in headless Chrome: the console's Nova obavijest -> Tko je pročitao, the mother's Poruke › Obavijesti, the coach's picker, Početna's important one (8 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask20.sh   # medical certificates and the sensitive-data log through the API on a throw-away club: the interval (12 / 24 / the club's shorter), "fit until" shortened (never longer), a new member's month, the secretary records + the coach's roster icon, both looks logged with the role and the app, the treasurer / team manager / other coach / GRANDMOTHER get nothing, the mother's entry "unio roditelj" until confirmed (nothing of hers logged), "who looked at mine", the RSVP list / sheet, the list + Excel (export logged, audited), the president's log, our admin's counts, the daily step (d30, the digest, once, nothing in setup), the exports, A PROC BROKEN ON PURPOSE fails the check (99 checks)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask20ui.sh   # the same in headless Chrome: the console's Uprava (list, a member's panel, an exam recorded), the president's Evidencija uvida, the coach's 🩺 on the roster, the mother's page ("unio roditelj", "Tko je gledao"), the grandmother's nothing (10 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask20ui.sh   # the same in headless Chrome: the console's Uprava (list, a member's panel, an exam recorded), the president's Evidencija uvida, the coach's 🩺 on the roster, the mother's page ("unio roditelj", "Tko je gledao"), the grandmother's nothing (10 checks)
 bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask70.sh   # courts and booking on the demo's TK Primjer, ON A THROWAWAY DATABASE ONLY (it refuses without SCRATCH_SEED): an adult member books Teren 1 tomorrow 18-19, the same hour refused to the next person (118058; off the grid 118053), U10's series on Teren 2 takes its hours (118059), the coach's event over the bookings lists them (bookingClashes), NK Primjer has no Tereni anywhere (118036) (24 checks)
 bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask71.sh   # court prices on TK Primjer, ON A THROWAWAY DATABASE ONLY (SCRATCH_SEED; gives the club a bank account by SQL): the president's rules (118078 names the rule met), per booking a member with a guest 12 EUR (the app's twin over the day sheet agrees) with its reference and slip, in time = the charge goes, late (48 h; 118066 to the member) = it stays, a no-show's fee, MONTHLY last month's two bookings -> one charge "Tereni, <mjesec>: 2 h" with its slip, twice = once, the overdue stop (118080) (54 checks)
 bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask72.sh   # private lessons on TK Primjer, ON A THROWAWAY DATABASE ONLY (SCRATCH_SEED; records Toni's check, moves a lesson into the past by SQL): the president marks Toni, his type and a pack of 5, Tuesdays 17-18 on Teren 3 for four weeks, Teren 3 then busy for everybody (118083), Mia refused while Toni has no check (118094, no reason named), the check recorded, the mother books from a new pack of 5 -> 4 left (one training charge), the grandmother refused (118103), Održan, the pack shows 4, the medical look logged, the coach hours and the CSV (34 checks)
 bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask73.sh   # the ladder on TK Primjer, ON A THROWAWAY DATABASE ONLY (SCRATCH_SEED): the demo's ladder of six, the 5th (Boris) challenges the 3rd (Tea) -> ladder_challenged, Prihvaćam with two times, a court booked from the challenge with both players (Rezerviraj teren), 6:4 6:3 entered and confirmed -> Boris 3rd, Tea and Petar down one, every move logged, the safe days (118115), a hand move audited, no conversation (36 checks)
 bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh -- bash bin/e2eTask74.sh   # tournaments on TK Primjer, ON A THROWAWAY DATABASE ONLY (SCRATCH_SEED): an event, 6 entries and 2 seeds, the seeds get the byes, the first round on Teren 1 and 2 on Saturday at 9 holds them (a booking in the way offered and cancelled), confirmed results fill the semi-finals, the draw PDF opens (52 checks)
+bash bin/withScratchDb.sh -- bash bin/withLocalServers.sh --srv --klub -- bash bin/e2eTask75ui.sh   # task 75's two consoles in headless Chrome, ON A THROWAWAY DATABASE ONLY (it refuses without SCRATCH_SEED; makes a team manager and our admin on TK Primjer's board by SQL): the logins (HR, EN, the tab's title), every cell of "who gets in" on klub (4976) and admin (4973), each refused session revoked (UserSessions), the treasurer's Članarine and Blagajna, an old admin /club/members?q=Horvat and /app-only on klub, a board's stored session signed out on admin, our admin's club and support view (in AdminActions) (36 checks)
+npx jest votes2        # task 81: votes2.spec (the chain finds every change, the counts, the procs read: one chain writer, a box naming nobody, no ballot in a log) and votes2.db.spec (two taps at once, the last second, a member who left, tampered rows, the whole database searched for a person next to a secret choice)
+node bin/CheckVoteChain.js <VoteID> | --all [--expect <hash>] [--json]   # task 81: a vote's hash chain from start to end against the tables (exit 0 clean, 1 findings); on the box `node running/bin/CheckVoteChain.js --all`
+npx jest assemblies    # task 82: assemblies.spec (the tie, the paper's totals, the filings, the draft, the session's notice, the procs read: the desk, ClubWriteCheck, one vote per member per item) and assemblies.db.spec (the call, the officers, presence and proxies, a public and a secret round, a proxy withdrawn, no quorum and the postponement, the minutes and the lock, the member's side, every chain clean)
+npx jest volunteers    # task 83: volunteers.spec (the age rule, the hours, the contract's reasons, the report's counting, the procs read: role -> ClubWriteCheck, the one writers, the transform = tables) and volunteers.db.spec (the age rule through the proc on random cases, consent, the check for work with children, hours and their answers, costs in Blagajna, a confirmation, the report, the reminder once, a ban taking a volunteer off)
+npx jest votes         # task 80: votes.spec (the rules, the notice, the procs read: role -> ClubWriteCheck, the one writers, the transform = tables) and votes.db.spec (the demo, the statute's confirmation, VoteRollFill = rollEntry on random members, the freeze, corrections and objections, the member's side, a body's consultation)
 npx jest ladder        # task 73: ladder.spec (the rules, the score's twin, the procs read: role -> ClubWriteCheck -> feature, the one place writer, no chat proc, the transform = tables, the step's instant) and ladder.db.spec (the range, the deadlines over two runs, the safe days, the move rule on random ladders, MatchScoreCheck on random scores, a dispute, the hand move audited, who sees a ladder, a minor's guardians, no conversation, an erased player)
 npx jest tournaments   # task 74: tournaments.spec (the draw's rules for every field and number of seeds, the groups, the tables, the procs read: role -> ClubWriteCheck -> feature, one place each, the transform = tables) and tournaments.db.spec (entries, partners, seeds, the task's draw, the order of play against bookings / events / blocks, results filling the bracket, a dispute, groups into a knockout, every field 2-64 through the proc, an erased player)
 npx jest lessons       # task 72: lessons.spec (the twins, the procs read: role -> ClubWriteCheck -> feature, one insert of a charge, a slot holding its court, the transform = tables) and lessons.db.spec (the minors' rule, a guardian / a helper, packs, the money, every guardian on a message, the task's story)
 npx jest courtPrices   # task 71: courtPrices.spec (the twin's cases, the procs read: one insert, the order of checks, the transform = tables) and courtPrices.db.spec (CourtPriceFill against courtPrice on random rules and asks, overlap refused, both billings over two runs, cancel in time / late / waived, no-show, the stop; fixed seeds, so a failure repeats)
 bash bin/CheckSensitiveProcs.sh  # THE SENSITIVE-DATA CHECK (also run by medical.spec.ts): a proc touching MedicalChecks / BackgroundChecks / ChildWorkBans must call SensitiveAccessLogAdd, or say why not (`-- sensitive-source:` / `-- sensitive-exempt:` + a reason); our admin's / the accountant's procs never touch them; the log is append-only; the three tables have no free-text column (names only)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask21.sh   # the coach register and criminal-record certificates through the API on a throw-away club: a level 1 coach alone on U11 warned (and the other three warnings; they block nothing), the coach's proposal accepted, the secretary "not found" (117891) until the switch (behind the step-up), the president's check after the step-up (46901 without), the refusals, a volunteer added, A BAN (out of U11 / U13 and their chats in the same call, the three dates, 117895 to put him back), "who looked at mine", the daily step (counts only, once, a step's day), the lift, our admin nothing, the exports (111 checks)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask21ui.sh   # the same in headless Chrome: the console's Treneri (the warning, the panel), Posebna uvjerenja (the secretary's "Nije pronađeno"; the president's check through the password prompt), Evidencija uvida; the app's Moj profil trenera (a proposal) and Posebno uvjerenje (who looked) (11 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask21ui.sh   # the same in headless Chrome: the console's Treneri (the warning, the panel), Posebna uvjerenja (the secretary's "Nije pronađeno"; the president's check through the password prompt), Evidencija uvida; the app's Moj profil trenera (a proposal) and Posebno uvjerenje (who looked) (11 checks)
 npx jest background.db   # ClubMinorGroupsFill / CoachWarningsFill / BackgroundStatusFill against their twins on random groups, rosters, profiles and checks; the ban's net and 117895; BackgroundAccess with the switch; person subjects in the log (one rolled-back transaction; BACKGROUND_DB_SEED=n repeats)
 npx jest medical.db   # MedicalStatusFill against medicalStatus on random members and boundary days; who sees the roster / a member / the list and the log row of each (one rolled-back transaction; MEDICAL_DB_SEED=n repeats)
 bash bin/withLocalServers.sh -- bash bin/CheckMemberResponses.sh   # THE CONTACT-DETAILS CHECK: every member-facing GET route as 9 demo personas with every demo id; fails on another person's e-mail / phone / address / OIB (JSON, text, PDF text, Excel); --as <email> = a control run (the secretary's must report findings); --persona, --route, --verbose, --dump <dir>
 npx jest announcements.db   # ClubAnnouncementAudienceFill against resolveAudience on 120 random audiences with random switches; the write check for every writer and group (rolled back; ANNOUNCEMENTS_DB_SEED=n repeats)
 npx jest chat.db   # ChatRosterSync against rosterWant / autoGuardians on random rosters (CHAT_DB_SEED=n repeats), join / move / leave / new / an ended link, rules 1, 2, 9 in SQL, the body ciphertext (one rolled-back transaction)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask22.sh   # the treasury through the API on a throw-away club (+ the DEMO's matched lines and cash payments have their entries): who (403s), the cash box's opening, A CASH BILL WITH A PHOTO = isplatnica 1 + its PDF (read back: "ISPLATNICA", "I-1/<year>", NACRT, č ć đ š ž), the OIB encrypted, the below-zero warning, A STORNO KEEPS BOTH ROWS, a statement (the exact reference -> the plan's type; outgoing = a suggestion typed; a grant; a deposit linked, not typed twice; undo = storno), transfers in neither total, the running balance, CLOSING LAST MONTH REFUSES AN EDIT, CSV / Excel / THE ZIP WITH THE ATTACHMENTS, audits (75 checks; files in /tmp/nt22-e2e)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask22ui.sh   # the same in headless Chrome: the console's Blagajna (Novi unos with the photo -> I-1, the list's running balance, closing's check, the export buttons, the fiscal notice), the secretary's menu, the app's Klub › Blagajna (a quick expense -> I-2) (9 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask22ui.sh   # the same in headless Chrome: the console's Blagajna (Novi unos with the photo -> I-1, the list's running balance, closing's check, the export buttons, the fiscal notice), the secretary's menu, the app's Klub › Blagajna (a quick expense -> I-2) (9 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask23.sh   # the books through the API on a throw-away club: who (403s), the period (117952), 44 cash entries + a deposit + a storno pair -> the preview's sums = the entries' = Blagajna's closing; the checks; both books as PDF (header, NACRT on every page, č ć đ š ž, page 2's "Donos" = page 1's "Prijenos", totals) and Excel (THE SAME TOTALS); our admin's confirmation (step-up; put back); a double-entry club -> 117951 + the export; THE DEMO's two books (an e2e account made NK Primjer's treasurer by SQL for the run, removed after) (85 checks; files in /tmp/nt23-e2e)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --srv -- bash bin/e2eTask23ui.sh   # the same in headless Chrome: Blagajna › Knjige (the checks, NACRT, the closing, a PDF downloaded and audited), a double-entry club's export, our admin's Sustav panel (7 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --srv --klub -- bash bin/e2eTask23ui.sh   # the same in headless Chrome: Blagajna › Knjige (the checks, NACRT, the closing, a PDF downloaded and audited), a double-entry club's export, our admin's Sustav panel (7 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask24.sh   # Glas kluba through the API on a throw-away club: setup = no poll (117009), the secretary asks the club (named, results after closing) -> the alert starts with the advisory notice, THE MOTHER OF TWO IS ONE RECIPIENT and answers ONCE (again 117969), the grandmother nothing (117966), results hidden until closed, who asks whom (117961 / 117962), the Excel (the notice, sheet 2 named), an anonymous poll (no PollAnswers row, no names); the president enters 1/<year> WITH A PDF, members read it, the board-only 2/<year> they do not, AN EDIT IS REFUSED (117979, audited), 3/<year> corrects 1 and THE TWO LINK BOTH WAYS, a second replacement 117981, a scan added later, the register as PDF (read back) / Excel, the mother's export (90 checks; files in /tmp/nt24-e2e)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask24ui.sh   # the same in headless Chrome: the console's Nova anketa (the count: the mother once, pratnja left out) -> the poll's page; the mother's Početna + Poruke › Ankete -> answer once; the console's results + names -> close; the mother's results; Nova odluka with the poll and a PDF -> 1/<year> -> Ispravite -> 2/<year>; the mother's ☰ › Odluke "zamijenjena odlukom 2/<year>" (10 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask24ui.sh   # the same in headless Chrome: the console's Nova anketa (the count: the mother once, pratnja left out) -> the poll's page; the mother's Početna + Poruke › Ankete -> answer once; the console's results + names -> close; the mother's results; Nova odluka with the poll and a PDF -> 1/<year> -> Ispravite -> 2/<year>; the mother's ☰ › Odluke "zamijenjena odlukom 2/<year>" (10 checks)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask25.sh   # Home / the child's page / Danas on the DEMO (tokens MINTED with the code profile's JWT_SECRET: the mother's Home = Luka's training + an open fee + his certificate running out; the grandmother's the training only) and Obveze on a throw-away club: the president's list (the expired certificate, the look LOGGED), the secretary no criminal-record line, the treasurer the money's, after an ADDRESS CHANGE the two register duties (their days from obligationRules), decisions and refusals (117993 / 117995 / 117994 / 117992), audited, "Osvježite" twice = nothing, the daily step, setup = nothing, the exports (84 checks)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask25ui.sh   # the same in headless Chrome: the mother's Početna and Luka's page, the grandmother's, Danas' cards -> ☰ › Obveze, the console's Pregled and Obveze (the secretary, the treasurer's own item), a dismissal with a note (11 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask25ui.sh   # the same in headless Chrome: the mother's Početna and Luka's page, the grandmother's, Danas' cards -> ☰ › Obveze, the console's Pregled and Obveze (the secretary, the treasurer's own item), a dismissal with a note (11 checks)
 npx jest obligations.db   # ObligationsFill on throw-away clubs in ONE rolled-back transaction: HrWorkdayShift = workdayShift (~500 days), EACH DATA CONDITION, two runs idempotent, resolve / reopen / a done row kept, the registers after ClubUpdate / ClubRoleAdd, the calendar on chosen days per legal form, who sees what, the log, the refusals (OBLIGATIONS_DB_SEED=n repeats)
 PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- bash bin/e2eTask26.sh   # data rights and the club's exit through the API: the demo mother's export (Luka's consents, charges, payments, RSVPs, messages, announcements, polls, "who looked"); a throw-away club's erase cases (the father -> Luka keeps the mother, the consents "Bivši korisnik"; a parent alone -> "not claimed", the list unchanged; the coach -> the text gone, the 90-day copy, his record kept; the treasurer, the secretary; the last president 115647); the club's ZIP opened and read (and with the sensitive data: logged); the demo club's ZIP; closing (46901, 118015, closed, 117003, the mother lost it, nothing queued); the support view in the audit (86 checks; files in /tmp/nt26-e2e)
-PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --srv -- bash bin/e2eTask26ui.sh   # the same in headless Chrome: Postavke kluba › Izvoz i zatvaranje (the export -> Spreman -> Preuzmite, audited), the closing asked (the name typed, the password), our admin's confirmation, the support view (no OIB, the chat as counts; in the audit) (13 checks)
+PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --srv --klub -- bash bin/e2eTask26ui.sh   # the same in headless Chrome: Postavke kluba › Izvoz i zatvaranje (the export -> Spreman -> Preuzmite, audited), the closing asked (the name typed, the password), our admin's confirmation, the support view (no OIB, the chat as counts; in the audit) (13 checks)
 npx jest dataRights.db   # EVERY ERASE CASE ON THE DEMO in one rolled-back transaction (AdminUserErase with _OwnTx 0): the father, Nika's mother, the treasurer, the coach, the secretary, the last president; the mother's export; the support view's JSON; ClubExportData with / without the sensitive parts
 bash bin/CheckDataRights.sh [--db]   # THE TABLE LIST: every table of mysql/tables/ (and the database's with --db) is a row of docs/DATA-rights.md; every export set it names exists
 npx jest home.db   # the REAL HomeService over the procs on the DEMO (read only): each role's Home, a helper's, the child's page both ways, Danas per role
@@ -153,7 +182,7 @@ npx jest glas.db   # PollAudienceFill against pollAudience on 60 random audience
 npx jest treasury.db   # the treasury on a throwaway MySQL: THE COUNTER UNDER PARALLEL INSERTS (five connections), storno, the negative-cash warning (its twin agrees), transfers in neither total, the entry made and reversed with a match, the statement's other lines, a closed month, the backfill once
 node bin/pdfText.js <file.pdf>  # the text of a PDF we drew, one run per line (follows each run's font to its ToUnicode map)
 bash bin/e2eTask14demo.sh       # ONCE on the demo club: the samples imported as its treasurer, the share matched with no click printed, the hint, an undo, cash + PDF
-bash bin/withLocalServers.sh [--site] [--app] [--srv] [--metro] -- <cmd>   # starts the API from dist/ (and the previews; --metro = the app's Metro on 8095, task 35), runs <cmd>, STOPS what it started: nothing outlives it; API_PORT=<port> puts the API there instead of 5190 (the e2eTask scripts and the front ends still call 5190)
+bash bin/withLocalServers.sh [--site] [--app] [--srv] [--klub] [--metro] -- <cmd>   # starts the API from dist/ (and the previews: --srv admin's console on 4973, --klub the clubs' console on 4976 since task 75; --metro = the app's Metro on 8095, task 35), runs <cmd>, STOPS what it started: nothing outlives it; API_PORT=<port> puts the API there instead of 5190 (the e2eTask scripts and the front ends still call 5190)
 bash bin/withScratchDb.sh -- <cmd>   # task 35 (myBooks'): <cmd> against a THROWAWAY naTerenu_code with the demo seed in its own mysqld (a free port from 3410, never 3399), DB_HOST / DB_PORT / UPLOADS_DIR / MAIL_SEND=0 PUSH_SEND=0 JOBS=0 / SCRATCH_SEED (this run's demo logins) exported, all deleted after; port 5190 free. With `withLocalServers.sh --metro -- node ../app/bin/webShot.mjs …`: a screen of the app on it (../app/CLAUDE.md "Looking at a screen")
 swift bin/decodeSlipPdf.swift <file.pdf> [dpi]   # every PDF417 on every page, read by macOS's PDF renderer + Vision (a decoder that shares no code with ours): JSON lines with the 14 HUB3 fields
 npx jest fees.db   # the reference and the amounts, SQL against TypeScript on random input, a run, the daily step (a throwaway MySQL)
@@ -168,10 +197,10 @@ npx jest members.db   # the member number under parallel inserts, on a throwaway
 npx jest sessions.db   # task 38 ("Sessions" below): the real login, renewal, guard, user routes and club procs on the demo with the token clock moved -- 29 days in, 31 out, the console's 8 h, sign-out, others, the password (this phone stays), a reset, our admin's "everywhere", the erase + restart, A CLUB ROLE TAKEN AWAY ENDS AT ONCE, both fallbacks
 npx jest procTransactions   # task 33: NO PROC LEAVEs WITH ITS TRANSACTION OPEN (every file of mysql/proc/, no MySQL), and the two it found proven on a throwaway MySQL
 bash bin/CheckErrorCodes.sh; bash bin/CheckEraseCoverage.sh; bash bin/CheckDataRights.sh; bash bin/CheckS3UrlColumns.sh; bash bin/CheckDbTimezones.sh; bash bin/CheckSensitiveProcs.sh
-RECORD=1 bash bin/rehearsal.sh  # THE REHEARSAL (task 27): PLAN §3-§4 as one story (NK Proba, R0-R29, 339 checks since task 74, ~4 min) on a FRESH naTerenu_code in ITS OWN MySQL (port 3399; yours and api/uploads/ untouched), the API from dist/ on 5190 (must be free; or API_PORT=5199 beside a running local API) with JOBS=0, mail logged; writes the results into ../docs/REHEARSAL.md
+RECORD=1 bash bin/rehearsal.sh  # THE REHEARSAL (task 27): PLAN §3-§4 as one story (NK Proba, R0-R37, 745 checks since task 84, ~20 min) on a FRESH naTerenu_code in ITS OWN MySQL (port 3399; yours and api/uploads/ untouched), the API from dist/ on 5190 (must be free; or API_PORT=5199 beside a running local API) with JOBS=0, mail logged; writes the results into ../docs/REHEARSAL.md
 node bin/socketCheck.js http://localhost:5190 auth|query|none [token]   # THE SOCKET'S SIGN-IN from outside (task 32; the rehearsal's R0 / R22): Socket.IO by hand over Node's own WebSocket, prints accepted | refused | error
 bash bin/uptimeCheck.sh --dry-run   # the uptime check (task 27; cron on the server, NOT installed): mails UPTIME_MAIL_TO once when the health check failed twice in a row, once when it is back; CHECKS="label=url ..." locally
-DRY_RUN=1 bash bin/exportVersionToAWSgen.sh   # build and pack the four archives (API, srv, site, the app's web build), upload nothing (TARGET=prod too); delete export/*.tar.bz2 after
+DRY_RUN=1 bash bin/exportVersionToAWSgen.sh   # build and pack the five archives (API, srv = our admin's console, klub = the clubs' since task 76, site, the app's web build), upload nothing (TARGET=prod too); delete export/*.tar.bz2 after
 ```
 
 **Configuration comes from `.env`, in every profile** (`.env.example` lists every key -- `FIELD_ENCRYPTION_KEY` as a name
@@ -190,7 +219,7 @@ Four kinds, each for its own question:
 
 | what | what it answers | where it runs |
 |---|---|---|
-| **`pnpm test`** | every rule a spec can hold: the pure twins, the routes' shapes, and **the real procedures** (the 23 `*.db.spec.ts`) | jest; each DB spec on a **throwaway MySQL** of its own; ~1.5 min |
+| **`pnpm test`** | every rule a spec can hold: the pure twins, the routes' shapes, and **the real procedures** (the 25 `*.db.spec.ts`) | jest; each DB spec on a **throwaway MySQL** of its own; ~1.5 min |
 | **`npm run build && npm run test:platform`** | the platform end to end through the built API: `/health`, `/check`, the version gate, sign-up, verify, sign-in, renewal, sign-out, the socket, a reset, a guardian's invitation claimed (a new address and an existing account), the deletion request and our admin's erase behind the step-up, the audit, Swagger, no secret in a log, the phone's 30-day sign-in (task 38) -- 135 checks, ~20 s | `test/platformAgainstDb.mjs`: its own MySQL (127.0.0.1, a free port), the API from `dist/` on 5190 (`API_PORT` beside a local one) |
 | **`bash bin/rehearsal.sh`** | every flow of the first version as one story (PLAN §3-§4, ../docs/REHEARSAL.md) | its own MySQL on 3399 built by the bin/ scripts, the API from `dist/` |
 | **`bin/e2eTaskNN.sh`** (and `…ui.sh`) | one task's flow in detail, kept as each task left it | against `naTerenu_code` and the local API (`PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh -- …`); they leave test rows there, so they are not part of a release |
@@ -324,18 +353,36 @@ src/
     tournaments/   task 74: tournamentRules (LIMITS, makeDraw, makeKnockoutFromGroups, the round names, the tables' order, the checks),
                    tournamentViews, tournamentPdf (the draw, the order of play), tournamentStepRules + tournaments.step (hourly
                    `tournament-confirm`), tournaments.controller / .service, tournaments.spec, tournaments.db.spec
+    familyFees/    task 77: familyFeesRules (THE TWINS: the family reference, splitFamily, the parts' checks, the payers' rules),
+                   familyFees.controller / .service, familySlipPdf (the family slip, the bank order's barcode), familyFees.spec,
+                   familyFees.db.spec
+    cards/         task 78: cardRules (THE CODE: appCode, printCode, verifyCode, printedName; the app's twin utils/cardCode.ts),
+                   cards.controller / .service, cardPdf (the printed card), cards.spec, cards.db.spec
+    teamMatches/   task 79: teamMatchRules (THE RULES BY SPORT, the squad's / lineup's / taps' refusals, scoreOf, publicName,
+                   the season, the fixtures CSV; the app's twin utils/teamMatchView.ts), teamMatches.controller / .service,
+                   teamMatches.spec, teamMatches.db.spec
+    votes/         task 80: voteRules (the bodies, kinds, majorities, the defaults with their sources, statuteRefusal, rollEntry = VoteRollFill's
+                   twin, voteNotice), voteRollPdf (the roll's PDF), votes.controller / .service, votesNotify.service, votes.spec,
+                   votes.db.spec; task 81: voteChain (THE CHAIN's check: verifyChain, chainReport, the findings in HR / EN), voteCount
+                   (turnout, quorum, majority, both bases, elections, the register's text), votes.step (the minute job `votes-tick`),
+                   votes2.spec, votes2.db.spec; task 82: voteSession (the session's rules: the quorum now, the tie, the paper's
+                   totals, the items' results, filingsFor, minutesDraft), assemblies.controller / .service, minutesPdf, assemblies.spec,
+                   assemblies.db.spec
+    volunteers/    task 83: volunteerRules (THE TWINS: ageRule, hoursProblem, contractReasons, reportNumbers / reportLines / reportCsv), volunteerPdf
+                   (the contract, the confirmation), volunteers.controller / .service, volunteers.step (daily `volunteers`), volunteers.spec,
+                   volunteers.db.spec
 mysql/
-  tables/          the FINAL state (161 tables and 5 views since task 74: MemberCredits, MemberLedger, MemberFeeState, SlipCharges, LessonSlotsHolding -- the two fee views are
-                   246_ / 247_ since task 14: a view loads after the tables it reads; MemberFeeState reads 234_DunningSteps); proc/ (645
+  tables/          the FINAL state (203 tables and 5 views since task 83: MemberCredits, MemberLedger, MemberFeeState, SlipCharges, LessonSlotsHolding -- the two fee views are
+                   246_ / 247_ since task 14: a view loads after the tables it reads; MemberFeeState reads 234_DunningSteps); proc/ (812
                    procs; Members/, Structure/, Import/, Claims/, Signup/, Consents/, Fees/, Slips/, Statements/, Dunning/, Events/, Attendance/,
                    Chat/, ClubAnnouncements/, Medical/, Coaches/, Background/, Treasury/, Glas/, Sports/, Courts/, CourtPrices/, Lessons/,
-                   Ladder/ (task 73: 25), MatchResults/, Tournaments/ (task 74: 27));
+                   Ladder/ (task 73: 25), MatchResults/, Tournaments/ (task 74: 27), FamilyFees/ (task 77: 37), Cards/ (task 78: 7), TeamMatches/ (task 79: 18), Votes/ (tasks 80, 81: 38), Assemblies/ (task 82: 28), Volunteers/ (task 83: 37));
                    defaultData/ (+ demoMembers.sql, demoImport.sql, demoClaims.sql, demoSignup.sql, demoFees.sql, demoSlips.sql, demoPayments.sql,
                    demoDunning.sql, demoEvents.sql, demoAttendance.sql, demoChat.sql, demoAnnouncements.sql, demoMedical.sql, demoBackground.sql, demoTreasury.sql, demoBooks.sql,
                    demoGlas.sql, demoHome.sql (task 25), demoDataRights.sql (task 26), demoTennis.sql (task 69: TK Primjer), demoCourts.sql (task 70: its courts and bookings),
-                   demoLessons.sql (task 72), demoLadder.sql (task 73: its ladder of six), demoTournaments.sql (task 74: Zimski klupski turnir);
+                   demoLessons.sql (task 72), demoLadder.sql (task 73: its ladder of six), demoTournaments.sql (task 74: Zimski klupski turnir), demoMatches.sql (task 79: the U11's two matches), demoVotes.sql (task 80: NK Primjer's made-up statute and vote 1/<year>), demoAssemblies.sql (task 82: its session 2/<year>), demoVolunteers.sql (task 83: two actions, Dino's and Ana Horvat's hours);
                    treasuryTypes.sql = THE TREASURY'S TYPES, the one seed file the accountant's answer changes); db/ (drop lists)
-  transform/       README + ver1_to_ver2.sql (task 07) ... ver13_to_ver14.sql (task 19), ver14_to_ver15.sql (task 20), ver15_to_ver16.sql (task 21), ver16_to_ver17.sql (task 22: run it, then saveProceduresInDB.sh, then it AGAIN -- the second run backfills), ver17_to_ver18.sql (task 24), ver18_to_ver19.sql (task 25), ver19_to_ver20.sql (task 26), ver20_to_ver21.sql (task 69), ver21_to_ver22.sql (task 70), ver22_to_ver23.sql (task 71), ver23_to_ver24.sql (task 72), ver24_to_ver25.sql (task 73), ver25_to_ver26.sql (task 74)
+  transform/       README + ver1_to_ver2.sql (task 07) ... ver13_to_ver14.sql (task 19), ver14_to_ver15.sql (task 20), ver15_to_ver16.sql (task 21), ver16_to_ver17.sql (task 22: run it, then saveProceduresInDB.sh, then it AGAIN -- the second run backfills), ver17_to_ver18.sql (task 24), ver18_to_ver19.sql (task 25), ver19_to_ver20.sql (task 26), ver20_to_ver21.sql (task 69), ver21_to_ver22.sql (task 70), ver22_to_ver23.sql (task 71), ver23_to_ver24.sql (task 72), ver24_to_ver25.sql (task 73), ver25_to_ver26.sql (task 74), ver26_to_ver27.sql (task 77), ver27_to_ver28.sql (task 78), ver28_to_ver29.sql (task 79), ver29_to_ver30.sql (task 80), ver30_to_ver31.sql (task 81), ver31_to_ver32.sql (task 82), ver32_to_ver33.sql (task 83), ver33_to_ver34.sql (task 84)
   currentDBversion.txt
 test/              platformAgainstDb.mjs (task 33: `npm run test:platform`, "Tests"); no jest e2e config any more
 docs/              DATA-rights.md (task 26: EVERY TABLE -- what it holds, the export, the erase, why, L = the lawyer's; bin/CheckDataRights.sh);
@@ -346,7 +393,7 @@ docs/              DATA-rights.md (task 26: EVERY TABLE -- what it holds, the ex
                    samples/izvadak-primjer.xml + .csv (HAND-MADE statements of the demo club: what task 14 was built on)
 ```
 
-`mysql/currentDBversion.txt` is at **26**. A change to the schema is a guarded, idempotent
+`mysql/currentDBversion.txt` is at **34**. A change to the schema is a guarded, idempotent
 `mysql/transform/ver<N>_to_ver<N+1>.sql` **and** the same change folded back into `tables/`
 (`mysql/transform/README.md`). **`VersionDB` is seeded one row per version**, `VALUES (1), (2), …, (N)` in
 `defaultData/exportDefaultData.sql` (task 31, eventDrawMe's form, the same in every app), so a fresh database holds the rows a
@@ -360,6 +407,28 @@ N" (`MAX(Version)` of `VersionDB`; task 41, kenoLogic's: a failed read only warn
 failed `CALL` (a wrong password) or an empty schema leaves them as they were. `bin/CheckErrorCodes.sh` also reads the codes
 thrown in code (`new HttpException('NNNNN'`, any `*Exception(…, 'NNNNN')`, a refusal helper's `return 'NNNNN'`, the throttler's
 `errorMessage`) and a helper proc's `SET _Code = NNNNN`.
+
+## The console's two hosts (task 75, PLAN §1.5, §2.5)
+
+The console is two builds of `app/src/naTerenuSrv` (`../app/CLAUDE.md` "The console"): **klub** for a club's board and **admin**
+for us. Both send `AppName 'srv'` (`common/misc/appVersion.ts`: one version gate, the 8 hours, nothing in the schema).
+- **`configs/hosts.ts`**: `klub` = `klub.naterenu.app` / `klub.dev.naterenu.app`; locally `LOCAL.klub` (Vite, 5975) and
+  `LOCAL.klubPreview` (4976) beside `LOCAL.srv` / `srvPreview` (5973 / 4973). Every profile's CORS names both consoles (the code
+  profile's LAN patterns too); `hosts.spec.ts` holds the hosts, the CORS of every profile, the console's own `configEnv` blocks,
+  its `CONSOLE_PORTS`, its scripts and Vite's ports (the app's `web.srvUrl` = `hosts.klub`: the app's `configEnv.test.ts`).
+- **`fixLinks.klubLink`** (it was `srvLink`, pointing at admin; no trailing slash, the paths begin with `/`) is the clubs' console:
+  the mail "club request approved" (`clubsNotify.service.ts` → `clubMail.template.ts` `klubUrl`) and the background step's mails
+  (`background.step.ts`: the president's digest, the secretary's coach warnings). All their receivers are boards, so no second
+  setting for us; our admin's mails link nowhere in the console. `hosts.spec.ts` fails if `klubLink` ever names `admin.`.
+- **The API stays the boundary**: which build a person signs into decides nothing here; every proc checks again.
+- `bin/withLocalServers.sh --klub` starts klub's preview on 4976 (`npm run preview:klub`, a `build:klub:code` first); the UI scripts
+  that open a board's screens use `KLUB` (4976) since task 75, those for our admin `SRV` (4973); `e2eTask18ui.sh` is our admin's only.
+- **Its release (task 76)**: `bin/exportVersionToAWSgen.sh` ships klub as the third of five archives (`klub_<target>_<stamp>`, through
+  `../app/bin/exportSrvToAWSgen.sh --klub`, between our admin's `srv_` and the site; `SKIP_KLUB=1`, `API_ONLY=1` leaves it out) and puts the
+  console's three server scripts (`deploySrvVersion.sh`, `basicSrvExports.sh`, `checkSrvBundle.sh`) in the API archive, since the API deploy
+  refills `bin/`. On the box `bash bin/deploySrvVersion.sh --klub exports/klub_…` deploys into `/var/www/klub(.dev).naterenu.app` only.
+  **The box gets the two hosts once by `docs/RUNBOOK-environments.md` §4b** (A records, vhosts, the certificate expanded to eleven names,
+  klub's first deploy), BEFORE the release whose CORS and `klubLink` send people there; `bin/uptimeCheck.sh` names no console (unchanged).
 
 ## Pilot readiness: the health check, the rehearsal, the uptime script (task 27)
 
@@ -1253,7 +1322,7 @@ household check forbids that word in a table name), `BackgroundChecks` (**dates 
   (`ChatExclusionLift`), **the groups are assigned again by hand**. The API emits `club:changed` 'structure' and kicks the chat roster job.
 - **The daily step `background`** (07:00; `BackgroundRemindersRun(day, club 0)`; ACTIVE clubs): the presidents' weekly counts (`digest`: missing,
   expired, due, pending, open steps), a step's day (`step_before` 1-2 days, `step_due` the day .. 3 late), the secretaries' weekly coach-register
-  count (`coaches`) -- **COUNTS ONLY, never a name**; once each (`BackgroundReminders`). Mails link to the console (`srvLink` + `/club/board/...`).
+  count (`coaches`) -- **COUNTS ONLY, never a name**; once each (`BackgroundReminders`). Mails link to the clubs' console (`klubLink` + `/club/board/...`; `srvLink` to admin until task 75).
   A test runs one club "as of" a day: `CALL BackgroundRemindersRun('<day>', <ClubID>)`.
 - **Routes**: `/clubs/:id/coaches` (+ `/:CoachUserID` GET / PUT), `/clubs/:id/coach-profile` (mine; `/proposals` POST), `/coach-proposals/:id/decide`,
   `/coaches/groups/:GroupID/warnings`; `/clubs/:id/background` (+ `/options?Search`, `/people` POST, `/people/:SubjectUserID`, `/checks` POST,
@@ -1679,6 +1748,148 @@ the rules in `tournaments/tournamentRules.ts` (`tournaments.spec.ts` reads the S
 - Export `tournamentEntriesOfYou`, `tournamentMatchesOfYou`, `tournamentResultsByYou`, `tournamentsKeptByYou`. Erase: THE DRAW AND ITS
   RESULTS ARE THE CLUB'S -- an erased player's entries stay as "Bivši korisnik" without the id; who made, scheduled or answered loses the id.
 
+## Family payments, instalments and credits (PLAN §4.22; task 77)
+
+Tables (DB v27): `FamilySlips` + `FamilySlipCharges` (a payer's one slip: the charges and their open amounts as made), `PaymentGroups`
+(money that came once for several members: one `Payments` row per member, `Payments.GroupID`), `InstalmentRequests`, `CreditRefunds`,
+`CreditTransfers`; `Charges.InstalmentOfChargeID / InstalmentNo / Instalments` and the kinds `refund`, `transfer_out`, `transfer_in`;
+`BankTransactions.MatchKind 'family'`, `RefFamilyNo`, `PaymentGroupID`. Procs in `mysql/proc/FamilyFees/` (37), the rules in
+`familyFees/familyFeesRules.ts` (`familyFees.spec.ts` reads the SQL, `familyFees.db.spec.ts` runs it; the library's
+`familyFeesService.ts` copies the parts' and the split's rules). Slips, the bank and cash only: no card, and **the app never sends money**.
+- **The family slip** (`FamilySlipCreate` → `FamilyPickCheck` → `FamilySlipMake`): 2–30 open charges with a slip, of ONE club, each of a
+  member `MemberFeesAccessCheck` lets the caller pay for (118161, 118162); the reference `HR01 0-<YYYYMM>-<No><K>` (`FamilyReference`:
+  member number 0 never exists, `No` from 10000 per club, MOD11INI). The charges keep their own references. A charge paid / changed /
+  cancelled alone turns the slip `changed` (`FamilySlipSets`); `FamilySlipRemake` makes it again from what is open (the old `replaced`).
+  Only its maker reads it (118163): another guardian never.
+- **The matching**: `BankLineMatch` hands a valid family reference to `BankLineFamilyMatch`: **the exact open sum of an unchanged slip is
+  paid with no click** (`BankLineFamilyPay`: `PaymentGroupMake` + one `PaymentMake` per member); short / over / changed are suggested
+  (`familyShort`, `familyOver`, `familyChanged`) and `ClubBankLineFamilyAccept` pays the split worked out again NOW. **`FamilySplitFill`
+  is THE ONE split** (oldest due date, then ChargeID; the rest a credit of the member picked, else of the slip's oldest charge's member):
+  the statement's view, the accept and family cash all call it (`splitFamily` its twin). Undoing a payment of a group undoes the group.
+- **Instalments**: `ClubChargeInstalmentsSet` (the treasurer / president, after `ClubWriteCheck`): a plan's fee or an opening debt, open or
+  partly, not split yet (118167); 2–12 parts, rising dates from today to two years, **adding up to the charge's AmountCents** (118168);
+  the paid allocations move onto the first parts; the parent `cancelled` "Podijeljeno na N rata"; the parts are charges (plan numbers
+  9001–9999 by `CourtPlanNoNext`, "Rata k/N: <name>", their references and slips). Reminders and debts need nothing: they read live charges. A
+  payer asks (`InstalmentRequestAdd`, one open per charge 118169; `instalment_asked` to the treasurer and the president), withdraws, or the
+  club refuses / approves by splitting with `_RequestID` (`instalment_decided` to the asker).
+- **Credits stay the `MemberCredits` view** (never a stored balance). `ClubChargeCancelToCredit` cancels a charge (and its parts) and frees
+  what was paid as credit. **`ClubCreditRefund`**: cash = an isplatnica at once through the treasury (`TreasuryEntryInsert`, Source and type
+  `refund`); bank = `prepared` with the order's data and barcode, paid by `CreditRefundLineLink` from the statement's outgoing line (the same
+  amount, and the same IBAN when both have one; by itself when exactly one fits; else `ClubCreditRefundLink`, 118185); never more than the
+  credit (118174); cancelled, never stornoed (118181 in Blagajna). **`ClubCreditTransfer`**: to a sibling of the same club with a common
+  payer who agreed (118178), the how and when kept, audited. A refund and a transfer are charges of kind `refund` / `transfer_out` (+
+  `transfer_in` on the sibling) so the ledger and the credit rule see them (plan numbers from 10001, `CreditPlanNoNext`).
+- **Family cash** (`ClubCashFamilyPaymentAdd`): the member and their siblings with a common payer (`FamilySiblingsFill`), one group, one
+  confirmation number, ONE treasury entry (`TreasuryGroupHook`), the mail to **`FamilyPayersFill`: the payers common to every child**;
+  `PaymentGroupMineGet` opens the group's confirmation only for them (118183).
+- Routes: `/fees/mine/family-slips` (+ `/:id`, `/remake`, `/pdf`, `/png`), `/fees/mine/charges/:id/instalment-request`,
+  `/fees/mine/instalment-requests/:id/withdraw`, `/fees/mine/payment-groups/:id/confirmation`; the club's `/fees/charges/:id/instalments`
+  and `/cancel-to-credit`, `/clubs/:id/fees/instalment-requests`, `/fees/instalment-requests/:id/refuse`, `/fees/members/:id/family`,
+  `/cash-family`, `/refunds`, `/credit-transfer`, `/fees/refunds/:id` (+ `/png`, `/cancel`, `/link`), `/payment-groups/:id` (+
+  `/confirmation`), `/bank-lines/:id/accept-family`, `/clubs/:id/fees/credits`. The fee cards (`/fees/members/:id`, `/fees/mine/:id`) carry
+  `instalmentRequests`, `refunds` (and the club's `transfers`). Audited `fees.charge-instalments`, `fees.charge-cancel-to-credit`,
+  `fees.instalment-refuse`, `fees.credit-refund`, `-cancel`, `-link`, `fees.credit-transfer`, `statements.line-accept-family`,
+  `statements.cash-family`.
+- Export `familySlipsByYou`, `instalmentRequestsByYou`, `instalmentRequestsDecidedByYou`, `creditRefundsToYou`, `creditRefundsHandledByYou`,
+  `paymentGroupsHandledByYou`, `creditTransfersAgreedByYou`, `creditTransfersByYou`; the club's export `povrati-preplata` and
+  `prijenosi-preplata` at the END of `EXPORT_PARTS` (a part's file number is its place: never insert in the middle). Erase: the club's
+  money records stay; the person's ids go and their names become "Bivši korisnik" (a request's note is cleared).
+
+## Membership cards and check-in (PLAN §4.23; task 78)
+
+Table (DB v28): `MemberCards` (one row per card ever made, never deleted: `app` = the code changes every 30 s, at most one active;
+`print` = a fixed code, printing again cancels the one before as `reprint`); `Attendance.Via` / `ScanMark`, `AttendanceChanges.Outcome` /
+`Via` / `Prev*`. Procs in `mysql/proc/Cards/` (7), code in `src/modules/core/cards/`.
+- **The QR names only the card's random `Ref`**; the 32-byte key is `SecretEnc`, encrypted with the field key in context `card:<Ref>`,
+  decrypted ONLY into the answer of the card's holder (`GET /cards/mine`) or of whoever may take the sheet (`GET /events/:id/attendance/
+  cards`). Never exported, never logged; the console's history (`ClubMemberCardsGet`) has no Ref and no key.
+- **`MemberCardAccess`** is the one rule: own / full / helper hold a card (a helper prints and cancels nothing: 118187), the president
+  and the secretary print and cancel; anybody else 118186 (a 403). `MemberCardIssue` is the one place a card is made (under the member's
+  row lock; a member who left 118188), then `ClubWriteCheck`.
+- **The check-in list** (`AttendanceCardsGet`) goes through `AttendanceAccessCheck` and answers the fee AS THE CALLER'S ROSTER DOES: a
+  coach `FeeState` of their own groups' members, the president / secretary `Owes`; nothing medical (the sheet's dot is task 20's look).
+- **A scan is a tap**: the app sends `Via 'scan'` (+ `ScanMark 'offline'`) through `AttendanceSave`; **`AttendanceMarkApply`** stores
+  them and logs a mark older than the row's (`stale`) as **`Outcome 'lost'`** with both names (`ByName` = the lost tap's, `PrevByName` =
+  the kept one's), unless a change row already has that tap (a resend adds nothing). Its twin is `attendanceRules.ts` (`logKnows`).
+
+## Team matches (PLAN §4.24; task 79)
+
+Tables (DB v29): `TeamMatches` (one per event and day, made the first time a coach does something with it; the score, `ScoreSource`
+live / hand, the scorer), `TeamMatchPlayers` (the squad and the lineup), `TeamMatchEvents` (the taps, APPEND-ONLY, each with the phone's
+`ClientID`; an undo names the tap it takes back), `Clubs.MatchStatsMinAge`. Kept apart from `MatchResults` (the racket clubs'). Procs in
+`mysql/proc/TeamMatches/` (18), code in `src/modules/core/teamMatches/`; the feature `matches` (team sections).
+- **`TeamMatchAccessGet`** is the one rule: a picker (the president, the secretary, a coach of the event's groups), a scorer (a picker
+  or a team manager of the group), a viewer (the club's staff, the families on the event's list); else 118191. Every write then
+  `ClubWriteCheck`; the call and the result's alert `ClubSendCheck`.
+- **The rules by sport are `teamMatchRules.ts`** (pure). The procs answer the same codes for the same values (`CODES`), and the app's
+  `utils/teamMatchView.ts` is held to it by its test. **The medical block** reads `MedicalStatusFill` for the match day, and the
+  squad's look is logged (context `squad`).
+- **The taps**: `TeamMatchEventsSave` takes a batch; a `ClientID` already stored is `same` (a batch sent twice counts once); one scorer
+  at a time (118202 until Preuzmi zapisnik); the score is `TeamMatchScoreFill`'s (the twin of `scoreOf`) unless a hand result is set.
+- **Under the club's age limit** (12, only raised) the season is by surname, the scorers leave the child out, and another family's
+  answer has the goal with no name (`Hidden`). **A name in the report needs `results_names`** (`MemberConsentCheck`), else "#<shirt>".
+
+## Votes: the statute's rules, decision types, the voter roll (PLAN §4.25; task 80)
+
+Tables (DB v30): `ClubStatutes` (a version per row: draft, confirmed, replaced), `StatuteBodies`, `StatuteDecisionTypes` (each rule with
+its article), `ClubBodyMembers`, `Votes` + `VoteCounters`, `VoteRoll` (FROZEN at the call; `AddedLater` = put on by a correction),
+`VoteRollChanges` (APPEND-ONLY), `VoteObjections`. Procs in `mysql/proc/Votes/` (19), code in `src/modules/core/votes/`. The polls of
+task 24 are untouched.
+- **`VoteBoardAccess`** is the club's side (twin `boardOf`): the board reads (118225 for any other role), the president types the rules
+  (118222), another board member confirms (the typist: 118223), the president or the secretary act (118226).
+- **`VoteRollFill` is the one roll rule** (twin `rollEntry`, in the reasons' order); a body's vote = that body's members. `ClubVoteCreate`
+  numbers it (`VoteNumberNext`, no gaps), copies the rules and the roll in one transaction; **`VoteRollChangeApply` is the one writer of a
+  change** (a correction or an accepted objection, with its reason), until the vote starts (118232).
+- **`voteNotice`**: binding only with the statute's article on electronic voting for that body; else every answer, alert and PDF starts
+  "Savjetovanje, nije odluka kluba". A minor's consent is `MemberConsentSet` purpose `minor_vote` (14–17 only: 118241).
+- The member's side through `MemberAccessCheck` (own / full; a helper sees nothing and cannot object: 118236). Codes 42255–42265,
+  118221–118245; export `votesKeptByYou`, `bodyMembershipsOfYou`, `voteRollsOfYou`, `voteRollChangesOfYou`, `voteObjectionsByYou`.
+- **Task 81 (DB v31, PLAN §4.26)**: `VoteProposals`, `VoteOptions`, `VoteFiles`, `VoteCasts`, `VoteBallots`, **`VoteSecretBallots`**,
+  **`VoteChain`**. **`VoteChainAdd` is THE ONE WRITER of the chain** (hash = SHA-256 of prev | vote | seq | kind | time | payload);
+  nothing updates or deletes a chain row, a cast, a ballot, the box or a proposal. **`VoteTickApply`** (open at the start: the content
+  and `ContentHash`; count at the end: the `closed` event with the counts, the box's and the receipts' hashes) runs first in every
+  read and ballot, under the vote's row lock, and in the minute job `votes-tick`. **`VoteCast`** is the one ballot writer: a secret
+  vote's choices ONLY in the box (a random key; no member, user, time or counter), the route logs no body, the handler a number only.
+  **No count, turnout or voter list before the end, for anybody** (`VoteBallotSets`). The rules of the count are `voteCount.ts`, of the
+  check `voteChain.ts` (also `bin/CheckVoteChain.js`). Codes 118246–118265.
+- **Task 82 (DB v32, PLAN §4.27)**: a session is a vote of `Mode 'session'` (no ballot of its own), **each round a vote of `Mode
+  'round'`** (`ParentVoteID`, `ItemSeq`, `RoundNo`: task 81's ballot, chain and count as they are); `Assemblies`, `AssemblyItems`,
+  `AssemblyAttendance`, `AssemblyProxies`, `AssemblyRounds`, **`AssemblyRoundVoters` (FROZEN at the round's opening)**,
+  `AssemblyPaperEntries`, `AssemblyMinutes`, `AssemblyFilings`. **`AssemblyAccess`** is who acts (Enter = the president or the
+  secretary; the desk = Enter + the session's chair and recorder; 118266). **`AssemblyLiveFill`** is the one quorum count (in the room
+  + online + represented); **`AssemblyCastCheck`** (from `VoteCast`) the one "who may give this member's ballot in this round" (the
+  holder for a represented member, the desk's two entries for a paper voter, nobody for a secret round's paper: totals only through
+  `AssemblyPaperTotals`). Every in / out, proxy, officer, wait, round, end and the minutes' lock is an event of the session's chain.
+  The rules around the procs are `voteSession.ts` (the tie, the totals, the results, `filingsFor`, `minutesDraft`). Codes
+  118266–118297, 42269–42277; export `sessionOfficesOfYours`, `sessionAttendanceOfYours`, `sessionProxiesOfYours`,
+  `sessionRoundsOfYours`, `sessionPaperOfYours`.
+
+## Volunteers (PLAN §4.28; task 83)
+
+Tables (DB v33): `VolunteerActions`, `Volunteers` (ONE per club and person: a member, an account the club knows, or a person from
+outside), `VolunteerSignups` (+ the signed contract's scan, `volunteer-contracts/<ClubID>/…`), `VolunteerHours`, `VolunteerCosts` (a
+Blagajna entry of the type `volunteer`), `VolunteerConfirmations`, `VolunteerReminders`. Procs in `mysql/proc/Volunteers/` (37), code in
+`src/modules/core/volunteers/`. The law: Zakon o volonterstvu NN 58/07, 22/13, 84/21; Pravilnik NN 109/2021.
+- **`VolunteerBoardAccess`** is the club's side (twin `boardOf`): the president and the secretary act, the treasurer reads and pays costs
+  (`TreasuryAccess`), a coach 118301; a write then `ClubWriteCheck`. **`VolunteerActionAccess`** adds the action's leader for their own
+  action (names and hours only). The member's side: own / full through `MemberAccessCheck` (a helper never for a child: 118305).
+- **`VolunteerAgeCheck` is THE AGE RULE** (twin `ageRule`, the same codes in the same order, 118310–118315): at the sign-up, the board's
+  adding and accepting, an hours entry and an action's change. A minor's consent is `MemberConsentSet` purpose `volunteering` (or
+  `Volunteers.PaperConsentOn`).
+- **`VolunteerChildWorkOk`**: an action with children accepts only a person with a clear, current check and no ban (118307, one neutral
+  refusal); `BackgroundStatusFill` lists them (`Why 'volunteer'`), `ChildWorkBanCreate` calls `VolunteerBanEnforce`.
+- **Hours** (`VolunteerHoursSave`, twin `hoursProblem`): the leader or the board enters, the volunteer or a child's full guardian answers
+  (`VolunteerHoursConfirm`), the board may mark the club's paper (`ClubVolunteerHoursPaper`); a confirmed entry never changes. **Only
+  confirmed hours count** in a confirmation and the report.
+- **Costs**: `ClubVolunteerCostAdd` writes the isplatnica through `TreasuryEntryInsert` (cash), `ClubVolunteerCostLink` names a bank
+  expense already typed `volunteer`; never a reward.
+- **The report** (`ClubVolunteerReportGet` → `reportNumbers`, `reportLines`, `reportCsv`): people with confirmed hours in the year, by
+  the age on their first confirmed day; audited `volunteers.report-export`. **The daily step `volunteers`** (`VolunteerRemindersRun`) is
+  a reminder only, from 1 March and 7 days before 31 March; "as of" a day: `POST /admin/jobs/run { Step: 'volunteers', AsOf }`.
+- Export `volunteerRowsOfYou`, `volunteerSignupsOfYou`, `volunteerHoursOfYou`, `volunteerCostsOfYou`, `volunteerConfirmationsOfYou`,
+  `volunteersKeptByYou`; the erase keeps the club's record
+  (the name, no account id): `docs/DATA-rights.md` "Volunteers (task 83)".
+
 ## Import (PLAN §4.1 step 3, §5.4, §5.12; task 09)
 
 The console's "Članovi → Uvoz": **upload → dry run → apply**, the president or the secretary
@@ -1835,12 +2046,25 @@ ban's step (`background.ban-step`), a lift (`background.ban-lift`) -- **and the 
 route (it sees the raw body); when the deciding fact is in the database, do as `ClubRoleRemove`
 does: pass "was a step-up done" to the proc and let it answer 46901.
 
-## The plan gate (PLAN §5.1)
+## The plan gate and the club's subscription (task 84, PLAN §4.29, §5.1)
 
-`ClubPlans`: 1 free, 2 uprava. **`ClubEffectivePlanGet(ClubID)` is the one gate**: a free club
-resolves as Uprava while `AppConfig.beta_all_free` is on (it is; `PUT /admin/flags`, step-up to
-turn it off). A proc of an **(Uprava)** feature calls `ClubPlanCheck(ClubID, 2)` (117401). Nothing
-is sold in the stores; a club pays by invoice, outside the app.
+**`beta_all_free` is on: everything is open to every club.** `PlanFeatures` is the one list of what belongs to what (`free`, `uprava`,
+`tereni`; its twin `PLAN_FEATURES` in `clubs/clubRules.ts`), the view `ClubCover` says until when a club is covered,
+`ClubEffectivePlanGet(ClubID, OUT plan, OUT courts)` what is open today.
+- **A writer of an Uprava or Tereni feature calls `ClubFeatureWriteCheck(ClubID, '<feature>', OUT code)`** instead of `ClubWriteCheck`, before
+  it writes (117401 Uprava, 117403 Tereni). One that must stay open keeps `ClubWriteCheck` with a comment `-- plan-open: withdraw | called |
+  child | law: why`. **A read or an export never asks the plan.** A new feature: a row in `PlanFeatures` (table, transform, `PLAN_FEATURES`),
+  its name in the console's `clubPlan.feature`. `subscriptions.spec.ts` reads every proc for all of this; `subscriptions.db.spec.ts` walks
+  every feature with the flag off.
+- **The record** (`mysql/proc/Subscriptions/`, `src/modules/core/subscriptions/`): `SubscriptionFill` = a club's state, `SubscriptionPeriodsFill`
+  = its unpaid periods with amounts (the list in force on the period's first day, or the agreed price; `AnchorDay` for month ends),
+  `SubscriptionCountsKeep` = the count of the first day, kept. The TypeScript twins (`subscriptionRules.ts`) are held to them. Every admin proc
+  asks `SubscriptionStaffCheck`, every change is `@RequireReauth` and audited. Payments are never edited; only the last is cancelled.
+- The daily step `subscriptions` (09:00) starts free days, keeps counts and, **only with the flag off**, mails the president and the treasurer
+  once before and once after (`SubscriptionNotices`); never a notification. The flag goes off only when each club that would lose something was
+  told 30 days before (117405, `AdminFlagsSet`).
+- **Nothing is sold in the stores**: nothing a phone reads (`GET /clubs` `readOnly`, the shared error texts) names a price, a plan or a
+  purchase (the app's `__tests__/neutralPlan.test.ts`). No invoice is issued here.
 
 ## Field encryption (PLAN §5.7)
 
@@ -1860,7 +2084,7 @@ club's own OIB is public register data and is stored in the clear.
 `common/jobs/jobs.service.ts` (iZgrada's `common/dailyJob` with naRedu's minute lane): minute jobs
 (`registerMinute`, locked by `JobLocks`) and daily steps (`register`, once a day from an hour in
 Zagreb, `JobRuns`). Registered now: `reminders`, `member-invites`, `slip-mails`, `dunning-messages`, `chat-roster-notify`, `announcement-mails` and `club-exports` (task 26: a club's ZIP, one at a time; a request also kicks it at once) (minute), **`rsvp-reminders` (hourly: a minute job with
-`everySeconds`, task 16)**, `s3-sweep`, `mail-log-prune`, `import-files-prune`, `guardians-age18`, `charge-run` (05:00), `dunning` (09:00, `DUNNING_HOUR`), `medical` (07:00), `background` (07:00, task 21), `ladder` (07:00, task 73: the ladder's deadlines; its 48 hours also hourly as `ladder-confirm`), `obligations` (06:00, task 25), `chat-roster` and `chat-kept-purge` (04:00) (daily).
+`everySeconds`, task 16)**, `s3-sweep`, `mail-log-prune`, `import-files-prune`, `guardians-age18`, `charge-run` (05:00), `dunning` (09:00, `DUNNING_HOUR`), `medical` (07:00), `background` (07:00, task 21), `ladder` (07:00, task 73: the ladder's deadlines; its 48 hours also hourly as `ladder-confirm`), `obligations` (06:00, task 25), `subscriptions` (09:00, task 84), `chat-roster` and `chat-kept-purge` (04:00) (daily).
 `JOBS=0` turns the timer off; `GET /admin/jobs`, `POST /admin/jobs/run { Step }`.
 `ReminderQueue` (UTC `FireAt`): write with `ReminderQueueAdd`, withdraw with `ReminderQueueCancel`;
 `ReminderQueueClaim` re-checks at fire time. A task that adds a kind appends it to the enum and
@@ -1907,7 +2131,12 @@ adds its re-check there (`rsvp`: `EventRsvpReminderRecheck`). Channel `email` is
 | **42210–42215**, **118051–118076** | courts and booking (403: 118062 not yours to book for, 118065 no such booking for you, 118071 no such period; 118058 taken, 118066 too late to cancel) |
 | **42216–42218**, **118077–118082** | court prices (403: 118081 no such rule; 118078 names the rule met) |
 | **42219–42224**, **118083–118103** | private lessons (403: 118090 no such slot, 118096 no such lesson, 118101 no such pack, 118103 not yours to book for; 118083 the court is a lesson's, 118094 a minor with this coach -- neutral words) |
+| **42230–42236**, **118126–118152** | tournaments |
+| **42237–42243**, **118161–118185** | family slips, instalments, credits (403: 118162 not yours to pay for, 118163 no such family slip for you, 118170 no such request, 118176 no such refund, 118183 the group's confirmation is for a payer of every child) |
+| **42247–42254**, **118190–118216** | team matches (403: 118191 no such match for you, 118193 not a picker, 118212 not the board or the team's coach; 118195 the medical block, 118202 another scorer) |
+| **42255–42265**, **118221–118245** | votes (403: 118222 not the president, 118223 the typist confirms, 118225 not the board, 118226 not the president or the secretary, 118231 no such vote for you, 118236 not yours to object for, 118239 no such objection for you; 118227 no confirmed rules, 118232 the vote started, 118241 not 14–17) |
 | **42225–42229**, **118104–118125** | the ladder (403: 118106 not yours to act for -- a helper, another family --, 118109 no such ladder for you, 118116 no such challenge for you; 118113 out of range, 118114 a live challenge, 118115 safe days, 118119 not a tennis score, 118120 the other side confirms) |
+| **42278–42289**, **118301–118341** | volunteers (403: 118301 not the board, 118302 no such action for you, 118303 no such volunteer, 118305 not yours to sign up for, 118321 no such sign-up, 118326 not yours to answer for, 118335 no such confirmation; 118307 the check for work with children -- neutral words, 118310–118315 the age rule) |
 | 118601–118603 | the jobs worker |
 
 ## The demo data (code profile only)

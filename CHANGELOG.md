@@ -9,7 +9,741 @@ names the version it belongs to; dates are the day the work landed on disk, newe
 
 ---
 
-## [Unreleased]
+## [0.0.2 update 1] — The clubs' console on its own address, family payments, the membership card, team matches, votes, volunteers, the subscription switched off (2026-12-30)
+
+Tasks 75–84, after `HI: 0.0.2`. **Ships over the air to Na Terenu Dev 0.0.2 (4)** (iOS, TestFlight): the app's part is JavaScript only
+(two new pure-JS packages, `qrcode` and `@noble/hashes`), and the `development` fingerprint is that build's, iOS
+`1a68b1d97da774813b4a630081808ebaaf2f8a68` (`eas build:list`; Android `3ff16135bf3e0da36c5d2a13079f027e8e9b7278`, no Android build),
+resolved on 2026-12-30 from a clean install. 0.0.1 (3) has another fingerprint and does not get it. **Database 26 → 34**:
+`ver26_to_ver27.sql` … `ver33_to_ver34.sql` with the API stopped, then `saveProceduresInDB.sh`. No legal version changed; the consent
+texts `minor_vote` and `volunteering` are new, both drafts. **Order**: klub's hosts once (`api/docs/RUNBOOK-environments.md` §4b steps 1–4),
+the transforms, the procedures and the API, the two consoles, the site, the web app, the phone's update last.
+
+### Found by the release's checks (2026-12-30)
+
+#### Fixed
+- **A database dump did not restore whole** (since task 14, so dev's dumps too): the view `MemberCredits` had two columns with no name in
+  its second branch, and MySQL refused the restore there (`ERROR 1166`), leaving the money views as empty shells; tables and procedures
+  were in. The columns have names now (`mysql/tables/245_MemberCredits.sql`, `ver26_to_ver27.sql`; the view answers the same). A dump made
+  BEFORE version 27 still needs `mysql --force` and that one file after it (`api/docs/RUNBOOK-environments.md` §4b step 5). Not changed:
+  `bin/backupDatabase.sh --verify` hides mysql's errors, so it did not see this.
+- `CheckEraseCoverage.sh` failed on task 84's four subscription tables: `AdminUserErase` and `UserDataExportGet` now say why they are kept,
+  as `api/docs/DATA-rights.md` already did. Comments only.
+
+#### Tested
+- The transforms 27–34 and every procedure on a copy of `naTerenu_code` (version 26, with its data) in a throwaway MySQL: twice, no error,
+  no row of users, clubs, members or charges lost, and the schema then the same as a fresh version 34.
+
+### Task 84: the club's subscription -- by invoice, outside the app, switched off (2026-12-28)
+
+PLAN §11 row 36. The spec is the new `docs/PLAN.md` §4.29, with notes in §2.5, §4.0, §4.2, §5.1, §6, §7, §9 questions 4 and 36 and §11.
+The model was crkvaNaDlanu's task 23 (read only). **DB version 34** (`api/mysql/transform/ver33_to_ver34.sql`). `beta_all_free` stays on:
+**nothing changes for any club**. No invoice is issued and nothing is charged. The phone app's part is JavaScript only, with no new package,
+so **the fingerprints are unchanged** (iOS `1a68b1d9…`, Android `3ff16135…`); an older app keeps working against the new API.
+
+#### Added
+- **The schema** (v34): `PlanFeatures` (27 features: free, uprava or tereni), `ClubSubscriptions` (the add-on Tereni, the pilot, free
+  until, monthly / yearly, the agreed price, a note), `SubscriptionPrices` (price lists by their first day; the proposed 19 / 29 / 49 € and
+  10 € per court, a year = 10 months), `SubscriptionCounts` (members and courts of a period's first day, kept), `SubscriptionPayments`
+  (recorded by hand, cancelled with a reason, never edited), `SubscriptionNotices` (what a club was told and when), the view `ClubCover`,
+  eight `AppConfig` keys `subscription_*` (60 free days, charging from 2027-09-01, 14 days of patience, mails 14 days before and 3 after,
+  our IBAN: empty).
+- **The API** (`mysql/proc/Subscriptions/`: 22 procs; `src/modules/core/subscriptions/`): our admin's `/clubs/admin/subscriptions/…` (the
+  list with states, a club, its agreement, payments and their cancelling, the price lists, the settings, the unpaid periods and their CSV,
+  who would lose what, telling them), the club's `GET /clubs/:id/subscription` and `slip.pdf` (the president and the treasurer; 117002 for
+  other roles, 117001 for a parent), the daily step `subscriptions` (09:00: free days begun, counts kept, mails only with the beta off, by
+  e-mail only). Error codes 42290–42300, 117403, 117405–117416.
+- **The console**: our admin › **Pretplate** (`/admin/subscriptions`: Klubovi i računi, a club's page, Cijene i postavke, Kraj uvodnog
+  razdoblja); the club's **Paket kluba** (`/club/plan`) and a bar on a page that is read-only.
+- **The app**: `components/ReadOnlyNote` with `utils/readOnlyNote.ts` on 12 screens: one neutral sentence, no price and no link;
+  `__tests__/neutralPlan.test.ts` searches every text (hr, en, help, error codes) and every source of the app and the library.
+
+#### Changed
+- **The gate**: `ClubFeatureWriteCheck` (the club may write + the plan has the feature) in every writer of Uprava and Tereni, `ClubPlanCheck`
+  by feature instead of by plan number, `ClubEffectivePlanGet` also says whether Tereni is covered. **Reads and exports no longer ask the
+  plan** (a coach register, a book or a medical list used to answer 117401); what a closed plan keeps open is marked in its proc with
+  `-- plan-open:` and why. The statutory members list and its exports belong to the free core.
+- `PUT /admin/flags` refuses to turn `beta_all_free` off (117405) while a club that would lose something was not told at least 30 days before.
+- `GET /clubs` answers `readOnly` (club and feature, nothing else); `GET /clubs/:id/plan` is the president's and the treasurer's.
+- Our admin's club page no longer switches the plan: Pretplate does, with everything that goes with it.
+- The rehearsal has **R36 "Pretplata kluba"** (a trial, due soon, late, the switch, read-only, a payment, its cancelling); "Na kraju" is R37.
+- `api/bin/e2eTask84ui.sh`: the new pages of both consoles and the app's sentence in headless Chrome, on a throwaway database only.
+
+### Task 83: volunteers -- actions, the age rule, the contract, hours, costs, the confirmation, the yearly report (2026-12-28)
+
+PLAN §7 Phase 3's "volunteers", the §11 row 43. The spec is the new `docs/PLAN.md` §4.28, with notes in §2.3, §2.5, §4.13, §4.14,
+§4.16, §6, §7, §9 question 35 (the lawyer) and §11. The law as read in the text in force on 2026-12-27: the Zakon o volonterstvu
+(NN 58/07, 22/13, 84/21) and the Pravilnik o sadržaju izvješća … organizatora volontiranja (NN 109/2021). **DB version 33**
+(`api/mysql/transform/ver32_to_ver33.sql`). The app's part is JavaScript only, with no new package, so **the fingerprints are
+unchanged** (iOS `1a68b1d9…`, Android `3ff16135…`). An older app keeps working against the new API: it has no Volontiranje row, and
+the six new alert kinds show with the general words.
+
+#### Added
+- **The schema** (v33): seven tables (381–387) -- `VolunteerActions` (what, when, where, how many, what is expected, the leader, and
+  what the law asks: long-term čl. 3, with children čl. 10, abroad with the report's region and an adult going with minors čl. 12(5),
+  higher risk, educational with its basis čl. 13(1), the kind of service), `Volunteers` (one per club and person: a member, an account
+  the club knows, or a person from outside; the birth date, the sex and the citizenship the report needs, a parent's paper consent),
+  `VolunteerSignups` (signed / accepted / declined / withdrawn / removed / cancelled, the contract asked for, the signed scan with its
+  SHA-256), `VolunteerHours` (entered, confirmed, disputed with a reason; how it was confirmed), `VolunteerCosts` (a Blagajna entry of
+  the new expense type `volunteer`, its kind: travel, lodging, food, training, other), `VolunteerConfirmations` (asked, issued),
+  `VolunteerReminders` (the report's reminder, once per step); `MemberConsents.Purpose` + `volunteering`; six alert types
+  `volunteer_signup`, `volunteer_decided`, `volunteer_hours`, `volunteer_confirmation`, `volunteer_report`, `volunteer_cancelled`.
+- **The API** (`mysql/proc/Volunteers/`: 37 new procs; `src/modules/core/volunteers/`: `volunteerRules.ts`, `volunteerPdf.ts`,
+  `volunteers.controller.ts`, `volunteers.service.ts`, `volunteers.step.ts`):
+  - **Who**: `VolunteerBoardAccess` (the president and the secretary act; the treasurer reads and pays costs; anybody else 118301) and
+    `VolunteerActionAccess` (+ the action's leader for their own action: names and hours only); every write `ClubWriteCheck`, every
+    alert `ClubSendCheck`.
+  - **The member's side** (`/volunteering/…`): `GET mine` (my people with the consent's text for a minor, the open actions, my sign-ups
+    with the contract's reasons, hours to answer, confirmations, the actions I lead), `GET actions/:id`, `POST actions/:id/sign-up` (for
+    me or my child; the birth date, the sex and the citizenship only when the club does not know them: 118339; a helper never for a
+    child: 118305), `POST signups/:id/withdraw`, `POST hours/:id` (confirm or dispute with a reason), `POST volunteers/:id/confirmation`
+    ("Trebam potvrdu", one open at a time), `PUT consent/:MemberID` (a full guardian's written consent).
+  - **THE AGE RULE** (`VolunteerAgeCheck`, the twin `ageRule`): 18+ yes; 15–17 only with the parent's written consent (čl. 12(1)), never
+    at higher risk (čl. 12(2)), abroad only accompanied (čl. 12(5)); under 15 only an educational action (čl. 13(1)) inside 06:00–23:00
+    (čl. 13(3)); no birth date refused (118310–118315). Checked at the sign-up, the board's adding and accepting, every hours entry and an
+    action's change.
+  - **Work with children** (`VolunteerChildWorkOk`): acceptance needs a clear, current posebno uvjerenje and no ban (118307, one neutral
+    refusal); such volunteers are on the president's list (`BackgroundStatusFill` `Why 'volunteer'`) and a ban takes them off every such
+    action in the same transaction (`ChildWorkBanCreate` → `VolunteerBanEnforce`).
+  - **The board's side** (`/clubs/:id/volunteers…`, `/volunteer-actions/…`, `/volunteer-signups/…`, `/volunteers/…`, `/volunteer-hours/…`,
+    `/volunteer-confirmations/…`): actions (create, change, open / close / cancel with a reason that tells everyone), the people (a person
+    from outside, the paper consent, accept / decline / remove, put on), **the contract's PDF** (čl. 27's parts; with children the
+    statement of čl. 10(3); a minor's parent's signature; NACRT until the lawyer) **and the signed scan** (`volunteer-contracts/`, 10 MB,
+    swept), hours (the leader or the board enters; a confirmed entry never changes: 118325; the club's paper), **costs paid back**
+    (`ClubVolunteerCostAdd`: an isplatnica from the cash box; `ClubVolunteerCostLink`: a bank expense typed `volunteer`), **the
+    confirmation's PDF** (only confirmed hours), **the yearly report** (`GET …/report?Year=`: the form's lines -- people, long-term, sex,
+    age groups by the first confirmed day, citizenship and region, programmes, coordinators, hours, confirmations, costs by kind in euros,
+    services -- with what was not counted and why; `…/report/csv` audited `volunteers.report-export`).
+  - **The daily step `volunteers`** (07:00, `VolunteerRemindersRun`): a reminder to the secretaries (the presidents when none) from
+    1 March and 7 days before 31 March (Pravilnik čl. 4), for the year before, only for a club with volunteering then, once per step;
+    the app never sends the report.
+  - Codes 42278–42289, 118301–118341 (403: 118301, 118302, 118303, 118305, 118321, 118326, 118335) in the registry and the app's
+    `errorcode` texts; audit actions `volunteers.action-save`, `.action-status`, `.decide`, `.add`, `.save`, `.contract`,
+    `.hours-paper`, `.cost`, `.cost-link`, `.confirmation`, `.report-export`.
+  - **Data rights**: `UserDataExportGet` (`volunteerRowsOfYou`, `volunteerSignupsOfYou`, `volunteerHoursOfYou`, `volunteerCostsOfYou`,
+    `volunteerConfirmationsOfYou`, `volunteersKeptByYou`), `AdminUserErase` (the row becomes a person from outside, the ids cleared, the
+    club's record kept), `ClubExportData` (six sets and the contracts' files), `S3ReferencedKeysGet` and the sweep's prefix,
+    `api/docs/DATA-rights.md` "Volunteers (task 83)" with the lawyer's question 14; the consent text `volunteering` (2026-12-27, a DRAFT).
+  - **The demo** (`defaultData/demoVolunteers.sql`, through the real procs): NK Primjer's "Uređenje igrališta" (Dino and Ana Horvat
+    accepted, Dino's 3 h to confirm, Ana's 2 h confirmed and a confirmation asked) and "Pomoć trenerima U9" (with children, long-term).
+  - Tests: `volunteers.spec.ts` (the rules, the procs read: role → ClubWriteCheck, the one writers, the transform = the tables) and
+    `volunteers.db.spec.ts` (the age rule through the proc on random cases, the consent, the check, hours, costs, a confirmation, the
+    report, the reminder once, a ban); `bin/checkMemberResponses.js` walks the new routes with four new pools.
+- **The app** (`app/src/naTerenuApp`): ☰ › Više › **Volontiranje** (`VolunteeringScreen`) and the action's page
+  (`VolunteerActionScreen`): the parent's Privola za volontiranje (`components/VolunteerConsent`), Prijavi se one question per screen,
+  Točno / Nije točno on the hours, Trebam potvrdu, the contract's and the confirmation's PDF, the leader's Prihvati / Odbij and Upiši
+  sate; `utils/volunteerView.ts` with its test against the API's rules; the six alerts open the action or Volontiranje.
+- **The console** (klub only; the president, the secretary, the treasurer): **Volonteri** after Glasanja -- `VolunteersScreen`
+  (`/club/volunteers`: the actions, Zahtjevi za potvrdu, the people, Dodaj volontera), `VolunteerActionFormScreen` (Nova akcija / Uredi
+  akciju with Što zakon traži), `VolunteerActionScreen` (close, reopen, cancel; the sign-ups with the age and the check, the contract's
+  PDF and the signed scan, accept / decline / remove; hours with the 38-hour warning; costs), `VolunteerScreen` (a minor's paper consent,
+  Isplati trošak iz blagajne, a bank expense linked, the confirmations) and `VolunteersReportScreen` (`/club/volunteers/report`: the
+  form's lines with Kopiraj, Kopiraj sve, Preuzmi CSV); `services/volunteersFileService.ts`; srv HR / EN `volunteers`.
+- **The rehearsal**: R35 "Volonteri" (the coach refused, two actions, a 16-year-old's consent, Luka under 15 refused, the mother's
+  sign-up asking what the club does not know, the check before work with children, the contract's PDF and scan, hours entered,
+  confirmed and disputed, a cost from the cash box, the confirmation, the report and its CSV, the reminder as of 1 March); "Na kraju"
+  is R36.
+
+#### Changed
+- `BackgroundStatusFill`, `ChildWorkBanCreate`, `MemberConsentSet` (the volunteers' parts above); the treasury's types (+ `volunteer`);
+  the app's ☰ Više list (+ Volontiranje after Glasanja) and its tests' counts (73 screens, 69 members, 68 pushed; 68 alert kinds).
+
+### Task 82: votes 3 -- the session in the room and online, rounds, paper, proxies, the minutes (2026-12-27)
+
+PLAN §7 Phase 3's third step, the §11 row 39 "Minutes, hybrid assembly, proxies". The spec is the new `docs/PLAN.md` §4.27, with notes
+in §6, §7, §9 question 34 (the lawyer) and §11. **DB version 32** (`api/mysql/transform/ver31_to_ver32.sql`). The app's part is
+JavaScript only, with no new package, so **the fingerprints are unchanged** (iOS `1a68b1d9…`, Android `3ff16135…`). An older app
+keeps working against the new API: a session or a round shows in Glasanja as a vote (the new fields are extra), the alert
+`session_round` with the general words, and nothing it calls has changed.
+
+#### Added
+- **The schema** (v32): nine tables (372–380) -- `Assemblies` (a session: regular, place, online with its article and link, proxies
+  and their limit, the tie rule, the wait, the four officers, the postponement, the repeat), `AssemblyItems` (the agenda),
+  `AssemblyAttendance`, `AssemblyProxies` (the signed paper's key and SHA-256), `AssemblyRounds`, `AssemblyRoundVoters` (frozen at a
+  round's opening), `AssemblyPaperEntries` (two people of the desk), `AssemblyMinutes` (the text, the scan, the lock),
+  `AssemblyFilings` (the county office's list); `Votes` + `Mode` (vote / session / round), `ParentVoteID`, `ItemSeq`, `RoundNo`, the
+  status `postponed`; `VoteCasts.CastAs` + `proxy`, `paper`; `StatuteBodies` + `Remote` / `RemoteArticle`, `TieRule` / `TieArticle`,
+  `WaitMinutes` / `WaitQuorum` / `WaitArticle`; `Notifications.Type` + `session_round`.
+- **The API** (`mysql/proc/Assemblies/`: 28 new procs; 15 of `Votes/` changed; `src/modules/core/votes/` `assemblies.controller.ts`,
+  `assemblies.service.ts`, `voteSession.ts`, `minutesPdf.ts`):
+  - **The call** (`POST /clubs/:id/sessions/preview`, `POST /clubs/:id/sessions`, `AssemblyCreate`): the body, the title, regular or
+    not, the place, the start, online (only where the statute's body allows it, with an https link: 118271), the agenda of 1–30 items
+    (a voted item names the body's decision type and a shape: 118293), the statute's notice (118246); the roll frozen, `vote_called`
+    to the roll's accounts and the full guardians; `RepeatOf` a postponed session of the same body (118297).
+  - **The desk** (`AssemblyAccess`: the president, the secretary, the session's chair and recorder; 118266): `PUT /sessions/:id/officers`
+    (four different people: 118292), `POST /sessions/:id/open` (from the start, once: 118269; the content locked into the chain),
+    `POST …/attend` (by hand, in the room or online, on paper), `POST …/card` (the member's QR card of task 78: 118296), `POST …/join`
+    (the member online in the app: 118268, 118271), `POST …/wait` (the statute's wait: 118288), `POST …/postpone` (no round yet:
+    118273), `POST …/end`.
+  - **The quorum live** (`AssemblyLiveFill`): in the room + online + represented, of the frozen roll; a round opens only with it
+    (118274), or with the statute's lower one once the wait is over.
+  - **Rounds** (`POST /sessions/:id/rounds`, `AssemblyRoundOpen`): a vote of its own (Mode `round`) on one item for 1–30 minutes
+    (118275), one at a time (118273), **its voters frozen** at the opening, a repeat for a tie or no result (three at most, the tied
+    only: 118276); the alert `session_round`. **One vote per member per item** (`AssemblyCastCheck` before `VoteCast`): a represented
+    member only through the holder (118277), a paper voter never by phone (118278). A read counts a round whose minutes are over
+    (`AssemblyRoundsTick`).
+  - **Paper**: a public round's ballot typed twice by two people of the desk through `POST /votes/:roundID/ballot` (118279 the same
+    person, 118280 other choices); a secret round's **totals only**, typed twice and adding up (`POST /sessions/rounds/:id/paper/totals`,
+    118281, 118282); `POST /sessions/paper/:EntryID/withdraw`; `POST /sessions/rounds/:id/paper/done` (118294).
+  - **The tie** (`voteSession.ts` `tieOutcome`): the statute's not adopted, a repeated round, or the chair's vote in a public round.
+  - **Proxies** (`POST /sessions/:id/proxies`, multipart with the signed paper; `AssemblyProxyAdd`): only where the statute allows them
+    (118283), the holder's limit (118284), who for whom (118285), the paper required (118286); `POST /sessions/proxies/:id/withdraw` by
+    the member in the app or by the desk (118287), counting from the next round; `GET /sessions/proxies/:id/file`.
+  - **The minutes**: `PUT /sessions/:id/minutes` (after the end, 10–60 000 characters: 118289), `GET …/minutes/pdf` (the saved text or
+    the app's draft marked NACRT, with the list of those present as its attachment), `POST|GET …/minutes/scan` (the signed scan, its
+    SHA-256), `POST …/minutes/lock` (the president or the secretary, the scan first: 118290; the fingerprints into the chain's
+    `minutes` event).
+  - **The county office's list** (`filingsFor`, made at the lock): the regular assembly's minutes (Zakon o udrugama čl. 19. st. 1.
+    podst. 4., no deadline), an adopted change of the statute and an election of the persons authorised to represent (čl. 27, 60
+    days); `POST /sessions/filings/:id/done` (the day it was handed in). The app sends nothing.
+  - `GET /sessions/:id` (the desk's page: the session, live, items with their rounds and results, the roll, attendance, proxies,
+    paper, files, the minutes, the draft, the filings) and `GET /sessions/:id/mine` (the member's: the agenda, my presence, my rounds,
+    proxies given and held). The chain's new kinds (attendance, proxy, officers, waited, round_opened, postponed, ended, minutes) are
+    checked by `voteChain.ts` and `bin/CheckVoteChain.js` (a session and each of its rounds).
+  - Audited: `session.call`, `.officers`, `.open`, `.wait`, `.round-open`, `.paper-done`, `.proxy-add`, `.proxy-withdraw`, `.postpone`,
+    `.end`, `.minutes-save`, `.minutes-scan`, `.minutes-export`, `.minutes-lock`, `.filing-done`. The codes 118266–118297 and
+    42269–42277 in HR and EN.
+  - The export sets `sessionOfficesOfYours`, `sessionAttendanceOfYours`, `sessionProxiesOfYours`, `sessionRoundsOfYours`,
+    `sessionPaperOfYours`; the erase clears the ids (the names stay); `api/docs/DATA-rights.md` has the nine rows and the lawyer's
+    question 13; the club's export has the sessions, the agenda, presence, proxies, rounds, paper, the minutes and the filings; the
+    proxies' papers and the scans in `S3ReferencedKeysGet`.
+  - The demo: NK Primjer's session 2/<year> (`defaultData/demoAssemblies.sql`, through `AssemblyCreate`).
+  - Tests: `assemblies.spec.ts` (24: the tie, the paper's totals, the filings, the draft, the quorum, the notice of a session, the procs
+    read) and `assemblies.db.spec.ts` (10: the call, the officers, presence and proxies, a public and a secret round, a proxy
+    withdrawn, no quorum and the postponement, the minutes and the lock, the member's side, every chain clean).
+- **The app** (JavaScript only): the session's page (☰ › Više › Glasanja › the session): what it is first, the facts (the start, the
+  place, online, proxies, the chair and the recorder), the agenda, **Pridruži se na daljinu** / **Napusti sjednicu** (only online
+  sessions, once open), my presence, **the rounds** (each opens §4.26's Glasaj; the open one is the bottom button **Glasaj**),
+  proxies given (**Povuci punomoć**, asking on the page) and held, the meeting's link (https only). The rules in `utils/sessionView.ts`;
+  `utils/voteView.ts` and `ballotView.ts` know a session and a round (a proxy's holder may cast); the alert `session_round` opens the
+  round. Texts `votes.session.*` in HR and EN. Tests: `sessionView` (19).
+- **The console**: Glasanja › **Sazovi sjednicu** (the body, the agenda's editor, Pregled with the statute's rules) and **the
+  session's desk** (`SessionScreen`, read every 5 s while open): the officers, Otvori sjednicu, presence and the quorum, the card's
+  code, attendance by hand, proxies with the paper, Čekamo kvorum, Odgodi, Otvori glasanje (and Ponovi glasanje for a tie), the paper
+  (a ballot or the totals, the second entry, Papir je gotov), Završi sjednicu, Zapisnik (the draft, the PDF, the scan, Zaključaj),
+  the county office's list with Predano. The statute's screen takes each body's online rule, tie rule and wait.
+- **The rehearsal**: R34 "Sjednica skupštine" (the statute's version 3 with proxies, online, the tie and the wait; the call's
+  refusals; the officers; the card and the hand; paper voters; a proxy; a public round with the holder and paper typed twice; a
+  secret election tied and repeated; the proxy withdrawn by its member; the minutes, the scan, the lock and the filings; every chain
+  clean; a second session with no quorum, the wait, the postponement and its repeat). The former R34 is R35.
+
+#### Changed
+- `voteNotice` for a session and its rounds: "Glasanje na sjednici: … odlučuje na sjednici; prisutni glasaju na mobitelu ili na
+  papiru." (a session is the body's own meeting, so it is binding whatever the statute says of electronic voting).
+- The obligations' line `assembly_minutes` (task 25) and the new texts name the right receiver: the county's office that keeps the
+  register of associations (Zakon o udrugama čl. 19 since NN 98/19), not "ured državne uprave".
+
+### Task 81: votes 2 -- binding votes: the ballot, secrecy, the chain, the count, the register (2026-12-27)
+
+PLAN §7 Phase 3's second step, the §11 row 38 "Binding votes". The spec is the new `docs/PLAN.md` §4.26 with **"The limits"** (what
+the server's administrator could still do), notes in §5.11, §6, §7, §9 question 33 and §11. The minutes, hybrid sessions, proxies and
+paper ballots stay row 39. **DB version 31** (`api/mysql/transform/ver30_to_ver31.sql`). The app's part is JavaScript only, with no
+new package, so **the fingerprints are unchanged**. An older app keeps working against the new API: a vote it opens shows as before
+(the new fields are extra), the two new alert kinds show with the general words, and a vote called by task 80 takes no ballot
+(118263).
+
+#### Added
+- **The schema** (v31): seven tables (365–371) -- `VoteProposals`, `VoteOptions`, `VoteFiles` (with the SHA-256), `VoteCasts` (one
+  per member: who voted, the receipt, never what), `VoteBallots` (a public vote's answers), **`VoteSecretBallots`** (a secret vote's
+  box: a random key, the proposal, the answer; no member, user, time or counter), **`VoteChain`** (append-only, the hash chain);
+  `Votes` + `EndsAt`, `NoticeDays` / `NoticeArticle`, `OpenedAt`, `ContentHash`, `FinishedAt`, `RemindedAt`, `AutoRemindedAt`,
+  `DecisionID`; `StatuteBodies` + `NoticeDays` / `NoticeArticle`; `Decisions` + `VoteID`, `Consultation`; `Notifications.Type` +
+  `vote_reminder`, `vote_result`.
+- **The API** (`mysql/proc/Votes/`: 17 new procs, 6 changed; `src/modules/core/votes/`):
+  - **The call** (`POST /clubs/:id/votes`, now with `EndsAt` and `Proposals`): yes / no, one of several, an election of N
+    (`proposalsRefusal` = `ClubVoteCreate`'s 118248), the end (118247), **the statute's notice period** (118246; the preview's
+    `NoticeDays`, `NoticeArticle`, `EarliestStart`, `SmallGroup`); `POST /votes/:id/files` (multipart, ≤ 10, only before the opening:
+    118257; audited `vote.file-add`) and `GET /votes/:id/files/:FileID`.
+  - **The clock** (`VoteTickApply` = `VoteOpenApply` + `VoteFinishApply`, called by every read and ballot first, and by the minute
+    job `votes-tick` through `VotesTickDue`): the opening locks the content (`VoteContentBuild`: the texts, options, files and roll;
+    `ContentHash`), the close counts it (`VoteCountFill`) and writes the counts, the box's hash and the receipts' hash into the
+    chain's `closed` event; the alert `vote_result`; one automatic reminder in the last 24 hours.
+  - **The ballot** (`POST /votes/:id/ballot`, `VoteCast`): every proposal once (118254), one per member under the vote's locked row
+    and a unique key (118251), the roll's cast rule (118253), not yet open / ended / left the club (118249 / 118250 / 118255), a random
+    receipt; public answers in `VoteBallots` and the cast event, **secret answers only in the box**. The route logs no body and is
+    not audited; the proc's error handler writes a number only.
+  - **The chain** (`VoteChainAdd`, the one writer; `voteChain.ts` `verifyChain` / `chainReport`): `GET /votes/:id/chain?Expect=`
+    (the board, after the end or a cancel: 118259; audited `vote.chain-check`) and **`node bin/CheckVoteChain.js <VoteID> | --all`**
+    (exit 0 clean, 1 findings): a changed, removed or added row of the chain, the content, the rules, the casts, the ballots or the
+    box, and an outside fingerprint that is not in it; every finding in HR and EN.
+  - **The result** (`voteCount.ts`): turnout, quorum and majority by the frozen rules, both bases (of those who voted, of all with
+    the right), elections (the first N strictly above the next), nothing before the end for anybody (`VoteBallotSets`).
+  - **The register** (`POST /votes/:id/decision`, `VoteDecisionEnter`; the president or the secretary, once: 118262, after the count:
+    118261; audited `vote.decision`): the next number of the year in task 24's register, the text with the close's hash; a
+    consultation goes in as one.
+  - **Podsjeti** (`POST /votes/:id/remind`, `VoteRemind`; at most once in 6 hours: 118260; audited `vote.remind`): only to those with
+    the right who have not voted; the text names the vote, the club and its end.
+  - The statute's bodies take the notice period (`PUT /clubs/:id/statute/draft`: `NoticeDays` 0–90 with its article, 42255 / 42256).
+  - The codes 118246–118265 in HR and EN. The export set `votesCastForYours` (+ the public ballots of one's records); the erase clears
+    `CastByUserID` / `AddedByUserID` (the names stay); `api/docs/DATA-rights.md` has the seven rows and the lawyer's question 12; the
+    club's export has the proposals, files, casts, public ballots, the box and the chain.
+  - Tests: `votes2.spec.ts` (30: the chain finds every kind of change on random votes, the counts, the procs read: one writer of the
+    chain, nothing rewritten, a box that names nobody, nothing of a ballot in a log, no count before the end, the reminder's text) and
+    `votes2.db.spec.ts` (15: **two taps at once**, **a ballot in the last second** and the next, **a member removed during the vote**,
+    **a tampered row** of each kind found, **the whole database searched for a link between a person and a secret choice**, the
+    count, the register, the reminders).
+- **The app** (JavaScript only): the vote's page (`screens/VoteScreen`) has **Glasaj** -- Za koga? when one acts for several, **one
+  proposal per screen** (Za · Protiv · Suzdržan; one of several; up to N candidates, Dalje with its reason), "Poslati glas?" with the
+  answers and Odustani · **Pošalji glas** (one call) -- then the receipt line; the times, the content's fingerprint, the small-group
+  warning, the files (opened through the API), and after the end the result with both bases and my ballots. Glasanja's rows say
+  "otvoreno do …" / "završeno" and who voted. The rules are in `utils/ballotView.ts` (`choiceDone` = `VoteCast`'s WHERE, read from the
+  SQL; MIN_SECRET = the API's); texts `votes.*` in HR and EN. Tests: `ballotView` (17), `voteView` (19).
+- **The console**: Raspiši with the end and the proposals' editor (`library/utils/voteCall.ts`: `proposalsProblem` and
+  `callTimesProblem` = the API's refusals on random forms, `voteCall.test.ts`); the preview's notice and small-group warning; the
+  statute's notice period per body; the vote's **Glasanje** panel (the phase, times, fingerprint, files and Dodaj prilog before the
+  opening, **Podsjeti**, after the end the result, who voted and a public vote's answers, **Provjeri lanac**, **Upiši u knjigu
+  odluka**).
+- **The rehearsal**: R33 "Obvezujuće glasanje" (four adult members, the statute's 8 days, the refused calls, the file, the clock moved
+  by SQL with the chain rewritten -- PLAN §4.26's limit shown --, the ballots, no partial result, the reminder, a member who left, the
+  secret box, the count, the chain checked and a tampered box found, the register); "Na kraju" is R34.
+
+#### Fixed (found by the rehearsal)
+- `PUT /clubs/:id/statute/draft` dropped the bodies' `NoticeDays` / `NoticeArticle` before the proc (the console's notice period was
+  never saved); `votes2.spec.ts` holds the route to passing both.
+
+### Task 80: votes 1 -- the statute's rules, decision types and the voter roll (2026-12-27)
+
+PLAN §7 Phase 3's first step, the §11 row 37 "Decision types and the voter roll". The spec is the new `docs/PLAN.md` §4.25 (notes in
+§2.3, §4.15, §6, §7, §9 question 32, §11). The casting itself, the ballots and the count are the next step (§11 row 38). The simple
+polls of task 24 are unchanged. **DB version 30** (`api/mysql/transform/ver29_to_ver30.sql`). The app's part is JavaScript only, with
+no new package, so **the fingerprints are unchanged** (iOS `1a68b1d9…`, Android `3ff16135…`). An older app keeps working against the
+new API: it shows the four new alert kinds with the general words and opens nothing new.
+
+#### Added
+- **The schema** (v30), nine tables (356–364):
+  - `ClubStatutes` (one row per version: draft, confirmed, replaced; who typed, confirmed or sent back), `StatuteBodies` and
+    `StatuteDecisionTypes` (the version's bodies and kinds, each rule with its article);
+  - `ClubBodyMembers` (who sits on the board and the supervisory board, from and to);
+  - `Votes` with `VoteCounters` (the number of the year, no gaps), `VoteRoll` (FROZEN at the call: every member with the right or
+    the reason without it, as frozen and as now), `VoteRollChanges` (append-only), `VoteObjections`;
+  - `Notifications.Type` + `vote_called`, `vote_objection`, `vote_objection_decided`, `vote_cancelled`; `MemberConsents.Purpose`
+    + `minor_vote`.
+- **The API** (`mysql/proc/Votes/`, 19 procs; `src/modules/core/votes/`):
+  - `voteRules.ts`: the bodies, kinds, majorities, quorums, categories, fee rules and reasons; the defaults with their sources (the
+    app's proposals, never law); `statuteRefusal` (42255 the rules do not fit, 42256 a rule that allows something without its
+    article); `rollEntry`, the twin of `VoteRollFill`, with the reasons in their order; `voteNotice` (the sentence every screen,
+    alert and paper starts with: binding, or a consultation only); the texts in HR and EN.
+  - **The statute's rules**: the president types them (`PUT /clubs/:id/statute/draft`; else 118222), another board member confirms
+    them (`POST /statutes/:id/confirm`; the one who typed: 118223) or sends them back with a note (`…/return`); `GET
+    /clubs/:id/statute` (the current version, the draft, the versions, the bodies' members, the defaults with their sources); `PUT
+    /clubs/:id/bodies/:Body` (the president or the secretary; current members only, 118242).
+  - **The votes**: `GET /clubs/:id/votes`, `POST …/votes/preview` (the rules and the roll as it would freeze; writes nothing),
+    `POST …/votes` (the call: the number, the rules copied, the roll frozen, the alerts to the members and the full guardians of
+    minors, never pratnja), `GET /votes/:id`, `GET /votes/:id/roll/pdf` (audited `vote.roll-export`), `POST /votes/:id/roll/:MemberID`
+    (a correction with a reason, while the vote has not started: 118232), `POST /votes/objections/:id/decide`, `POST
+    /votes/:id/cancel` (a reason; everyone the call told is told). The board reads (`VoteBoardAccess`: 118225 for anybody else);
+    the president or the secretary act (118226).
+  - **The member's side**: `GET /votes/mine` (every vote whose roll names a member I act for at level own or full, with the right or
+    why not, and the minors aged 14–17 I may give the written consent for), `GET /votes/:id/mine`, `POST /votes/:id/objections`
+    (for myself or, as a full guardian, for a minor; pratnja never: 118236), `POST /votes/objections/:id/withdraw`, `PUT
+    /votes/consent/:MemberID` (through `MemberConsentSet`, the one writer of `MemberConsents`; 14–17 only: 118241).
+  - Every write calls `ClubWriteCheck` after its role check; the call and the alerts `ClubSendCheck`. Audited: `statute.draft`,
+    `statute.confirm`, `statute.return`, `bodies.set`, `vote.call`, `vote.roll-correct`, `vote.objection-decide`, `vote.cancel`,
+    `vote.roll-export`. The codes 118221–118245 (403: 118222, 118223, 118225, 118226, 118231, 118236, 118239) and the DTO codes
+    42255–42265, in HR and EN.
+  - The export sets `votesKeptByYou`, `bodyMembershipsOfYou`, `voteRollsOfYou`, `voteRollChangesOfYou`, `voteObjectionsByYou`; the
+    erase clears the ids (the club's records keep the names); `api/docs/DATA-rights.md` has the nine tables' rows and the lawyer's
+    question 11 (how long a frozen roll and its objections stay). The club's export has the statute's versions, the bodies, the
+    votes, the rolls, the changes and the objections (`clubExportParts`: six parts at the end, so older files keep their numbers).
+  - The demo seed has `demoVotes.sql` (NK Primjer: a MADE-UP statute confirmed by the treasurer, the board, vote 1/<year> with its
+    roll, mama.horvat@'s objection). `bin/checkMemberResponses.js` gained the VoteID pool.
+  - `votes.spec.ts` (29) and `votes.db.spec.ts` (7: the demo, the statute's confirmation, `VoteRollFill` = `rollEntry` on random
+    members and statutes, the freeze, corrections and objections, the member's side, a body's consultation).
+- **The app** (JavaScript only):
+  - **☰ › Više › Glasanja** (`screens/VotesScreen`, the row `votes` in `MOJE_MENU`, `/glasanja`): the consents waiting first
+    (Privola za glasanje: the draft text, **Pristajem** · **Ne pristajem**), then each vote per member with "Imaš pravo glasa" or why
+    not, binding or a consultation.
+  - **One vote** (`screens/VoteScreen`, `/glasanje/<id>`): THE NOTICE FIRST, the answer for my members, the roll's day ("Popis birača
+    zaključan …"), the board's changes, my objections (Povuci prigovor asking on the page), the rules with their articles; **Prigovor
+    na popis** (Za koga je prigovor? when there are several, the text, Pošalji prigovor).
+  - Obavijesti and a tapped push open the vote (`alertTarget`: `vote_called`, `vote_cancelled`, `vote_objection_decided`).
+  - The rules are in `utils/voteView.ts` (its words and limits held to the API's own `voteRules.ts`, imported); the library has
+    `services/votesService.ts` (no type carries an e-mail, a phone, an OIB, an address or a birth date).
+  - Texts `votes.*`, `menu.votes` (with its line) and `alerts.typeVote*` in HR and EN.
+  - Tests: `voteView` (18), plus the counts in `navigationProps` (71 screens, 67 members, 66 pushed), `menuView` and `alertsView` (59 kinds).
+- **The console** (klub and admin builds; every board role): **Glasanja** (`/club/votes`, `screens/club/VotesScreen.tsx`):
+  - the list (the number, the kind and its body, binding or a consultation, the roll's counts at the call and now, open objections);
+  - **Raspiši glasanje**: the title, the kind, the start; **Pregled** (the notice, the rules, the roll with every reason, why no
+    alert could go) and **Raspiši** asking with the roll's counts;
+  - **Statut** (`/club/votes/statute`, `StatuteScreen.tsx`): the rules in force, the draft with Potvrdi / Vrati (a note), the form
+    for the president (every rule with its article, the bodies, the six kinds with the proposals' sources), the bodies' members, the
+    versions;
+  - **One vote** (`/club/votes/:id`, `VoteScreen.tsx`): the notice first, the rules, Popis birača (PDF) (`votesFileService.ts`), the
+    roll with Oduzmi pravo / Daj pravo per row (a reason), the objections (Prihvati / Odbij with the reasons), the corrections' log, Otkaži
+    glasanje (a reason).
+  - The texts `votes.*` and `menu.votes` (+ its search words), in klub's sections too.
+- **The rehearsal's R32** "Glasanja: pravila iz statuta, popis birača, prigovor (§4.25)": Ema (14+) claimed by her mother; the coach
+  and the secretary refused the statute, an article missing refused, the president types it, she cannot confirm it, the treasurer
+  does; the board's members; the preview's reasons (nothing written); the call 1/<year> told the mother once and the grandmother
+  never; a member typed in later not on the roll; Ema's "no parent's consent" and Casts self; no consent for Luka (under 14); the
+  consent given (a consent row) leaves the frozen roll as it was; pratnja's objection refused; the mother's objection, the board told,
+  the treasurer refused, the secretary accepts, the log's row, the mother told and Ema with the right; pratnja sees no vote; the roll's
+  PDF with the notice; the board's vote a consultation; a cancel without a reason refused. Its Croatian script is in
+  `docs/REHEARSAL.md`, and "Na kraju" is now R33.
+- `ORDERTODO.md` item 70 (the transform), *Waiting for you* task 80, `UPUTE.md` §6 "Zadatak 80", and the migration ladder's 30 in
+  `api/ORDERTODO.md`.
+
+#### Changed
+- `bin/rehearsal.sh`: our admin's password is asked again at R22 and when a job run is refused for an expired proof (R0's lasts five
+  minutes; a slower run reached R22 later and failed there).
+
+#### Not done (on purpose)
+- No ballots, receipts, count against the quorum and the majority, or result (§11 row 38).
+- No minutes, hybrid sessions, proxies' use or paper ballots (row 39), no statute clause generator (row 40).
+- The written consent to a minor's vote is a tap kept as a consent row; whether that is "pisana suglasnost" is the lawyer's
+  (PLAN §9 question 32). The statute behind the demo is made up; no real statute has been seen.
+
+### Task 79: matches, squads, lineups and statistics (2026-12-27)
+
+PLAN §7 Phase 3's "Matches: fixtures and results, squads and lineups with the medical block, live score, player stats" (§11 row 45).
+The spec is the new `docs/PLAN.md` §4.24 (notes in §4.7, §4.11, §4.17, §6, §7, §9 question 31, §11). Results are entered by hand;
+COMET comes later (§11 row 46). **DB version 29** (`api/mysql/transform/ver28_to_ver29.sql`). The app's part is JavaScript only, with
+no new package: **the fingerprints are unchanged** (iOS `1a68b1d9…`, Android `3ff16135…`). An older app keeps working against the new
+API: a match is still a plain event to it, and the event's new fields are extra.
+
+#### Added
+- **The schema** (v29):
+  - `TeamMatches`: one row per event and day, with home / away / neutral, the competition, the periods, the status, the score and
+    where it came from (`ScoreSource` live or hand), the call's time, when the lineup shows, the scorer and the source (app or csv);
+  - `TeamMatchPlayers`: the squad and the lineup (position, shirt number, starter, captain; called or removed, told when);
+  - `TeamMatchEvents`: the taps, append-only, each with the phone's `ClientID`; an undo points at the tap it takes back;
+  - `Clubs.MatchStatsMinAge` (12 by default);
+  - `Notifications.Type` + `match_called`, `match_result`; `SensitiveAccessLog.Context` + `squad`.
+  - The tables are kept apart from the racket clubs' `MatchResults` / `TournamentMatches` (tasks 73, 74).
+- **The feature `matches`** (`CLUB_FEATURES`, kinds `team`): a club with an active team section gets it. Sports without a team
+  lineup see nothing of it.
+- **The API** (`mysql/proc/TeamMatches/`, 18 procs; `src/modules/core/teamMatches/`):
+  - `teamMatchRules.ts` holds the rules by sport: football, futsal, handball, basketball, volleyball and water polo with their
+    positions, numbers, squad and starters' sizes, periods and tap kinds; any other team sport a plain list. Also the squad's and the
+    lineup's refusals, the medical block, the score from the taps (`scoreOf`, the twin of `TeamMatchScoreFill`), the minute of a tap,
+    the age limit, the public name (the consent, else the shirt number), the report's text, the season table and its CSV, and the
+    fixtures CSV parser (Croatian or English headers, `;` or `,`).
+  - The routes: `GET /events/:id/match?Date`, `GET /team-matches/:id`; `PUT …/match`, `…/squad`, `…/lineup`, `…/result`;
+    `POST …/call`, `…/events` (the taps, batched); `GET …/report`; `GET /clubs/:id/matches` (a window of at most 400 days),
+    `…/matches/stats`, `…/matches/stats.csv` (audited `matches.export`), `POST …/matches/import` (checked first, applied only when
+    every line is good; audited `matches.import`), `PUT …/matches/settings` (the age limit, 12–18, the president or the secretary).
+  - **The squad** is picked from those who answered "Dolazim". **A player whose certificate is expired or missing is refused**
+    (118195), and that look is logged in the sensitive-data log (context `squad`).
+  - **Pošalji poziv** tells each adult of each called player once, with the gathering time (push, else mail), in the club's name
+    (`ClubSendCheck`). A player taken off after the call is told the squad changed.
+  - **The taps**: one scorer at a time (118202 for another phone until it takes over); a batch sent twice counts once (`same`); the
+    score updates `match:changed`; the end tells the squad's families once (`TeamMatchResultTell`).
+  - **A cancelled or moved match** tells everyone who was called (`EventNotify` reaches the called players' adults too).
+  - **Statistics**: appearances, minutes, goals and cards per player and season, for the board and the group's coaches (else
+    118212). Under the club's age limit the table is by surname, the scorers' list leaves the child out, and another family sees
+    "Gol" with no name.
+  - Every write calls `ClubWriteCheck` after its role check. The codes 118190–118216 (403: 118191, 118193, 118212) and the DTO codes 42247–42254, in HR and EN.
+  - The export sets `teamMatchSquadsOfYou`, `teamMatchTapsOfYou` and `teamMatchesKeptByYou`. The erase clears the ids in five
+    places. `api/docs/DATA-rights.md` has the three tables' rows, and the lawyer's question 10 is about the public report. The club's
+    export has the matches and the squads (`clubExportParts`).
+  - The demo seed has `demoMatches.sql`. `bin/checkMemberResponses.js` gained the match pools.
+  - `teamMatches.spec.ts` (24) and `teamMatches.db.spec.ts` (9).
+- **The app** (JavaScript only):
+  - **Termin › Utakmica** (`screens/TeamMatchScreen`, `/utakmica/<event>/<day>` and `/utakmica/<id>`): the answer (the time, the
+    live score, the result in the venue's order with its tone, a cancelled match), the facts, and for a picker:
+    - Podaci utakmice (home / away, the competition, the periods);
+    - **Sastav** (those who answered "Dolazim", the 🩺 icons from one `useMedicalIcons` per opening, a blocked player with the
+      reason in words);
+    - **Postava** (each player's position, shirt number, starter, captain; the plain list for other sports) and **Kad igrači
+      vide postavu** (by hand, at once, at the gathering, at the start);
+    - **Pošalji poziv** (asks on the page);
+    - **Zapisnik uživo** (the sport's buttons, the periods, **Poništi** asking, Kraj utakmice asking, Preuzmi zapisnik);
+    - **Rezultat rukom** (also after the day; the sets for volleyball) and Vrati na zapisnik;
+    - **Podijeli izvještaj** (copy or share the text).
+  - **The taps work with no signal** (`utils/teamMatchOutbox.ts`, `stores/useTeamMatchOutboxStore`, `hooks/useTeamMatchOutbox`):
+    each tap waits on the phone and goes in batches, sent by the same runner as the attendance sheets. A refused batch is kept until
+    "Odbaci". The restart for an update waits while taps wait, and the sign-out question counts them.
+  - **Klub › Utakmice** (`screens/KlubMatchesScreen`, `/klub/utakmice`, ☰ row `kMatches` with `feature: 'matches'`): the coming
+    and the past matches by group, and Sezona (the record, the players, the scorers).
+  - Obavijesti and a tapped push open the match (`alertTarget`: `match_called`, `match_result`).
+  - The rules are in `utils/teamMatchView.ts`. Its copies of the API's rules are held to the API's own `teamMatchRules.ts`
+    (imported). The library has `services/teamMatchesService.ts`.
+  - Texts `match.*`, `klubMenu.matches` (with its line) and `alerts.typeMatchCalled` / `typeMatchResult` in HR and EN.
+  - Tests: `teamMatchView` (36: the twins on random cases, one case per sport, the views, the sources) and `teamMatchOutbox` (15),
+    plus the counts in `navigationProps` (69 / 64 / 65), `menuView`, `featureGate`, `clubRequestView` and `alertsView`.
+- **The console** (klub): **Utakmice** (`/club/matches`, `screens/club/MatchesScreen.tsx`, the menu's `feature: 'matches'`):
+  - the list with a group filter, and Upiši rezultat (in the venue's order) / Vrati na zapisnik;
+  - Uvoz rasporeda: a CSV file or pasted text, Provjeri then Uvezi, every refused line with its words;
+  - Sezona: the record, the players (no goals for the young), the scorers, the CSV (`teamMatchesFileService.ts`);
+  - Dobna granica for the president and the secretary.
+  - The texts `matches.*`, `menu.matches` and `features.key.matches`.
+- **The rehearsal's R31** "Utakmica momčadi: sastav, postava, zapisnik uživo, statistika (§4.24)" (37 checks):
+  - the coach's away match and the squad from "Dolazim";
+  - Filip blocked by his certificate, with the look logged;
+  - the call told once to each adult;
+  - the lineup kept until shown;
+  - the taps sent twice and counted once, and the secretary's refused;
+  - another family sees the score but not the under-12 scorer;
+  - Poništi, then the end told once;
+  - the report with "#9" only;
+  - the season and its CSV;
+  - the fixtures CSV, refused and then made, with duplicates skipped;
+  - the age limit (the president, only stricter);
+  - the mother's export.
+  - Its Croatian script is in `docs/REHEARSAL.md`, and "Na kraju" is now R32. **472 passed, 0 failed.**
+- `ORDERTODO.md` item 69 (the transform), *Waiting for you* task 79, `UPUTE.md` §6 "Zadatak 79", and the migration ladder's 29 in
+  `api/ORDERTODO.md`.
+
+#### Fixed (before it shipped)
+- The app's and the console's "entered by hand" checks compared `ScoreSource` with `'manual'`, while the API sends `'hand'`.
+  `teamMatchView.test.ts` now holds the service's values to the table's enum.
+
+#### Not done (on purpose)
+- No COMET import (§11 row 46).
+- No player's own season page, no pitch drawing, no match report PDF, no federation match sheet.
+- No minutes from substitutions in sports without a running clock.
+- Nothing of a match on the site.
+
+### Task 78: the membership card, QR check-in and attendance with no signal (2026-12-27)
+
+PLAN §7 Phase 2's "QR membership card, QR check-in, real offline attendance" (§11 row 34). The spec is the new `docs/PLAN.md` §4.23
+(notes in §1.6, §4.8 step 2, §6, §7, §9 question 30, §11). **DB version 28** (`api/mysql/transform/ver27_to_ver28.sql`); the app's part is
+JavaScript only, with two pure-JS packages (`qrcode` 1.5.4, `@noble/hashes` 1.8.0; `@types/qrcode` for the types): **the fingerprints are
+unchanged** (iOS `1a68b1d9…`, Android `3ff16135…`). An older app keeps working against the new API (the sheet's new fields are extra,
+a mark without `Via` is a tap).
+
+#### Added
+- **The schema** (v28): `MemberCards` (a card per member and kind, `app` or `print`; its random `Ref` is the only thing the QR names, its
+  32-byte key `SecretEnc` encrypted with the field key in context `card:<Ref>`; issued / cancelled by whom, when, why: lost, reprint,
+  renewed, left); `Attendance.Via` (tap, all, scan) and `ScanMark` ('' or offline); `AttendanceChanges.Outcome` (changed, lost), `Via`,
+  `PrevByUserID`, `PrevByName`, `PrevMarkedAt` (the mark the arriving one met, so both coaches are in one row).
+- **The API** (`mysql/proc/Cards/`, 7 procs; `src/modules/core/cards/`):
+  - `cardRules.ts`: the code. The app's code is `NT1A.<Ref>.<window>.<N|O>.<MAC>` (30-second windows, HMAC-SHA-256 cut to 80 bits,
+    Crockford base32), accepted from four windows back to two ahead. The printed card's code is `NT1P.<Ref>.<MAC>`. `verifyCode`'s
+    answers: ok (offline marked), notOurs, unknown, cancelled, forged, expired, clock. `printedName` gives "Luka P.".
+  - `GET /cards/mine`: my cards and my children's, each with its key, so the phone makes the code with no signal. A holder's first
+    opening makes the app card (`MemberCardsMine`, `MemberCardIssue`; at most one active, under the member's row lock).
+  - `POST /members/:id/cards/print` and `GET /cards/:id/pdf`: the printed card (`cardPdf.ts`). It is open to own and full guardians and
+    the board, and a helper gets 118187. Printing again cancels the card before it (`reprint`).
+  - `POST /cards/:id/cancel`: lost, renewed (the next opening makes a new key), or left (the board).
+  - `GET /members/:id/cards`: the console's history, with no Ref and no key (`ClubMemberCardsGet`).
+  - `GET /events/:id/attendance/cards?Date=`: the check-in list (`AttendanceCardsGet`, through `AttendanceAccessCheck`). It carries the
+    sheet's members' keys, the cancelled Refs, and the fee as the caller's roster shows it: a coach `FeeState` for their own groups,
+    the president and the secretary `Owes`. Nothing medical.
+  - `MemberCardAccess` is the one access rule (own, full, helper; the board). Every write calls `ClubWriteCheck`.
+  - `AttendanceMarkApply` stores `Via` / `ScanMark` and logs a mark that loses to a newer one as `lost`, once. A resend adds nothing:
+    a change row with that tap, or with that mark as the row's previous one, is already there. `AttendanceSave` reads `Via` and
+    `ScanMark` from the marks, and `AttendanceSheetGet` answers them and the log's new columns.
+  - The codes 42244–42246 and 118186–118189 (403: 118186, 118187).
+  - The export set `memberCardsByYou` (never a key or a code). The erase keeps the cards, clears the ids and sets "Bivši korisnik",
+    and clears `PrevByUserID`. `api/docs/DATA-rights.md`'s row.
+  - `cards.spec.ts` (14) and `cards.db.spec.ts` (7). The attendance specs gained the lost-tap and resend cases.
+  - `bin/checkMemberResponses.js` warms the cards before its pools. On a throwaway database the mother also prints her children's
+    cards, and it has a `CardID` pool. 210 routes, nothing leaked.
+- **The app** (JavaScript only):
+  - **☰ › Članska iskaznica** (`screens/CardsScreen`, `/iskaznica`):
+    - a card per member: the facts, the QR changing every 30 s, and "Osvježeno prije N min";
+    - it works with no signal: "Nema veze: iskaznica je s ovog telefona", and the code is marked offline;
+    - Više › Ispiši iskaznicu, Poništi ispisanu iskaznicu, Nova iskaznica na mobitelu, Dodaj / Ukloni fotografiju (the photo on
+      the phone only: `utils/cardPhoto.ts`).
+  - **The sheet's Skeniraj iskaznice** (`AttendanceSheetScreen`'s `scan` page, `components/CardScanner`; on the web
+    `CardScanner.web.tsx` has none):
+    - card after card without a tap, a big yes / no with a vibration (`signal`) and an assertive live region;
+    - a yes goes through the same outbox as a tap (`Via 'scan'`, offline marked);
+    - the fee is a small word under the name, the medical dot as the sheet's, and the list's age;
+    - Promjene evidencije shows a lost mark with both names ("nije primijenjeno, vrijedi kasnija oznaka").
+  - **Danas with no signal** (`hooks/useOfflineDay.ts`, `stores/useTodayCacheStore`, `stores/useCheckinStore`): opened online, Danas
+    keeps today's sheets (up to six) and their check-in lists. With no signal it shows the kept answer ("Nema veze: prikazano
+    stanje od …").
+  - The rules are in `utils/cardCode.ts` (the twin of the API's code), `utils/cardView.ts`, `utils/checkinView.ts` (`scanStep`,
+    `feedbackOf`, `scanMark`, `changeLine`, `listLine`) and `utils/todayView.ts` (`offlineSheets`, `todayCacheKey`, `keptAt`). The
+    library has `services/cardsService.ts`.
+  - Texts `cards.*`, `checkin.*`, `klubToday.offlineKept*` and `menu.card` in HR and EN.
+  - Tests: `cardCode`, `cardView` (9) and `checkinView` (13), each held to the API's own `cardRules.ts`, plus `todayView`'s, and the counts in
+    `navigationProps` (67 / 62 / 63), `coveredScreens` (the second camera, closed while covered), `sheetView` and `wideLayout`.
+- **The console** (klub): the member page's **Članska iskaznica** panel (`MemberCardsPanel.tsx`) shows the cards with their state,
+  who and why, a printed card's PDF, Poništi (asks) and Ispiši iskaznicu. It uses `cardsFileService.ts` and the texts `cards.*`.
+- **The rehearsal's R30** "Članska iskaznica i dolazak skeniranjem (§4.23)" (37 checks): the mother's card made once, the grandmother
+  without the number, a printed card's PDF with "Luka P." only, a reprint cancelling the first, the coach's check-in list, the
+  codes checked with dist/'s `cardRules` (now, offline, a screenshot, printed, cancelled, unknown, forged), a scan sent later and
+  marked, two coaches on one child (the later wins, both logged once), a renewed card, the console's history, the export. Its Croatian
+  script is in `docs/REHEARSAL.md`, and "Na kraju" is now R31. **435 passed, 0 failed.**
+- `ORDERTODO.md` item 68 (the transform), *Waiting for you* task 78 (the sound), `UPUTE.md` §6 "Zadatak 78", and the migration
+  ladder's 28 in `api/ORDERTODO.md`.
+
+#### Not done (on purpose)
+- **No sound** at check-in. `expo-audio` is a native module and needs a new build, so the owner decides; until then there is the
+  vibration and the words.
+- No scanner on the web build.
+- No screen brightness while the code shows.
+- The keys rest in the app's storage, not the keychain.
+
+### Task 77: one payment for several children, instalments and credits (2026-12-27)
+
+PLAN §7 Phase 2's "one payment for several children, instalments, refunds", before card payments: **slips, the bank and cash only;
+the app never sends money**. The spec is the new `docs/PLAN.md` §4.22 (notes in §4.3, §4.5, §4.14; §6, §7, §11). **DB version 27**
+(`api/mysql/transform/ver26_to_ver27.sql`); the app's part is JavaScript only (**the fingerprints are unchanged**: iOS `1a68b1d9…`,
+Android `3ff16135…`), and an older app keeps working against the new API.
+
+#### Added
+- **The schema** (v27): `FamilySlips` + `FamilySlipCharges`, `PaymentGroups`, `InstalmentRequests`, `CreditRefunds`, `CreditTransfers`;
+  `Charges.InstalmentOfChargeID / InstalmentNo / Instalments` and the kinds `refund`, `transfer_out`, `transfer_in`; `Payments.GroupID`
+  (`UK_Payments_Transaction` now `(TransactionID, MemberID, Live)`: one line may pay several members); `BankTransactions.MatchKind`
+  `family`, `RefFamilyNo`, `PaymentGroupID`; `TreasuryEntries.Source` `refund` and the treasury type `out` `refund` ("Povrat preplate
+  članu", the accountant's question I); the alerts `instalment_asked`, `instalment_decided`; the views `MemberCredits`, `MemberLedger`,
+  `SlipCharges` know the new kinds. The transform tried on a throwaway MySQL: HEAD's DB 26 tables, the transform twice = a fresh build
+  (`mysqldump --no-data` the same, after two keys' order in `233_Charges` / `241_Payments` was set as a migrated database lists them).
+- **The API** (`mysql/proc/FamilyFees/`, 37 procs; `src/modules/core/familyFees/`):
+  - **the family slip**: `FamilySlipCreate` / `FamilyPickCheck` / `FamilySlipMake` (2–30 open charges with a slip, of one club, each one
+    the caller pays for), the reference `HR01 0-<YYYYMM>-<No><K>` (`FamilyReference`, member number 0, the number from 10000 per club),
+    `FamilySlipSets` (open, changed, paid, replaced, unavailable; which charge changed), `FamilySlipRemake`; the PDF and the PNG
+    (`familySlipPdf.ts`, the HUB-3A form with one barcode);
+  - **the matching**: `BankLineMatch` hands a family reference to `BankLineFamilyMatch`: exact and unchanged = paid with no click
+    (`BankLineFamilyPay`, one payment per member in one `PaymentGroup`), otherwise suggested with the split (`familyShort`, `familyOver`,
+    `familyChanged`); **`FamilySplitFill` is the one split** (the oldest due date first, then the charge; the rest a credit of the
+    member picked); `ClubBankLineFamilyAccept` (Prihvati obiteljsku uplatu) pays the split worked out again; undoing one payment of a
+    group undoes the group (`ClubPaymentUndo`);
+  - **instalments**: `ClubChargeInstalmentsSet` (2–12 parts adding up to the cent, the paid part moved onto the first, the parent closed
+    "Podijeljeno na N rata", each part a charge with its reference and slip); a payer's `InstalmentRequestAdd` / `InstalmentRequestWithdraw`;
+    the club's `ClubInstalmentRequestsList`, `ClubInstalmentRequestDecide` (refuse) or the split with the request (approve);
+  - **credits**: `ClubChargeCancelToCredit`; `ClubCreditRefund` (cash = an isplatnica at once; bank = the order prepared with its
+    barcode), `CreditRefundLineLink` (the statement's outgoing line pays a prepared refund: by itself when exactly one fits),
+    `ClubCreditRefundLink`, `ClubCreditRefundCancel`; `ClubCreditTransfer` (a sibling with a common payer who agreed: who, how, when);
+    `ClubCreditsList` (a member who left first);
+  - **family cash**: `ClubCashFamilyPaymentAdd` (the member and siblings with a common payer, one group, one confirmation number, one
+    treasury entry by `TreasuryGroupHook`), its mail to `FamilyPayersFill` (the payers common to every child), `PaymentGroupMineGet`
+    (118183 for anyone else);
+  - the routes, the audit actions (`fees.charge-instalments`, `fees.charge-cancel-to-credit`, `fees.instalment-refuse`,
+    `fees.credit-refund`, `-cancel`, `-link`, `fees.credit-transfer`, `statements.line-accept-family`, `statements.cash-family`), the
+    codes 42237–42243 and 118161–118185 (403: 118162, 118163, 118170, 118176, 118183), the export sets (`familySlipsByYou`,
+    `instalmentRequestsByYou`, `instalmentRequestsDecidedByYou`, `creditRefundsToYou`, `creditRefundsHandledByYou`,
+    `paymentGroupsHandledByYou`, `creditTransfersAgreedByYou`, `creditTransfersByYou`), the erase, `api/docs/DATA-rights.md`'s six rows,
+    and the club's export's two new files (`povrati-preplata`, `prijenosi-preplata`, at the end).
+- **The app** (JavaScript only): Članarine i uplate › **Zajednička uplatnica** (`screens/FamilySlipScreen`: Za koji klub?, Što plaćate
+  zajedno?, Napravi uplatnicu · iznos, the slip with its barcode and copy rows, Napravi novu uplatnicu), the member's Više › **Plaćanje
+  na rate** (Na koliko rata?, Poruka klubu, Pošaljite zahtjev, Povucite zahtjev), Klub › member › Naplati gotovinu › **Naplata za cijelu
+  obitelj** (`screens/KlubCashFamilyScreen`: the siblings' charges, Pretplata ide › Kome ide pretplata?, one confirmation); the rules in
+  `utils/familySlipView.ts`, `utils/instalmentRequestView.ts`, `utils/familyCashView.ts`; the library's `services/familyFeesService.ts`
+  (`evenParts`, `addMonths`, `partsProblem`, `splittable`, the types); texts `familySlip.*`, `instalments.*`, `cashFamily.*` in HR and EN.
+- **The console** (klub): the member card's `MemberFamilyFeesPanel` (Plaćanje na rate with Podijeli po zahtjevu / Odbij, Otkaži u
+  pretplatu, Pretplata › Povrat pretplate (Isplati gotovinom, Pripremi nalog, Podaci za nalog, the barcode, Poništi povrat), Prijenos
+  pretplate bratu ili sestri, Naplata za cijelu obitelj); Članarine › **Zahtjevi za rate** and **Pretplate** (`FeeFamilyScreens.tsx`);
+  Izvadci: the family line's split per child and **Prihvati obiteljsku uplatu**, an outgoing line's **Povrat pretplate…** › Poveži s
+  povratom.
+- **The rehearsal's R29** "Obitelj: zajednička uplatnica, rate, pretplata (§4.22)" (59 checks: a family of three with one partial
+  payment, the same statement twice, instalments asked and split, a part paid then the charge cancelled into the credit, a member who
+  leaves with a credit, a cash refund, a transfer with the payer's agreement, a bank refund paid by the statement, family cash, two
+  parents) and its Croatian script in `docs/REHEARSAL.md`; "Na kraju" is now R30. **398 passed, 0 failed.**
+- `docs/ACCOUNTANT-questions.md` section **I** (questions 29–33), `ORDERTODO.md` item 67, `UPUTE.md` §6 "Zadatak 77", the migration
+  ladder's line in `api/ORDERTODO.md`.
+
+#### Fixed
+- The fee cards (`GET /fees/members/:id`, `GET /fees/mine/:id`) now pass on the procs' `instalmentRequests`, `refunds` (and the club's
+  `transfers`): the controller had dropped them (found by the rehearsal; `familyFees.spec.ts` holds the strings).
+- The club's export: the two new parts went in mid-list at first and moved every later CSV's number (`17-evidencija-dolazaka.csv` was
+  gone from R23's ZIP); they are at the end now, and `clubExit.spec.ts` holds four files' numbers and the order.
+- The rehearsal's R13 (reminders "as of" +10 days) failed from the 26th of a month and before the 12th: the plan's due day is now three
+  days before today (1–28), so the run passes on any day.
+- Ten error texts said "preplata" where the app and the console say "pretplata" (42241–42243, 118166–118181); the treasury type keeps
+  the accountant's "Povrat preplate članu".
+
+#### Tested
+- `api`: `npm run build`, `pnpm test` 87 suites / 1237 tests (`familyFees.spec.ts` 23: the procs read, the transform = the tables, the
+  routes' strings; `familyFees.db.spec.ts` 13 on a throwaway MySQL: a family of three with one partial payment, the same payment
+  imported twice, a charge cancelled after an instalment was paid, a member who leaves with a credit, the family reference in SQL against
+  TypeScript on random input, an undo of one payment of a group, family cash, two parents); `CheckErrorCodes`, `CheckDataRights`, `CheckSensitiveProcs`, `CheckS3UrlColumns`, `CheckEraseCoverage`
+  (throwaway DB), `CheckMemberResponses` (throwaway DB: 206 routes, 11 700 calls) all OK.
+- The app: `npm test` 1340 (the three new view tests: 35), `npm run typecheck`; `bin/CheckI18nKeys.sh --all`; the console's typecheck,
+  `build:dev` and `build:klub:dev` (no react-native, both `.htaccess`); the fingerprints before and after the same.
+
+### Task 76: klub.naterenu.app's release scripts, the server's documents, the site's link (2026-12-23)
+
+The clubs' console (task 75) on the server: its own archive and deploy, the steps to add its two hosts to the running box, and the
+site's link to it. **Written, not carried out**: nothing was uploaded, deployed or changed in DNS. **No DB version change; the app's
+code is unchanged** (one new test), so its fingerprints are task 75's.
+
+- **The archive**: `app/bin/exportSrvToAWSgen.sh --klub` builds `build:klub:<target>` into `dist-klub/` and packs
+  `klub_<dev|prod>_<stamp>.tar.bz2` (no flag: our admin's `srv_`, as before); one script with a parameter, not a copy. Each console
+  archive now carries `TARGET` and **`CONSOLE`** (staff | klub) and `bin/checkSrvBundle.sh` beside the deploy scripts.
+- **The bundle's check** (`app/src/naTerenuSrv/bin/checkSrvBundle.sh <dir> <dev|prod> <staff|klub>`, new; plain bash and grep, the
+  same on the Mac and the box): `index.html`, `.htaccess`, `noindex`, no react-native, **its environment's API and none of the other
+  environment's four hosts**, **its build's mark and not the other's**, and for klub none of our admin's routes (`/api/v1/admin/`).
+  Only `assets/*.js` is read (the source maps carry every profile's text). The export runs it before packing; the deploy on the
+  staged bundle before the docroot is touched.
+- **The build mark** (the console, `src/environment/console.ts`): `CONSOLE_MARK` = `naterenu-console:klub` or `naterenu-console:staff`,
+  folded by the bundler so each bundle holds only its own; `main.tsx` sets it on the page (`<html data-console>`).
+- **The deploy** (`app/src/naTerenuSrv/bin/deploySrvVersion.sh [--klub]`, one script; `basicSrvExports.sh` `SRV_CONSOLE`): `--klub`
+  deploys only into `/var/www/klub(.dev).naterenu.app`, our admin's never into a `klub.*` docroot; it refuses the other console's
+  archive, the other environment's, and one made before task 76 (no `CONSOLE`); klub's backups and live copy are its own
+  (`klubbackups/`, `klubrunning/`; ours stay `srvbackups/`, `srvrunning/`); `--list`, `--rollback` and the live check (`/` serves the
+  index.html just deployed, `/club/overview` 200, the `X-Robots-Tag`) work for both.
+- **`api/bin/exportVersionToAWSgen.sh`** ships five archives: the API, our admin's console, **the clubs' console** (after it, before the
+  site), the site, the app's web build; `SKIP_KLUB=1` (and `API_ONLY=1`) leaves klub out; the API archive carries `checkSrvBundle.sh`
+  with the two console scripts (the API deploy refills `bin/`); the closing lines name klub's deploy and both sign-ins.
+- **The runbook** (`api/docs/RUNBOOK-environments.md`): klub in the hosts table, §4's A records, vhosts (`noindex`), certbot `-d` and
+  curl checks (eleven names), §5's deploy and checks, the rollback; and **§4b "Adding klub to a running box"**: the two A records
+  (Route 53 UPSERT), the two vhosts (never over an existing file), the certificate `naterenu.app` expanded to eleven names only after
+  checking the nine old ones are kept, klub's first dev deploy, the release, a read-only check with its table, the phone's update last.
+- `ORDERTODO.md` (§3's console checks with klub's build and the bundle check, §6's five archives and klub's deploy line, item 66),
+  `api/ORDERTODO.md`, `PUBLISHNEWdev.md` A.2, `docs/GO-LIVE.md` B6, `docs/PLAN.md` §1.5: the new archive and address.
+  `api/bin/uptimeCheck.sh` and `api/bin/rehearsal.sh` name no console host or archive: unchanged.
+- **The site** (`app/src/naTerenuWeb`): **"Prijava za upravu kluba"** ("Club board sign-in") in the header and in the footer's "Za
+  klubove", to the profile's clubs' console (`configEnv` `klubUrl`: dev's site → `klub.dev.naterenu.app`, prod's → `klub.naterenu.app`,
+  locally klub's 5975, or 4976 from the site's preview). No public link to our admin's console. `docs/legal/` names no console address:
+  unchanged, so no legal version was raised.
+- **Tests**: `app/src/naTerenuApp/__tests__/klubRelease.test.ts` (14; `npm test` 1304): the check's hosts = the console's configEnv =
+  the API's `hosts.ts`, the mark, the export's and the deploy's order of checks, the API export's klub, the site's link and no admin
+  host in the site. Tried: `DRY_RUN=1` for dev and prod packs all five archives; each wrong bundle refused at the export (a staff
+  bundle as klub, a prod bundle as dev, and the reverse) and at the deploy (the other console's archive, klub's into admin's docroot,
+  ours into klub's, a dev archive in a prod home, a `CONSOLE=klub` archive holding the staff bundle, a `TARGET=prod` archive holding a
+  dev bundle, a pre-task-76 archive); the deploy in a temporary home (deploy, a second deploy, `--list`, rollback).
+
+### Task 75: the clubs' console on its own address, klub.naterenu.app (2026-12-23)
+
+The owner, 2026-12-23: a club's board signed in to our admin console (`admin.naterenu.app`, `/club/...`); it gets an address of its
+own, **`klub.naterenu.app`** (dev `klub.dev.naterenu.app`), and admin is ours only (PLAN §1.2, §1.3, §1.5, §2.2, §2.5). **The code
+only**: nothing is deployed, the server's host, the release scripts' archive and the site's link are task 76. **No DB version change.**
+The app's change is JavaScript only: its `development` fingerprints are the same before and after (iOS `1a68b1d9…`, Android
+`3ff16135…`), so it can go as an update over the air.
+
+- **The console is built twice** (`app/src/naTerenuSrv`, one project, as gFactorScore's and mojaRunda's): `VITE_CONSOLE=klub` (the clubs'
+  console, `dist-klub/`) or `staff` (unset; ours, `dist/`), read only in **`src/environment/console.ts`** (`IS_KLUB`, `CONSOLE`,
+  `OTHER_CONSOLE`). New scripts `dev:klub` (5975), `dev:klub:lan`, `build:klub` (= `:code`), `build:klub:code|dev|prod`, `preview:klub`
+  (4976); today's scripts, ports and `dist/` are unchanged. `dist-klub/` is in the console's own `.gitignore` (the phone app's
+  fingerprint does not hash it: checked). `config.consoles.{staff,klub}` in each profile (code: `CONSOLE_PORTS`, `localConsoleUrl`).
+- **Two route tables and two menus** (`router.tsx` `klubRoutes()` / `staffRoutes()`, `menu.ts` `KLUB_MENU` / `STAFF_MENU`; the header
+  search's ours in `AppShell/staffSearch.ts`; `landingPath`): klub has the sign-in, the forgotten password, `/app-only` and the club's
+  menu with its roles and features as before; admin the sign-in, the forgotten password, our admin's and the platform's. **The other
+  build's screens are not in the bundle**: checked in `dist-klub/assets` (no `/api/v1/admin/` route, no RNO registar, Baza podataka,
+  Prijevodi, `staffBrand`, none of the 75 staff-only testids) and in `dist/assets` (none of the 776 club-only testids but
+  `background-person`, a text key: admin keeps the whole text file for Prijevodi). Found on the way and fixed: a `lazy(import())`
+  behind an imported constant still emitted its chunk (I18nScreen is a static import now), a module-level `new Set(...)` in
+  I18nScreen kept every text in klub (`langCount()` now), and ActionButton's step-up pulled in `adminService` (now
+  `services/reauthService.ts`). klub's texts are the sections its screens name (`i18n.ts` `klubHR` / `klubEN`; the staff menu's labels
+  moved to a top-level `staffMenu`, the section `import` is `membersImport`); the maintenance flag on klub reads `/check/version` only.
+  **Paths stay** (`/club/...`). Klub's main chunk is 1.50 MB, admin's 1.15 MB (one chunk each).
+- **What both use moved to `components/`**: `ChecklistPanel`, `PlaceholderScreen`, `clubParts.tsx` (StatusBadge, personLabel, dayOf;
+  `screens/club/clubUi.tsx` re-exports them); the club's logo through `services/clubLogoService.ts`. Our admin keeps the read-only,
+  audited support view, the onboarding checklist and the club's closing.
+- **Who gets in** (`AuthProvider`, `ClubProvider`, `RequireAdmin`; the API stays the boundary): a president, treasurer or secretary is in
+  on klub and refused on admin with a link to klub, the new session revoked at once; a coach or team manager with no board role gets
+  `/app-only` on klub and its words on admin; ours (Role ≤ 1) on no board is refused on klub with a link to admin and in on admin; ours
+  on a board is in on klub with only their own clubs and in on admin without the club menu; a parent or a player is refused on both with
+  today's words. A board's session stored on admin from before the split is signed out there ("Ova adresa je samo za tim Na Terenu, pa
+  ste odjavljeni.", with the way to klub).
+- **Old paths on admin**: `/club`, `/club/*` and `/app-only` go to the same path, query and hash on klub (`components/ToKlub.tsx`,
+  `location.replace`). Admin's login always shows the way to klub (phones not updated yet open admin from "Otvori konzolu").
+- **The look**: klub says "Na Terenu za klubove" / "Na Terenu for clubs" (`klubBrand`), admin "Na Terenu · administracija" /
+  "Na Terenu · administration" (`staffBrand`), in the tab's title (`App.tsx`), the sidebar's brand line and the login.
+- **The API**: the host `klub` in `api/src/configs/hosts.ts` (prod, dev; local `klub` 5975, `klubPreview` 4976) with its line in the
+  header comment; both consoles in the CORS of all three profiles (the code profile's LAN patterns too); `fixLinks.srvLink` became
+  **`fixLinks.klubLink`** (no trailing slash: `background.step.ts` had made `…app//club/…`): the mail "club request approved" and the
+  background step's mails (the president's digest, the secretary's coach warnings) go to klub; all their receivers are boards, so the
+  setting was not split. `appVersion.ts` says both builds send `AppName 'srv'` (one source, one version, the 8 hours). `hosts.spec.ts`
+  holds it all (the hosts, the CORS, `klubLink` never `admin.`, the console's configs, ports and scripts). `bin/withLocalServers.sh --klub`.
+- **The phone app**: `web.srvUrl` is klub (`configEnv.dev/prod.ts` klub's hosts; the code profile the Mac's `KLUB_PORT` 5975, was
+  `SRV_PORT` 5973), so "Otvori konzolu" opens the clubs' console; every Obveze `fix.path` exists in klub (`consoleBuilds.test.ts`).
+  Prijavljeni uređaji names a console session without a device "Konzola" (was "Administratorska konzola"; EN "Console").
+- **Tests**: `app/src/naTerenuApp/__tests__/consoleBuilds.test.ts` (11 tests: the one reader of `VITE_CONSOLE`, klub's text sections,
+  the route tables, ToKlub, the menus, the Obveze paths, the gate); `configEnv.test.ts` and `profileView.test.ts` follow; the app's
+  `npm test` 1290 pass; the API's `pnpm test` 85 suites, 1201 tests pass. **`api/bin/e2eTask75ui.sh`** (new; a throwaway database only):
+  every cell of the table above on 4976 and 4973, the refused sessions revoked, the treasurer's Članarine and Blagajna on klub, an old
+  admin `/club/members?q=Horvat` and `/app-only` arriving on klub, a board's stored session signed out on admin, our admin's club and its
+  support view in the audit: 36 checks pass. The 17 UI scripts that open a board's screens use `KLUB` (4976) and sign in there; those
+  for our admin keep `SRV` (4973); `e2eTask18ui.sh` is our admin's only and unchanged.
+- Docs: `docs/PLAN.md` §1.1–§1.5, §2.2, §2.5; `app/CLAUDE.md` "The console" (its two builds, the gate's table), its commands and tests;
+  `api/CLAUDE.md` "The console's two hosts"; `docs/REHEARSAL.md` (which host is the board's); `UPUTE.md` §3, §5 and §6 (what to check on
+  the Mac and the phone, in Croatian).
 
 ## [0.0.2] — Racket clubs (sports, courts, court prices, private lessons, the ladder, tournaments) and the new icon (2026-12-22)
 

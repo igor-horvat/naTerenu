@@ -75,7 +75,7 @@ export interface CoachPage {
 }
 
 export interface BackgroundPersonRow {
-    UserID: number; Name: string; Surname: string; Roles: string; Why: 'coach' | 'team_manager' | 'added' | 'former'; Groups: string;
+    UserID: number; Name: string; Surname: string; Roles: string; Why: 'coach' | 'team_manager' | 'added' | 'volunteer' | 'former'; Groups: string;
     AddedKind: BackgroundPersonKind | null; BgPersonID: number | null; Status: BackgroundStatus; Icon: 'ok' | 'warn' | 'bad';
     IssuedOn: string | null; NextCheckOn: string | null; DaysLeft: number | null; ConsentOn: string | null; RequestedOn: string | null;
     BanID: number | null; BanKind: 'pending' | 'conviction' | null;

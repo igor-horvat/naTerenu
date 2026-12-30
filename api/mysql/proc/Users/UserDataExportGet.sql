@@ -39,6 +39,10 @@ MyProc:BEGIN
     -- coverage-keep: Announcements -- staff notices to everybody: the service's content, and staff work is never attributed (below)
     -- coverage-keep: RnoLoads -- the uploads of the public RNO register, made by our admin only: staff work, never attributed
     -- coverage-keep: ClubContracts -- our contracts with a club, written by our admin only; SignedByName is the club's signatory on the paper, kept with the contract
+    -- coverage-keep: ClubSubscriptions -- our record with the club, kept by our admin only: staff work, never attributed
+    -- coverage-keep: SubscriptionPrices -- our price lists: staff work, never attributed
+    -- coverage-keep: SubscriptionPayments -- a club's payments to us, never a person's; recorded by our admin only
+    -- coverage-keep: SubscriptionNotices -- that a club was told and how many mails went; no name, no address
     -- coverage-keep: ReminderQueue -- a queue of pushes still to be sent, emptied as they go; what was sent is in notificationsReceived and mailLog
     --
     -- WHICH MEMBER OF OUR STAFF ACTED IS NEVER SAID (busLine's rule). Staff act
@@ -412,6 +416,41 @@ MyProc:BEGIN
     FROM `Payments` p WHERE p.`TakenByUserID` = _UserID OR p.`CreatedByUserID` = _UserID OR p.`UndoneByUserID` = _UserID ORDER BY p.`PaymentID`;
     SELECT 'paymentAllocationsByYou' AS _set, a.`AllocationID`, a.`PaymentID`, a.`ChargeID`, a.`CreatedAt`
     FROM `PaymentAllocations` a WHERE a.`ByUserID` = _UserID ORDER BY a.`AllocationID`;
+    -- task 77: the family slips they made as a payer (the reference and the amount: their own slip; the charges
+    -- on it are the children's, in chargesOfYours' kind of record), the instalments they asked for (their words and
+    -- the club's answer), the refunds of their own membership's credit; and what they did as the club's treasurer or
+    -- president -- groups of payments, refunds, transfers -- that they did and when. A transfer they agreed to as a
+    -- payer: the amount, how and when they agreed.
+    SELECT 'familySlipsByYou' AS _set, f.`FamilySlipID`, c.`ShortName` AS `Club`, f.`No`, f.`Period`, f.`Model`, f.`Reference`, f.`AmountCents`,
+        f.`CreatedAt`, f.`ReplacedAt`, f.`UsedAt`
+    FROM `FamilySlips` f INNER JOIN `Clubs` c ON c.`ClubID` = f.`ClubID` WHERE f.`ByUserID` = _UserID ORDER BY f.`FamilySlipID`;
+    SELECT 'instalmentRequestsByYou' AS _set, r.`RequestID`, c.`ShortName` AS `Club`, r.`ChargeID`, r.`Parts`, r.`Note`, r.`Status`, r.`DecidedAt`,
+        r.`DecisionNote`, r.`CreatedAt`
+    FROM `InstalmentRequests` r INNER JOIN `Clubs` c ON c.`ClubID` = r.`ClubID` WHERE r.`AskedByUserID` = _UserID ORDER BY r.`RequestID`;
+    SELECT 'instalmentRequestsDecidedByYou' AS _set, r.`RequestID`, r.`Status`, r.`DecidedAt`
+    FROM `InstalmentRequests` r WHERE r.`DecidedByUserID` = _UserID ORDER BY r.`RequestID`;
+    SELECT 'creditRefundsToYou' AS _set, r.`RefundID`, c.`ShortName` AS `Club`, r.`Method`, r.`AmountCents`, r.`Status`, r.`PaidOn`, r.`CreatedAt`
+    FROM `CreditRefunds` r INNER JOIN `ClubMembers` m ON m.`MemberID` = r.`MemberID` INNER JOIN `Persons` ps ON ps.`PersonID` = m.`PersonID`
+        INNER JOIN `Clubs` c ON c.`ClubID` = r.`ClubID`
+    WHERE ps.`UserID` = _UserID ORDER BY r.`RefundID`;
+    SELECT 'paymentGroupsHandledByYou' AS _set, g.`GroupID`, g.`Method`, g.`PaidOn`,
+        IF(g.`TakenByUserID` = _UserID, 1, 0) AS `CashReceivedByYou`, IF(g.`CreatedByUserID` = _UserID, g.`CreatedAt`, NULL) AS `RecordedByYouAt`,
+        IF(g.`UndoneByUserID` = _UserID, g.`UndoneAt`, NULL) AS `UndoneByYouAt`
+    FROM `PaymentGroups` g WHERE g.`TakenByUserID` = _UserID OR g.`CreatedByUserID` = _UserID OR g.`UndoneByUserID` = _UserID ORDER BY g.`GroupID`;
+    SELECT 'creditRefundsHandledByYou' AS _set, r.`RefundID`, r.`Method`, r.`Status`,
+        IF(r.`CreatedByUserID` = _UserID, r.`CreatedAt`, NULL) AS `RecordedByYouAt`, IF(r.`CancelledByUserID` = _UserID, r.`CancelledAt`, NULL) AS `CancelledByYouAt`
+    FROM `CreditRefunds` r WHERE r.`CreatedByUserID` = _UserID OR r.`CancelledByUserID` = _UserID ORDER BY r.`RefundID`;
+    SELECT 'creditTransfersAgreedByYou' AS _set, t.`TransferID`, c.`ShortName` AS `Club`, t.`AmountCents`, t.`AgreedHow`, t.`AgreedOn`, t.`CreatedAt`
+    FROM `CreditTransfers` t INNER JOIN `Clubs` c ON c.`ClubID` = t.`ClubID` WHERE t.`AgreedByUserID` = _UserID ORDER BY t.`TransferID`;
+    SELECT 'creditTransfersByYou' AS _set, t.`TransferID`, t.`CreatedAt`
+    FROM `CreditTransfers` t WHERE t.`ByUserID` = _UserID ORDER BY t.`TransferID`;
+    -- task 78, the membership card: the cards you made or cancelled (yours, your children's, or the club's as its board) --
+    -- which card, for whom, when, why. Never a key or a code: those open a card, they are not data about you.
+    SELECT 'memberCardsByYou' AS _set, k.`CardID`, c.`ShortName` AS `Club`, TRIM(CONCAT(m.`Name`, ' ', m.`Surname`)) AS `Member`, k.`Kind`, k.`PrintNo`,
+        k.`Status`, IF(k.`IssuedByUserID` = _UserID, k.`IssuedAt`, NULL) AS `MadeByYouAt`,
+        IF(k.`CancelledByUserID` = _UserID, k.`CancelledAt`, NULL) AS `CancelledByYouAt`, k.`CancelReason`
+    FROM `MemberCards` k INNER JOIN `Clubs` c ON c.`ClubID` = k.`ClubID` INNER JOIN `ClubMembers` m ON m.`MemberID` = k.`MemberID`
+    WHERE k.`IssuedByUserID` = _UserID OR k.`CancelledByUserID` = _UserID ORDER BY k.`CardID`;
 
     -- task 15, reminders. THE REMINDERS THAT WENT TO THEM as a payer (the club, the charge, the step, when, what
     -- became of it); what they did as a treasurer or president: the pauses they set or ended and the steps they
@@ -649,6 +688,322 @@ MyProc:BEGIN
     WHERE mt.`ScheduledByUserID` = _UserID;
     DROP TEMPORARY TABLE IF EXISTS `tmpExportTEntries`;
     DROP TEMPORARY TABLE IF EXISTS `tmpExportTEntriesB`;
+
+    -- task 79, team matches. The squads of their own member record and of their children's (full): the match (the team, the day,
+    -- the opponent, home or away, the result), called or taken off, in the lineup or on the bench, the position, the shirt number,
+    -- the captain, when they were told; the taps naming those records (a goal, a card, a substitution: the minute, the period);
+    -- and what they did for anybody else (a match made, a squad sent, a match scored, a player called, a tap made). The matches
+    -- and the other players' rows are the club's.
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportTmMembers`;
+    CREATE TEMPORARY TABLE `tmpExportTmMembers` (`MemberID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportTmMembers` (`MemberID`)
+        SELECT m.`MemberID` FROM `ClubMembers` m INNER JOIN `Persons` pe ON pe.`PersonID` = m.`PersonID`
+        WHERE pe.`UserID` = _UserID
+           OR EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = pe.`PersonID` AND g.`AdultUserID` = _UserID
+                        AND g.`EndedAt` IS NULL AND g.`Level` = 'full');
+    SELECT 'teamMatchSquadsOfYou' AS _set, tp.`TeamMatchPlayerID`, c.`ShortName` AS `Club`, m.`Name`, m.`Surname`, e.`Title`, tm.`OccurDate`,
+        e.`Opponent`, tm.`Venue`, tm.`Competition`, tm.`Status` AS `MatchStatus`, tm.`OurScore`, tm.`TheirScore`, tm.`ScoreText`,
+        tp.`Status`, tp.`Starter`, tp.`Position`, tp.`ShirtNo`, tp.`Captain`, tp.`CalledAt`, tp.`ToldAt`, tp.`RemovedAt`, tp.`RemovedToldAt`
+    FROM `TeamMatchPlayers` tp INNER JOIN `tmpExportTmMembers` x ON x.`MemberID` = tp.`MemberID`
+        INNER JOIN `TeamMatches` tm ON tm.`TeamMatchID` = tp.`TeamMatchID` INNER JOIN `Events` e ON e.`EventID` = tm.`EventID`
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = tp.`MemberID` INNER JOIN `Clubs` c ON c.`ClubID` = tm.`ClubID`
+    ORDER BY tm.`OccurDate`, tp.`TeamMatchPlayerID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportTmMembersB`;
+    CREATE TEMPORARY TABLE `tmpExportTmMembersB` (`MemberID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportTmMembersB` (`MemberID`) SELECT x.`MemberID` FROM `tmpExportTmMembers` x;
+    SELECT 'teamMatchTapsOfYou' AS _set, te.`TeamMatchEventID`, c.`ShortName` AS `Club`, e.`Title`, tm.`OccurDate`, te.`Kind`, te.`Period`,
+        te.`Minute`, te.`Points`, te.`OwnGoal`, te.`Undone`, IF(xa.`MemberID` IS NOT NULL, 'player', 'came_on') AS `As`, te.`TappedAt`
+    FROM `TeamMatchEvents` te INNER JOIN `TeamMatches` tm ON tm.`TeamMatchID` = te.`TeamMatchID` INNER JOIN `Events` e ON e.`EventID` = tm.`EventID`
+        INNER JOIN `Clubs` c ON c.`ClubID` = tm.`ClubID`
+        LEFT JOIN `tmpExportTmMembers` xa ON xa.`MemberID` = te.`MemberID` LEFT JOIN `tmpExportTmMembersB` xb ON xb.`MemberID` = te.`InMemberID`
+    WHERE xa.`MemberID` IS NOT NULL OR xb.`MemberID` IS NOT NULL
+    ORDER BY te.`TeamMatchEventID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportTmMembers`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportTmMembersB`;
+    SELECT 'teamMatchesKeptByYou' AS _set, 'match' AS `What`, tm.`TeamMatchID` AS `ID`, c.`ShortName` AS `Club`, e.`Title`, tm.`OccurDate`,
+        IF(tm.`CreatedByUserID` = _UserID, 1, 0) AS `MadeByYou`, IF(tm.`SquadSentByUserID` = _UserID, 1, 0) AS `SquadSentByYou`,
+        IF(tm.`ScorerUserID` = _UserID, 1, 0) AS `ScoredByYou`, 0 AS `Count`
+    FROM `TeamMatches` tm INNER JOIN `Events` e ON e.`EventID` = tm.`EventID` INNER JOIN `Clubs` c ON c.`ClubID` = tm.`ClubID`
+    WHERE tm.`CreatedByUserID` = _UserID OR tm.`SquadSentByUserID` = _UserID OR tm.`ScorerUserID` = _UserID
+    UNION ALL
+    SELECT 'teamMatchesKeptByYou', 'called', tm.`TeamMatchID`, c.`ShortName`, e.`Title`, tm.`OccurDate`, 0, 0, 0, COUNT(*)
+    FROM `TeamMatchPlayers` tp INNER JOIN `TeamMatches` tm ON tm.`TeamMatchID` = tp.`TeamMatchID` INNER JOIN `Events` e ON e.`EventID` = tm.`EventID`
+        INNER JOIN `Clubs` c ON c.`ClubID` = tm.`ClubID`
+    WHERE tp.`CalledByUserID` = _UserID
+    GROUP BY tm.`TeamMatchID`, c.`ShortName`, e.`Title`, tm.`OccurDate`
+    UNION ALL
+    SELECT 'teamMatchesKeptByYou', 'taps', tm.`TeamMatchID`, c.`ShortName`, e.`Title`, tm.`OccurDate`, 0, 0, 0, COUNT(*)
+    FROM `TeamMatchEvents` te INNER JOIN `TeamMatches` tm ON tm.`TeamMatchID` = te.`TeamMatchID` INNER JOIN `Events` e ON e.`EventID` = tm.`EventID`
+        INNER JOIN `Clubs` c ON c.`ClubID` = tm.`ClubID`
+    WHERE te.`ByUserID` = _UserID
+    GROUP BY tm.`TeamMatchID`, c.`ShortName`, e.`Title`, tm.`OccurDate`;
+
+    -- task 80, votes: the voter rolls naming their own member record and their children's (full): the vote (the number, the title,
+    -- the kind, the body, binding or a consultation, the roll's day), the record as frozen (the category, the age), the right to vote
+    -- or why not, as frozen and as now; the board's corrections of those rows (the reason, when; the role, not the name); the
+    -- objections they wrote (the text, the answer); the board or the supervisory board they sit on; and what they did for anybody else
+    -- (rules typed, confirmed or sent back, a body's member added or ended, a vote called or cancelled, a roll corrected, an
+    -- objection decided). The other members' rows are the club's.
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportVoteMembers`;
+    CREATE TEMPORARY TABLE `tmpExportVoteMembers` (`MemberID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportVoteMembers` (`MemberID`)
+        SELECT m.`MemberID` FROM `ClubMembers` m INNER JOIN `Persons` pe ON pe.`PersonID` = m.`PersonID`
+        WHERE pe.`UserID` = _UserID
+           OR EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = pe.`PersonID` AND g.`AdultUserID` = _UserID
+                        AND g.`EndedAt` IS NULL AND g.`Level` = 'full');
+    SELECT 'voteRollsOfYou' AS _set, r.`VoteRollID`, c.`ShortName` AS `Club`, v.`No`, v.`Year`, v.`Title`, v.`TypeCode`, v.`Body`,
+        v.`Binding`, v.`Status` AS `VoteStatus`, v.`RollDate`, v.`StartsAt`, r.`Name`, r.`Surname`, r.`Category`, r.`Age`, r.`Eligible`,
+        r.`Reason`, r.`Casts`, r.`FrozenEligible`, r.`FrozenReason`, r.`AddedLater`, r.`CorrectedAt`
+    FROM `VoteRoll` r INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = r.`MemberID`
+        INNER JOIN `Votes` v ON v.`VoteID` = r.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    ORDER BY v.`CalledAt`, r.`VoteRollID`;
+    SELECT 'voteRollChangesOfYou' AS _set, h.`ChangeID`, c.`ShortName` AS `Club`, v.`No`, v.`Year`, h.`FromEligible`, h.`FromReason`,
+        h.`ToEligible`, h.`ToReason`, h.`Note`, h.`ByRole`, h.`At`
+    FROM `VoteRollChanges` h INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = h.`MemberID`
+        INNER JOIN `Votes` v ON v.`VoteID` = h.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    ORDER BY h.`ChangeID`;
+    SELECT 'bodyMembershipsOfYou' AS _set, b.`BodyMemberID`, c.`ShortName` AS `Club`, b.`Body`, m.`Name`, m.`Surname`, b.`FromDate`, b.`ToDate`
+    FROM `ClubBodyMembers` b INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = b.`MemberID`
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = b.`MemberID` INNER JOIN `Clubs` c ON c.`ClubID` = b.`ClubID`
+    ORDER BY b.`BodyMemberID`;
+    -- task 81: the votes cast for those records (whoever cast them: the member, a parent) with their receipts, and a PUBLIC vote's
+    -- choices; A SECRET VOTE'S CHOICE IS IN NO EXPORT -- the box has no link to anybody (PLAN §4.26)
+    SELECT 'votesCastForYours' AS _set, k.`CastID`, c.`ShortName` AS `Club`, v.`No`, v.`Year`, v.`Title`, v.`Secret`, r.`Name`, r.`Surname`,
+        k.`CastAs`, k.`CastByName`, k.`CastAt`, k.`Receipt`
+    FROM `VoteCasts` k INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = k.`MemberID`
+        INNER JOIN `Votes` v ON v.`VoteID` = k.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+        LEFT JOIN `VoteRoll` r ON r.`VoteID` = k.`VoteID` AND r.`MemberID` = k.`MemberID`
+    ORDER BY k.`CastID`;
+    SELECT 'voteBallotsOfYours' AS _set, c.`ShortName` AS `Club`, v.`No`, v.`Year`, r.`Name`, r.`Surname`, p.`Seq` AS `Proposal`, p.`Title`,
+        b.`Answer`, (SELECT GROUP_CONCAT(o.`Label` ORDER BY o.`Seq` SEPARATOR '; ') FROM `VoteOptions` o
+                     WHERE o.`ProposalID` = b.`ProposalID` AND JSON_CONTAINS(IFNULL(b.`Picks`, JSON_ARRAY()), CAST(o.`OptionID` AS JSON))) AS `Picked`
+    FROM `VoteBallots` b INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = b.`MemberID`
+        INNER JOIN `Votes` v ON v.`VoteID` = b.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+        INNER JOIN `VoteProposals` p ON p.`ProposalID` = b.`ProposalID`
+        LEFT JOIN `VoteRoll` r ON r.`VoteID` = b.`VoteID` AND r.`MemberID` = b.`MemberID`
+    ORDER BY v.`VoteID`, b.`MemberID`, p.`Seq`;
+    -- task 82: the sessions those records were present at (in the room or online, how it was taken), the proxies they gave or held
+    -- (who for whom, the paper's name and fingerprint, withdrawn or not), the rounds they could vote in (how), a public paper
+    -- ballot typed at the desk for them, and an office they held at a session (chair, recorder, verifier)
+    SELECT 'sessionAttendanceOfYours' AS _set, c.`ShortName` AS `Club`, v.`No`, v.`Year`, v.`Title`, m.`Name`, m.`Surname`, t.`Via`, t.`Paper`,
+        t.`Method`, t.`InAt`, t.`OutAt`
+    FROM `AssemblyAttendance` t INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = t.`MemberID`
+        INNER JOIN `Votes` v ON v.`VoteID` = t.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = t.`MemberID`
+    ORDER BY v.`VoteID`, t.`MemberID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportSessProxies`;
+    CREATE TEMPORARY TABLE `tmpExportSessProxies` (`ProxyID` INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportSessProxies` (`ProxyID`)
+        SELECT a.`ProxyID` FROM `AssemblyProxies` a INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = a.`PrincipalMemberID`;
+    INSERT IGNORE INTO `tmpExportSessProxies` (`ProxyID`)
+        SELECT a.`ProxyID` FROM `AssemblyProxies` a INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = a.`HolderMemberID`;
+    SELECT 'sessionProxiesOfYours' AS _set, a.`ProxyID`, c.`ShortName` AS `Club`, v.`No`, v.`Year`, v.`Title`, pm.`Name` AS `PrincipalName`,
+        pm.`Surname` AS `PrincipalSurname`, hm.`Name` AS `HolderName`, hm.`Surname` AS `HolderSurname`, a.`FileName`, a.`Sha256`, a.`Status`,
+        a.`AddedAt`, a.`WithdrawnAt`, a.`WithdrawnHow`
+    FROM `AssemblyProxies` a INNER JOIN `tmpExportSessProxies` z ON z.`ProxyID` = a.`ProxyID`
+        INNER JOIN `Votes` v ON v.`VoteID` = a.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+        INNER JOIN `ClubMembers` pm ON pm.`MemberID` = a.`PrincipalMemberID` INNER JOIN `ClubMembers` hm ON hm.`MemberID` = a.`HolderMemberID`
+    ORDER BY a.`ProxyID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportSessProxies`;
+    SELECT 'sessionRoundsOfYours' AS _set, c.`ShortName` AS `Club`, v.`No`, v.`Year`, v.`ItemSeq`, v.`RoundNo`, v.`Title`, m.`Name`, m.`Surname`,
+        rv.`Via`, rv.`Paper`, rv.`HolderMemberID`
+    FROM `AssemblyRoundVoters` rv INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = rv.`MemberID`
+        INNER JOIN `Votes` v ON v.`VoteID` = rv.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = rv.`MemberID`
+    ORDER BY v.`VoteID`, rv.`MemberID`;
+    SELECT 'sessionPaperOfYours' AS _set, e.`EntryID`, c.`ShortName` AS `Club`, v.`No`, v.`Year`, v.`ItemSeq`, v.`RoundNo`, m.`Name`, m.`Surname`,
+        e.`ChoicesKey`, e.`Status`, e.`EnteredByName`, e.`EnteredAt`, e.`ConfirmedByName`, e.`ConfirmedAt`
+    FROM `AssemblyPaperEntries` e INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = e.`MemberID`
+        INNER JOIN `Votes` v ON v.`VoteID` = e.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = e.`MemberID`
+    WHERE e.`Kind` = 'ballot'
+    ORDER BY e.`EntryID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportSessOffices`;
+    CREATE TEMPORARY TABLE `tmpExportSessOffices` (
+        `VoteID` INT UNSIGNED NOT NULL,
+        `Office` VARCHAR(10) NOT NULL,
+        PRIMARY KEY (`VoteID`, `Office`)
+    ) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportSessOffices` SELECT a.`VoteID`, 'chair' FROM `Assemblies` a INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = a.`ChairMemberID`;
+    INSERT IGNORE INTO `tmpExportSessOffices` SELECT a.`VoteID`, 'recorder' FROM `Assemblies` a INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = a.`RecorderMemberID`;
+    INSERT IGNORE INTO `tmpExportSessOffices` SELECT a.`VoteID`, 'verifier' FROM `Assemblies` a INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = a.`Verifier1MemberID`;
+    INSERT IGNORE INTO `tmpExportSessOffices` SELECT a.`VoteID`, 'verifier' FROM `Assemblies` a INNER JOIN `tmpExportVoteMembers` x ON x.`MemberID` = a.`Verifier2MemberID`;
+    SELECT 'sessionOfficesOfYours' AS _set, c.`ShortName` AS `Club`, v.`No`, v.`Year`, v.`Title`, o.`Office`, a.`OfficersAt`
+    FROM `tmpExportSessOffices` o INNER JOIN `Assemblies` a ON a.`VoteID` = o.`VoteID`
+        INNER JOIN `Votes` v ON v.`VoteID` = a.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    ORDER BY o.`VoteID`, o.`Office`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportSessOffices`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportVoteMembers`;
+    SELECT 'voteObjectionsByYou' AS _set, o.`ObjectionID`, c.`ShortName` AS `Club`, v.`No`, v.`Year`, v.`Title`, m.`Name`, m.`Surname`,
+        o.`Text`, o.`Status`, o.`CreatedAt`, o.`DecidedAt`, o.`Note`
+    FROM `VoteObjections` o INNER JOIN `Votes` v ON v.`VoteID` = o.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+        INNER JOIN `ClubMembers` m ON m.`MemberID` = o.`MemberID`
+    WHERE o.`ByUserID` = _UserID
+    ORDER BY o.`ObjectionID`;
+    SELECT 'votesKeptByYou' AS _set, 'statute_typed' AS `What`, s.`StatuteID` AS `ID`, c.`ShortName` AS `Club`, s.`Version` AS `Ref`, s.`TypedAt` AS `At`
+    FROM `ClubStatutes` s INNER JOIN `Clubs` c ON c.`ClubID` = s.`ClubID` WHERE s.`TypedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'statute_confirmed', s.`StatuteID`, c.`ShortName`, s.`Version`, s.`ConfirmedAt`
+    FROM `ClubStatutes` s INNER JOIN `Clubs` c ON c.`ClubID` = s.`ClubID` WHERE s.`ConfirmedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'statute_returned', s.`StatuteID`, c.`ShortName`, s.`Version`, s.`ReturnedAt`
+    FROM `ClubStatutes` s INNER JOIN `Clubs` c ON c.`ClubID` = s.`ClubID` WHERE s.`ReturnedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'body_member_added', b.`BodyMemberID`, c.`ShortName`, 0, b.`AddedAt`
+    FROM `ClubBodyMembers` b INNER JOIN `Clubs` c ON c.`ClubID` = b.`ClubID` WHERE b.`AddedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'body_member_ended', b.`BodyMemberID`, c.`ShortName`, 0, b.`EndedAt`
+    FROM `ClubBodyMembers` b INNER JOIN `Clubs` c ON c.`ClubID` = b.`ClubID` WHERE b.`EndedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'vote_called', v.`VoteID`, c.`ShortName`, v.`No`, v.`CalledAt`
+    FROM `Votes` v INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID` WHERE v.`CalledByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'vote_cancelled', v.`VoteID`, c.`ShortName`, v.`No`, v.`CancelledAt`
+    FROM `Votes` v INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID` WHERE v.`CancelledByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'roll_corrected', h.`ChangeID`, c.`ShortName`, v.`No`, h.`At`
+    FROM `VoteRollChanges` h INNER JOIN `Votes` v ON v.`VoteID` = h.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE h.`ByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'vote_cast', k.`CastID`, c.`ShortName`, v.`No`, k.`CastAt`
+    FROM `VoteCasts` k INNER JOIN `Votes` v ON v.`VoteID` = k.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE k.`CastByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'vote_file_added', f.`FileID`, c.`ShortName`, v.`No`, f.`AddedAt`
+    FROM `VoteFiles` f INNER JOIN `Votes` v ON v.`VoteID` = f.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE f.`AddedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'objection_decided', o.`ObjectionID`, c.`ShortName`, v.`No`, o.`DecidedAt`
+    FROM `VoteObjections` o INNER JOIN `Votes` v ON v.`VoteID` = o.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE o.`DecidedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'session_attendance', t.`MemberID`, c.`ShortName`, v.`No`, t.`InAt`
+    FROM `AssemblyAttendance` t INNER JOIN `Votes` v ON v.`VoteID` = t.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE t.`ByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'proxy_added', a.`ProxyID`, c.`ShortName`, v.`No`, a.`AddedAt`
+    FROM `AssemblyProxies` a INNER JOIN `Votes` v ON v.`VoteID` = a.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE a.`AddedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'proxy_withdrawn', a.`ProxyID`, c.`ShortName`, v.`No`, a.`WithdrawnAt`
+    FROM `AssemblyProxies` a INNER JOIN `Votes` v ON v.`VoteID` = a.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE a.`WithdrawnByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'round_opened', r.`VoteID`, c.`ShortName`, v.`No`, v.`StartsAt`
+    FROM `AssemblyRounds` r INNER JOIN `Votes` v ON v.`VoteID` = r.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE r.`OpenedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'paper_done', r.`VoteID`, c.`ShortName`, v.`No`, r.`PaperDoneAt`
+    FROM `AssemblyRounds` r INNER JOIN `Votes` v ON v.`VoteID` = r.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE r.`PaperDoneByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'paper_entered', e.`EntryID`, c.`ShortName`, v.`No`, e.`EnteredAt`
+    FROM `AssemblyPaperEntries` e INNER JOIN `Votes` v ON v.`VoteID` = e.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE e.`EnteredByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'paper_confirmed', e.`EntryID`, c.`ShortName`, v.`No`, e.`ConfirmedAt`
+    FROM `AssemblyPaperEntries` e INNER JOIN `Votes` v ON v.`VoteID` = e.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE e.`ConfirmedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'minutes_saved', m.`VoteID`, c.`ShortName`, v.`No`, m.`SavedAt`
+    FROM `AssemblyMinutes` m INNER JOIN `Votes` v ON v.`VoteID` = m.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE m.`SavedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'minutes_scanned', m.`VoteID`, c.`ShortName`, v.`No`, m.`ScanAt`
+    FROM `AssemblyMinutes` m INNER JOIN `Votes` v ON v.`VoteID` = m.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE m.`ScanByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'minutes_locked', m.`VoteID`, c.`ShortName`, v.`No`, m.`LockedAt`
+    FROM `AssemblyMinutes` m INNER JOIN `Votes` v ON v.`VoteID` = m.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE m.`LockedByUserID` = _UserID
+    UNION ALL
+    SELECT 'votesKeptByYou', 'filing_done', f.`FilingID`, c.`ShortName`, v.`No`, f.`DoneOn`
+    FROM `AssemblyFilings` f INNER JOIN `Votes` v ON v.`VoteID` = f.`VoteID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    WHERE f.`DoneByUserID` = _UserID;
+
+    -- task 83, volunteers: the volunteer rows that are theirs (their own account, their own member record) or their children's (full
+    -- guardian: the same records as memberRecords), with the sign-ups (the action's title and days, the state, the board's note, the
+    -- contract's name and day -- the scan itself is the club's record and comes from the club), the hours (the day, the times, the state,
+    -- a dispute's reason), the costs paid back (the kind, the amount, the day of the Blagajna entry), the confirmations (the period, the
+    -- hours, the actions' lines as issued); and what they did for anybody else (an action made or changed or led, a volunteer added, a
+    -- paper consent recorded, a sign-up decided, a contract stored, hours entered or confirmed, a cost paid, a confirmation asked or issued).
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportVolunteers`;
+    CREATE TEMPORARY TABLE `tmpExportVolunteers` (`VolunteerID` INT UNSIGNED NOT NULL PRIMARY KEY, `Whose` VARCHAR(12) NOT NULL) ENGINE=InnoDB;
+    INSERT IGNORE INTO `tmpExportVolunteers` (`VolunteerID`, `Whose`)
+        SELECT v.`VolunteerID`, 'yours' FROM `Volunteers` v WHERE v.`UserID` = _UserID;
+    INSERT IGNORE INTO `tmpExportVolunteers` (`VolunteerID`, `Whose`)
+        SELECT v.`VolunteerID`, IF(pe.`UserID` = _UserID, 'yours', 'your_child')
+        FROM `Volunteers` v INNER JOIN `ClubMembers` m ON m.`MemberID` = v.`MemberID` INNER JOIN `Persons` pe ON pe.`PersonID` = m.`PersonID`
+        WHERE pe.`UserID` = _UserID
+           OR EXISTS (SELECT 1 FROM `Guardians` g WHERE g.`ChildPersonID` = pe.`PersonID` AND g.`AdultUserID` = _UserID
+                        AND g.`EndedAt` IS NULL AND g.`Level` = 'full');
+    SELECT 'volunteerRowsOfYou' AS _set, v.`VolunteerID`, c.`ShortName` AS `Club`, v.`Kind`, v.`Name`, v.`Surname`, v.`BirthDate`, v.`Sex`,
+        v.`ForeignCitizen`, v.`PaperConsentOn`, v.`AddedAt`, x.`Whose`
+    FROM `Volunteers` v INNER JOIN `tmpExportVolunteers` x ON x.`VolunteerID` = v.`VolunteerID` INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID`
+    ORDER BY v.`VolunteerID`;
+    SELECT 'volunteerSignupsOfYou' AS _set, s.`SignupID`, s.`VolunteerID`, c.`ShortName` AS `Club`, a.`Title`, a.`StartsOn`, a.`EndsOn`, a.`Place`,
+        s.`Status`, s.`WantsContract`, s.`SignedAt`, s.`DecidedAt`, s.`DecideNote`, s.`ContractName`, s.`ContractSignedOn`
+    FROM `VolunteerSignups` s INNER JOIN `tmpExportVolunteers` x ON x.`VolunteerID` = s.`VolunteerID`
+        INNER JOIN `VolunteerActions` a ON a.`ActionID` = s.`ActionID` INNER JOIN `Clubs` c ON c.`ClubID` = s.`ClubID`
+    ORDER BY s.`SignupID`;
+    SELECT 'volunteerHoursOfYou' AS _set, h.`HoursID`, h.`VolunteerID`, c.`ShortName` AS `Club`, a.`Title`, h.`Day`, h.`FromTime`, h.`ToTime`,
+        h.`Minutes`, h.`Status`, h.`ConfirmedHow`, h.`DisputeReason`, h.`EnteredAt`, h.`ConfirmedAt`
+    FROM `VolunteerHours` h INNER JOIN `tmpExportVolunteers` x ON x.`VolunteerID` = h.`VolunteerID`
+        INNER JOIN `VolunteerActions` a ON a.`ActionID` = h.`ActionID` INNER JOIN `Clubs` c ON c.`ClubID` = h.`ClubID`
+    ORDER BY h.`Day`, h.`HoursID`;
+    SELECT 'volunteerCostsOfYou' AS _set, k.`CostID`, k.`VolunteerID`, c.`ShortName` AS `Club`, k.`Kind`, e.`AmountCents` AS `Cents`, e.`EntryDate`,
+        e.`DocumentNo`, k.`AddedAt`
+    FROM `VolunteerCosts` k INNER JOIN `tmpExportVolunteers` x ON x.`VolunteerID` = k.`VolunteerID`
+        INNER JOIN `TreasuryEntries` e ON e.`EntryID` = k.`EntryID` INNER JOIN `Clubs` c ON c.`ClubID` = k.`ClubID`
+    ORDER BY k.`CostID`;
+    SELECT 'volunteerConfirmationsOfYou' AS _set, f.`ConfirmationID`, f.`VolunteerID`, c.`ShortName` AS `Club`, f.`Status`, f.`FromDay`, f.`ToDay`,
+        f.`Minutes`, f.`Actions`, f.`Training`, f.`SignerName`, f.`SignerRole`, f.`AskedAt`, f.`IssuedAt`
+    FROM `VolunteerConfirmations` f INNER JOIN `tmpExportVolunteers` x ON x.`VolunteerID` = f.`VolunteerID` INNER JOIN `Clubs` c ON c.`ClubID` = f.`ClubID`
+    ORDER BY f.`ConfirmationID`;
+    DROP TEMPORARY TABLE IF EXISTS `tmpExportVolunteers`;
+    SELECT 'volunteersKeptByYou' AS _set, 'action_created' AS `What`, a.`ActionID` AS `ID`, c.`ShortName` AS `Club`, a.`Title` AS `Ref`, a.`CreatedAt` AS `At`
+    FROM `VolunteerActions` a INNER JOIN `Clubs` c ON c.`ClubID` = a.`ClubID` WHERE a.`CreatedByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'action_changed', a.`ActionID`, c.`ShortName`, a.`Title`, a.`ChangedAt`
+    FROM `VolunteerActions` a INNER JOIN `Clubs` c ON c.`ClubID` = a.`ClubID` WHERE a.`ChangedByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'action_led', a.`ActionID`, c.`ShortName`, a.`Title`, a.`StartsOn`
+    FROM `VolunteerActions` a INNER JOIN `Clubs` c ON c.`ClubID` = a.`ClubID` WHERE a.`LeaderUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'volunteer_added', v.`VolunteerID`, c.`ShortName`, '', v.`AddedAt`
+    FROM `Volunteers` v INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID` WHERE v.`AddedByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'paper_consent', v.`VolunteerID`, c.`ShortName`, '', v.`PaperConsentOn`
+    FROM `Volunteers` v INNER JOIN `Clubs` c ON c.`ClubID` = v.`ClubID` WHERE v.`PaperConsentByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'signup_made', s.`SignupID`, c.`ShortName`, a.`Title`, s.`SignedAt`
+    FROM `VolunteerSignups` s INNER JOIN `VolunteerActions` a ON a.`ActionID` = s.`ActionID` INNER JOIN `Clubs` c ON c.`ClubID` = s.`ClubID`
+    WHERE s.`SignedByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'signup_decided', s.`SignupID`, c.`ShortName`, a.`Title`, s.`DecidedAt`
+    FROM `VolunteerSignups` s INNER JOIN `VolunteerActions` a ON a.`ActionID` = s.`ActionID` INNER JOIN `Clubs` c ON c.`ClubID` = s.`ClubID`
+    WHERE s.`DecidedByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'contract_stored', s.`SignupID`, c.`ShortName`, a.`Title`, s.`ContractAt`
+    FROM `VolunteerSignups` s INNER JOIN `VolunteerActions` a ON a.`ActionID` = s.`ActionID` INNER JOIN `Clubs` c ON c.`ClubID` = s.`ClubID`
+    WHERE s.`ContractByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'hours_entered', h.`HoursID`, c.`ShortName`, a.`Title`, h.`EnteredAt`
+    FROM `VolunteerHours` h INNER JOIN `VolunteerActions` a ON a.`ActionID` = h.`ActionID` INNER JOIN `Clubs` c ON c.`ClubID` = h.`ClubID`
+    WHERE h.`EnteredByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'hours_confirmed', h.`HoursID`, c.`ShortName`, a.`Title`, h.`ConfirmedAt`
+    FROM `VolunteerHours` h INNER JOIN `VolunteerActions` a ON a.`ActionID` = h.`ActionID` INNER JOIN `Clubs` c ON c.`ClubID` = h.`ClubID`
+    WHERE h.`ConfirmedByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'cost_paid', k.`CostID`, c.`ShortName`, k.`Kind`, k.`AddedAt`
+    FROM `VolunteerCosts` k INNER JOIN `Clubs` c ON c.`ClubID` = k.`ClubID` WHERE k.`AddedByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'confirmation_asked', f.`ConfirmationID`, c.`ShortName`, '', f.`AskedAt`
+    FROM `VolunteerConfirmations` f INNER JOIN `Clubs` c ON c.`ClubID` = f.`ClubID` WHERE f.`AskedByUserID` = _UserID
+    UNION ALL
+    SELECT 'volunteersKeptByYou', 'confirmation_issued', f.`ConfirmationID`, c.`ShortName`, '', f.`IssuedAt`
+    FROM `VolunteerConfirmations` f INNER JOIN `Clubs` c ON c.`ClubID` = f.`ClubID` WHERE f.`IssuedByUserID` = _UserID;
 
     -- task 17, attendance. The marks they made on a sheet as a coach or a board member and the corrections (that they did,
     -- and when); the sessions they were ticked on as a coach; the attendance of their own member record and of their

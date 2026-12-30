@@ -69,7 +69,7 @@ export const configEnvCode: IEnvConfig = {
         announcementLink: 'http://localhost:8095/obavijest/',
         membershipLink: 'http://localhost:8095/klubovi/clanstvo/',
         medicalListLink: 'http://localhost:8095/klub/lijecnicki',
-        srvLink: 'http://localhost:5973',
+        klubLink: 'http://localhost:5975',
     },
     swagger: {
         status: 0,

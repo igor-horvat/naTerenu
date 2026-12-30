@@ -11,7 +11,7 @@ CREATE PROCEDURE `ClubMedicalList`(
 )
 MyProc:BEGIN
     -- THE LIST OF MEDICAL CERTIFICATES (srv "Uprava -> Liječničke svjedodžbe", the app's ☰ › Liječničke svjedodžbe; PLAN
-    -- §4.11 step 7; task 20) -- an (Uprava) feature: ClubPlanCheck(…, 2) through ClubEffectivePlanGet (free now). Per
+    -- §4.11 step 7; task 20) -- an (Uprava) feature: outside the plan it is read-only, this list is always there (task 84). Per
     -- member: the groups, the status, the exam, "fit until" or "potrebna do", "unio roditelj", the consent tick missing.
     -- Who: the president and the secretary every current member; a coach the members now in their groups (117871 the
     -- treasurer / a team manager; 117001 no role). The counts are for the group filter (before the status filter).
@@ -20,7 +20,6 @@ MyProc:BEGIN
     DECLARE myrole VARCHAR(20) DEFAULT '';
     DECLARE myhasrole TINYINT UNSIGNED DEFAULT 0;
     DECLARE mystatus VARCHAR(10) DEFAULT '';
-    DECLARE myplan INT DEFAULT 0;
     DECLARE mytoday DATE DEFAULT DATE(CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', 'Europe/Zagreb'));
     DECLARE myfilter VARCHAR(12) DEFAULT IFNULL(_Status, '');
     DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
@@ -36,10 +35,6 @@ MyProc:BEGIN
     END IF;
     IF myrole = '' THEN
         SELECT 117871 AS exit_code; LEAVE MyProc;
-    END IF;
-    CALL `ClubPlanCheck`(_ClubID, 2, myplan);
-    IF myplan <> 0 THEN
-        SELECT myplan AS exit_code; LEAVE MyProc;
     END IF;
     IF myfilter NOT IN ('', 'valid', 'expiring', 'expired', 'missing', 'unconfirmed') THEN
         SELECT 117884 AS exit_code; LEAVE MyProc;

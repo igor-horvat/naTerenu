@@ -81,6 +81,25 @@ MyProc:BEGIN
         -- the key when it expires and the API deletes the file); a ZIP whose row was never finished (the worker stopped) is swept.
         SELECT x.`FileS3Key`, 'key', 'ClubExports.FileS3Key'
             FROM `ClubExports` x WHERE x.`FileS3Key` IS NOT NULL AND x.`FileS3Key` <> ''
+        UNION ALL
+        -- A vote's attachment, votes/<ClubID>/<uuid>.<ext> (task 81): kept for ever (its SHA-256 is in the vote's chain, the file
+        -- never removed); an upload whose VoteFileAdd was refused is an orphan and swept.
+        SELECT vf.`S3Key`, 'key', 'VoteFiles.S3Key'
+            FROM `VoteFiles` vf WHERE vf.`S3Key` IS NOT NULL AND vf.`S3Key` <> ''
+        UNION ALL
+        -- A session's signed proxy and the signed minutes' scan, assemblies/<ClubID>/<uuid>.<ext> (task 82): kept for ever (each
+        -- SHA-256 is in the session's chain); an upload whose AssemblyProxyAdd / AssemblyMinutesScan was refused, or a scan the next
+        -- one replaced before the lock, is an orphan and swept.
+        SELECT ap.`S3Key`, 'key', 'AssemblyProxies.S3Key'
+            FROM `AssemblyProxies` ap WHERE ap.`S3Key` IS NOT NULL AND ap.`S3Key` <> ''
+        UNION ALL
+        SELECT am.`ScanS3Key`, 'key', 'AssemblyMinutes.ScanS3Key'
+            FROM `AssemblyMinutes` am WHERE am.`ScanS3Key` IS NOT NULL AND am.`ScanS3Key` <> ''
+        UNION ALL
+        -- A volunteer's signed contract, volunteer-contracts/<ClubID>/<uuid>.<ext> (task 83): kept with the sign-up (the club's record);
+        -- an upload whose ClubVolunteerContractSave was refused, or a scan a newer one replaced, is an orphan and swept.
+        SELECT vs.`ContractS3Key`, 'key', 'VolunteerSignups.ContractS3Key'
+            FROM `VolunteerSignups` vs WHERE vs.`ContractS3Key` IS NOT NULL AND vs.`ContractS3Key` <> ''
     ) AS refs;
 
     SELECT mycode AS exit_code;

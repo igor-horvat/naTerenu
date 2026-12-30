@@ -16,7 +16,8 @@ MyProc:BEGIN
     -- Sets: clubs (ClubID, ShortName, LegalName, Slug, City, Status, HasLogo, Roles 'coach,treasurer',
     --       IsActive), roles (ClubRoleID, ClubID, Role, GroupIDs '3,5'), settings { ActiveClubID },
     --       sports (ClubID, SportID, Code, Kind, NameHr, NameEn, Name: the section's name), features (ClubID, Feature,
-    --       Task, Enabled, IsOn).
+    --       Task, Enabled, IsOn), readOnly (task 84: ClubID, Feature: what is outside the club's plan now, so nothing new is entered there;
+    --       no row while beta_all_free is on. It never says why, and nothing about a price).
     DECLARE myactive INT UNSIGNED DEFAULT NULL;
     SELECT s.`ActiveClubID` INTO myactive FROM `UserSettings` s WHERE s.`UserID` = _UserID LIMIT 1;
     IF myactive IS NOT NULL AND NOT EXISTS (
@@ -63,6 +64,10 @@ MyProc:BEGIN
     SELECT 'features' AS _set, f.`ClubID`, f.`Feature`, f.`Task`, f.`Enabled`, f.`IsOn`
         FROM `tmpClubFeatures` f WHERE f.`Offered` = 1 ORDER BY f.`ClubID`, f.`SortOrder`;
     DROP TEMPORARY TABLE IF EXISTS `tmpClubFeatures`;
+    SELECT 'readOnly' AS _set, v.`ClubID`, pf.`Feature` FROM `tmpFeatureClubs` t
+        INNER JOIN `ClubCover` v ON v.`ClubID` = t.`ClubID`
+        INNER JOIN `PlanFeatures` pf ON (pf.`Need` = 'uprava' AND v.`EffPlanID` < 2) OR (pf.`Need` = 'tereni' AND v.`EffCourts` = 0)
+        ORDER BY v.`ClubID`, pf.`SortOrder`;
     DROP TEMPORARY TABLE IF EXISTS `tmpFeatureClubs`;
     SELECT 0 AS exit_code;
 END $$

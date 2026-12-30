@@ -10,7 +10,7 @@ export const configEnvProd: IConfig = {
     web: {
         appUrl: 'https://app.naterenu.app',
         siteUrl: 'https://naterenu.app',
-        srvUrl: 'https://admin.naterenu.app',
+        srvUrl: 'https://klub.naterenu.app',
     },
 
     notifications: {

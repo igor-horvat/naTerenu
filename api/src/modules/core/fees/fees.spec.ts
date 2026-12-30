@@ -133,8 +133,16 @@ describe('THE REFERENCE: HR01 with the MOD11INI check digit (PLAN §4.4 step 1, 
         const writers = allProcs().filter((p) => /INSERT (IGNORE )?INTO `Charges`/.test(p.sql)).map((p) => p.name).sort();
         // task 71: a court's charge (CourtPrices/CourtChargeMake: a booking's, the month's, a no-show's); task 72: a lesson's
         // (Lessons/LessonChargeMake: a single lesson's, a pack's, a no-show's; Tournaments/TournamentChargeMake: an entry fee, task 74)
-        expect(writers).toEqual(['ChargeRunIssueDo', 'ClubChargeIssueOne', 'CourtChargeMake', 'FeeOpeningInsert', 'LessonChargeMake', 'TournamentChargeMake']);
-        for (const p of allProcs().filter((x) => writers.includes(x.name))) expect({ p: p.name, ref: /CALL `FeeReference`\(/.test(p.sql) }).toEqual({ p: p.name, ref: true });
+        // task 77: an instalment (FamilyFees/ClubChargeInstalmentsSet: each part its own reference), and the credit's own debits and
+        // credits -- a refund (ClubCreditRefund) and a transfer (ClubCreditTransfer) -- which carry NO reference: nobody pays them
+        expect(writers).toEqual(['ChargeRunIssueDo', 'ClubChargeInstalmentsSet', 'ClubChargeIssueOne', 'ClubCreditRefund', 'ClubCreditTransfer', 'CourtChargeMake',
+            'FeeOpeningInsert', 'LessonChargeMake', 'TournamentChargeMake']);
+        const noReference = ['ClubCreditRefund', 'ClubCreditTransfer'];
+        for (const p of allProcs().filter((x) => writers.includes(x.name) && !noReference.includes(x.name))) expect({ p: p.name, ref: /CALL `FeeReference`\(/.test(p.sql) }).toEqual({ p: p.name, ref: true });
+        for (const p of allProcs().filter((x) => noReference.includes(x.name))) {
+            expect(p.sql).not.toMatch(/CALL `FeeReference`\(/);
+            expect(p.sql).toMatch(/VALUES \(myclub, _(Member|From|To)\w*ID, '(refund|transfer_out|transfer_in)'/);
+        }
         expect(allProcs().filter((p) => /MOD 11\b/.test(p.sql) && p.dir === 'Fees').map((p) => p.name)).toEqual(['FeeMod11Ini']);
         // no proc changes a reference after the charge exists
         for (const p of allProcs()) expect({ proc: p.name, rewrites: /UPDATE `Charges`[^;]*`Reference` =/.test(p.sql) }).toEqual({ proc: p.name, rewrites: false });
@@ -152,7 +160,8 @@ describe('ONE CHARGE PER (MEMBER, PLAN, PERIOD), also under a repeated run', () 
 
     it('the draft leaves out a pair that has a live charge for the period (a season plan: in any period)', () => {
         const c = fee('FeeRunCandidates');
-        expect(c).toMatch(/DELETE c FROM tmp_fee_cand c\s+INNER JOIN tmp_fee_plans tp ON tp\.`FeePlanID` = c\.`FeePlanID`\s+WHERE EXISTS \(SELECT 1 FROM `Charges` ch\s+WHERE ch\.`MemberID` = c\.`MemberID` AND ch\.`Kind` = 'fee' AND ch\.`PlanNo` = tp\.`PlanNo` AND ch\.`Live` = 1\s+AND \(tp\.`Season` = 1 OR ch\.`Period` = _Period\)\);/);
+        expect(c).toMatch(/DELETE c FROM tmp_fee_cand c\s+INNER JOIN tmp_fee_plans tp ON tp\.`FeePlanID` = c\.`FeePlanID`\s+WHERE EXISTS \(SELECT 1 FROM `Charges` ch\s+WHERE ch\.`MemberID` = c\.`MemberID` AND ch\.`Kind` = 'fee' AND ch\.`PlanNo` = tp\.`PlanNo`\s+AND \(ch\.`Live` = 1 OR \(ch\.`Instalments` > 0 AND ch\.`InstalmentNo` = 0\)\)\s+AND \(tp\.`Season` = 1 OR ch\.`Period` = _Period\)\);/);
+        // task 77: a charge split into instalments counts as issued (its parts are the live charges)
     });
 
     it('the issue checks again, inserts with INSERT IGNORE and counts only what was written', () => {
@@ -567,8 +576,9 @@ describe('WHO SEES WHAT (PLAN §2.1, §4.3 steps 7 and 8, §5.12)', () => {
     it('THE MEMBER CARD is the view MemberLedger: a cancelled charge counts nothing, a written-off one only what was paid, an opening credit is a credit', () => {
         const l = table('246_MemberLedger.sql');
         expect(l).toMatch(/CREATE OR REPLACE VIEW `MemberLedger` AS/);
-        expect(l).toMatch(/CASE WHEN c\.`Kind` = 'opening_credit' OR c\.`Status` = 'cancelled' THEN 0\s+WHEN c\.`Status` = 'written_off' THEN c\.`PaidCents`\s+ELSE c\.`AmountCents` END/);
-        expect(l).toMatch(/IF\(c\.`Kind` = 'opening_credit' AND c\.`Status` <> 'cancelled', c\.`AmountCents`, 0\)/);
+        // task 77: a credit moved to a brother or sister (transfer_in) is a credit as an opening credit is
+        expect(l).toMatch(/CASE WHEN c\.`Kind` IN \('opening_credit', 'transfer_in'\) OR c\.`Status` = 'cancelled' THEN 0\s+WHEN c\.`Status` = 'written_off' THEN c\.`PaidCents`\s+ELSE c\.`AmountCents` END/);
+        expect(l).toMatch(/IF\(c\.`Kind` IN \('opening_credit', 'transfer_in'\) AND c\.`Status` <> 'cancelled', c\.`AmountCents`, 0\)/);
         for (const name of ['ClubMemberFeesGet', 'MemberFeesMineGet']) {
             expect(fee(name)).toMatch(/CAST\(SUM\(l\.`DebitCents` - l\.`CreditCents`\) OVER \(ORDER BY l\.`EntryDate`, l\.`EntryKind`, l\.`RefID`\) AS SIGNED\) AS `BalanceCents`\s+FROM `MemberLedger` l WHERE l\.`MemberID` = _MemberID/);
         }

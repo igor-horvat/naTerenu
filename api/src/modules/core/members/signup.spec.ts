@@ -7,7 +7,7 @@ import { validateSync } from 'class-validator';
 
 import { FORBIDDEN_EXIT_CODES } from '../../../common/database/exitStatus';
 import {
-    ALL_PURPOSES, CONSENT_PURPOSES, CONSENT_TEXTS_DRAFT, CONSENT_VERSIONS, REQUIRED_PURPOSES, allConsentTexts, consentText, consentTextsFor,
+    ALL_PURPOSES, CONSENT_PURPOSES, CONSENT_TEXTS_DRAFT, CONSENT_VERSIONS, REQUIRED_PURPOSES, VOLUNTEER_PURPOSES, VOTE_PURPOSES, allConsentTexts, consentText, consentTextsFor,
 } from '../../../common/legal/consentTexts';
 import { MAIL_KINDS } from '../../../common/mails/mailLog';
 import { consentsCells } from './consentsExport';
@@ -33,7 +33,8 @@ interface VErr { constraints?: Record<string, string>; children?: VErr[] }
 const flat = (e: VErr): string[] => [...Object.values(e.constraints ?? {}), ...(e.children ?? []).flatMap(flat)];
 const codes = (o: object): string[] => (validateSync(o) as VErr[]).flatMap(flat);
 const TODAY = '2026-11-12';
-const ENUM = "'notice','rules','photos_internal','public_web','social_media','live_stream','recording_archive','results_names'";
+// task 80 added 'minor_vote', task 83 'volunteering' (each with its own screen, not the sign-up form's)
+const ENUM = "'notice','rules','photos_internal','public_web','social_media','live_stream','recording_archive','results_names','minor_vote','volunteering'";
 
 describe('CONSENT ROWS ARE NEVER UPDATED OR DELETED (PLAN §5.12: "a consent row is never edited")', () => {
     it('no stored procedure updates or deletes MemberConsents (but the erase anonymising the signer, task 26); exactly two insert into it', () => {
@@ -460,7 +461,7 @@ describe('THE CONSENT TEXTS (common/legal/consentTexts.ts): drafts, one per purp
 
     it('every text exists in hr and en, names the club, and every optional one says it can be withdrawn and is not a condition', () => {
         const texts = allConsentTexts();
-        expect(Object.keys(texts).sort()).toEqual(['notice', ...CONSENT_PURPOSES].sort());
+        expect(Object.keys(texts).sort()).toEqual(['notice', ...CONSENT_PURPOSES, ...VOTE_PURPOSES, ...VOLUNTEER_PURPOSES].sort());
         for (const [purpose, byLang] of Object.entries(texts)) {
             expect(CONSENT_VERSIONS[purpose as keyof typeof CONSENT_VERSIONS]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
             for (const lang of ['hr', 'en'] as const) {

@@ -1,7 +1,7 @@
 #!/bin/bash
 # ---------------------------------------------------------------------------
 # The UI RUN of task 20 (docs/PLAN.md §4.11, §5.8): MEDICAL CERTIFICATES AND THE SENSITIVE-DATA LOG in headless Chrome, over the
-# console's code build (4973) and the app's web build (4975), on a throw-away club:
+# clubs' console's code build (4976, npm run build:klub:code) and the app's web build (4975), on a throw-away club:
 #   * the console's Uprava › Liječničke svjedodžbe as the secretary: the counts, Luka valid, Ema missing; Ema's row opens her
 #     panel and an exam recorded there turns her valid; the sub-navigation offers the secretary no "Evidencija uvida";
 #   * the PRESIDENT's Evidencija uvida: the secretary's looks and her record, from the console;
@@ -9,7 +9,7 @@
 #   * the MOTHER's membership page: the date, "Upiši datum pregleda" -> "unio roditelj", "Tko je gledao" names the coach;
 #   * the GRANDMOTHER (pratnja) sees no medical block at all.
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask20ui.sh
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask20ui.sh
 #
 # * The CODE PROFILE ONLY. Accounts e2e20u-<run>-*@example.com, the club "E20U <run>". Screenshots in /tmp/nt20/shots.
 # ---------------------------------------------------------------------------
@@ -48,7 +48,7 @@ uidOf(){ Q -N -e "SELECT UserID FROM Users WHERE Email='$(E $1)'"; }
 PW='Proba2026x'
 E(){ echo "e2e20u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt20/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y); TODAY=$(date +%Y-%m-%d)
 
@@ -66,14 +66,14 @@ go(){ echo "{\"goto\":\"$1\"}"; }
 shot(){ echo "{\"shot\":\"$SHOTS/$1.png\",\"width\":${2:-390},\"height\":${3:-844}}"; }
 ws(){ echo "{\"wait\":\"$1\",\"timeout\":${2:-15000}}"; }
 cs(){ echo "{\"click\":\"$1\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
 
 # the secretary invites an existing account to a member; they confirm (task 10's claim, through the API)
 claim(){ req POST "/members/$3/invites" "$TAJ" "{\"Email\":\"$(E $1)\",\"Relation\":\"$2\"}"; local t; t=$(eval echo "\$TOK_$1"); sleep 2
   req GET /members/invites/received "$t"; local id; id=$(j '.received[0].InviteID')
   req POST "/members/invites/$id/decide" "$t" "{\"Accept\":1,\"Relation\":\"$2\"}"; }
-for u in "$APP" "$SRV"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 
 echo "== run $RUN  (today $TODAY)"
 echo "== 0. an active club: U11 (Luka: his mother, his grandmother as pratnja; Ema: nobody); a coach; the secretary records Luka's exam"
@@ -98,14 +98,14 @@ req PUT /clubs/active "$TRENER" "{\"ClubID\":$C}"
 LOGMAX=$(Q -N -e "SELECT IFNULL(MAX(LogID), 0) FROM SensitiveAccessLog")
 
 echo "== 1. THE CONSOLE: Uprava › Liječničke svjedodžbe as the secretary; an exam recorded for Ema in her panel"
-STEPS="$(srvIn "$(E taj)"),$(go "$SRV/club/board"),$(w medical-screen 30000),$(w "medical-row-$LUKA-valid" 30000),$(has "medical-row-$EMA-missing" ema),$(tx medical-count-total total),$(has uprava-nav-log navlog),$(c "medical-row-$EMA"),$(w member-medical-form 20000),$(f member-medical-exam "$(day -2)"),$(c member-medical-save),$(w member-medical-status-valid 20000),$(shot srv-medical 1280 1100)"
+STEPS="$(srvIn "$(E taj)"),$(go "$KLUB/club/board"),$(w medical-screen 30000),$(w "medical-row-$LUKA-valid" 30000),$(has "medical-row-$EMA-missing" ema),$(tx medical-count-total total),$(has uprava-nav-log navlog),$(c "medical-row-$EMA"),$(w member-medical-form 20000),$(f member-medical-exam "$(day -2)"),$(c member-medical-save),$(w member-medical-status-valid 20000),$(shot srv-medical 1280 1100)"
 page "the list: Luka valid, Ema missing, 2 members; no 'Evidencija uvida' for the secretary; Ema's exam recorded in her panel -> valid" "[$STEPS]" \
   "(.ema == true) and (.total == \"2\") and (.navlog == false)"
 check "Ema's exam is the secretary's, confirmed by her" "$(Q -N -e "SELECT CONCAT(EnteredBy, ':', ConfirmedByName) FROM MedicalChecks WHERE MemberID=$EMA")" "staff:Tanja Tajnica"
 check "her looks are logged from the console (the list, Ema's panel, the record)" "$(Q -N -e "SELECT GROUP_CONCAT(DISTINCT CONCAT(ByRole, ':', App) ORDER BY 1) FROM SensitiveAccessLog WHERE ClubID=$C AND LogID > $LOGMAX AND ByUserID=$(uidOf taj) AND Action IN ('list','view','create')")" "secretary:srv"
 
 echo "== 2. THE PRESIDENT's Evidencija uvida"
-STEPS="$(srvIn "$(E pres)"),$(go "$SRV/club/board/sensitive-log"),$(w sensitive-log-rows 30000),$(tx sensitive-log-rows rows),$(tx sensitive-log-people people),$(shot srv-sensitive-log 1280 1000)"
+STEPS="$(srvIn "$(E pres)"),$(go "$KLUB/club/board/sensitive-log"),$(w sensitive-log-rows 30000),$(tx sensitive-log-rows rows),$(tx sensitive-log-people people),$(shot srv-sensitive-log 1280 1000)"
 page "the rows: Tanja Tajnica, 'Upis pregleda', from the console; the people table" "[$STEPS]" \
   "(.rows | test(\"Tanja Tajnica\")) and (.rows | test(\"Upis pregleda\")) and (.rows | test(\"konzola\")) and (.people | test(\"Tanja Tajnica\"))"
 

@@ -68,7 +68,8 @@ MyProc:BEGIN
 
     -- 'made': only once, only for an active payment
     IF _Event <> 'made' OR mystatus <> 'active' OR myentry > 0
-            OR EXISTS (SELECT 1 FROM `TreasuryEntries` e WHERE e.`PaymentID` = _PaymentID) THEN
+            OR EXISTS (SELECT 1 FROM `TreasuryEntries` e WHERE e.`PaymentID` = _PaymentID)
+            OR EXISTS (SELECT 1 FROM `Payments` g WHERE g.`PaymentID` = _PaymentID AND g.`GroupID` IS NOT NULL) THEN   -- task 77: TreasuryGroupHook's
         LEAVE MyProc;
     END IF;
     IF mymethod = 'cash' THEN

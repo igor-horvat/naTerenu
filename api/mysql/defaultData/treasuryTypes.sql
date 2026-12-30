@@ -8,6 +8,10 @@
 -- ('court', Najam terena: Charges.IncomeType, kept apart from 'rental' because the accountant may treat renting courts to
 -- guests as the club's economic activity -- ACCOUNTANT-questions.md H) and what a bank line "not a fee" may be (Source 'line':
 -- BankTransactions.NotFeeType).
+-- 'refund' (task 77, Source 'plan': fixed by the plan, not the accountant's list): a member's credit paid back (CreditRefunds),
+-- tied to the member -- PLAN §4.3 step 6; the accountant's view of it is ACCOUNTANT-questions.md I.
+-- 'volunteer' (task 83, Source 'plan'): a volunteer's cost paid back against a bill -- never a reward (Zakon o volonterstvu čl. 3(1),
+-- 15); tied to the volunteer by VolunteerCosts (PLAN §4.28 step 7), the yearly report's costs by kind.
 -- EXPENSES ('out'): A DRAFT LIST FOR THE ACCOUNTANT TO CONFIRM (PLAN §4.14 step 2: hall and field rent, equipment, referees
 -- and competition, travel, coaches' fees, bank fees, other). Change only the rows marked 'list'.
 DROP TEMPORARY TABLE IF EXISTS `tmpTreasuryTypeSeed`;
@@ -33,6 +37,8 @@ INSERT INTO `tmpTreasuryTypeSeed` (`Direction`, `Code`, `NameHr`, `NameEn`, `Sou
     ('out', 'travel',      'Putni troškovi',                    'Travel',                    'list', 40),
     ('out', 'coach_fees',  'Naknade trenerima',                 'Coaches'' fees',            'list', 50),
     ('out', 'bank_fees',   'Bankovne naknade',                  'Bank fees',                 'list', 60),
+    ('out', 'refund',      'Povrat preplate članu',             'Refund to a member',        'plan', 65),
+    ('out', 'volunteer',   'Naknada troškova volontera',        'Volunteer costs',           'plan', 67),
     ('out', 'other',       'Ostali izdaci',                     'Other expenses',            'list', 70);
 INSERT INTO `TreasuryTypes` (`Direction`, `Code`, `NameHr`, `NameEn`, `Source`, `Sort`, `Active`)
     SELECT s.`Direction`, s.`Code`, s.`NameHr`, s.`NameEn`, s.`Source`, s.`Sort`, 1 FROM `tmpTreasuryTypeSeed` s

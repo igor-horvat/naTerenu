@@ -6,7 +6,7 @@ import { type ThrowawayMysql, describeWithMysql, startThrowawayMysql } from '../
 const API_ROOT = join(__dirname, '../../../..');
 
 import {
-    ATTENDANCE_STATUSES, type AttendanceStatus, type CountedRow, type SheetRow, addDays, countRows, markOutcome, sheetAccess,
+    ATTENDANCE_STATUSES, type AttendanceStatus, type CountedRow, type LoggedChange, type SheetRow, addDays, countRows, logKnows, markOutcome, sheetAccess,
 } from './attendanceRules';
 
 /**
@@ -130,8 +130,17 @@ describeWithMysql('attendance on the real database: the 7-day rule, the writer, 
         // every new tap its own millisecond, so no two taps of one member share an instant (a tie would be a change both ways)
         const at = (sec: number, ms: number): string => new Date(base + sec * 1000 + ms).toISOString().replace('T', ' ').replace('Z', '');
         const sheet = new Map<number, SheetRow>();
+        // task 78: an older tap that said something else is logged once as lost, unless the log already knows it (logKnows)
+        const staleLost = (row: SheetRow | undefined, mark: { m: number; Status: AttendanceStatus; Reason: string; TappedAt: string }): number => {
+            const key = `m:${String(mark.m)}`;
+            if (!row || markOutcome(row, mark) !== 'stale' || (row.Status === mark.Status && row.Reason === mark.Reason) || logKnows(log, key, mark)) return 0;
+            log.push({ key, OldStatus: row.Status, NewStatus: mark.Status, OldReason: row.Reason, NewReason: mark.Reason, TappedAt: mark.TappedAt, Outcome: 'lost', PrevMarkedAt: row.MarkedAt });
+            return 1;
+        };
         const sent: Array<{ m: number; Status: AttendanceStatus; Reason: string; TappedAt: string }> = [];
         let changes = 0;
+        let lost = 0;
+        const log: LoggedChange[] = [];
         let clock = 0;
         for (let i = 0; i < 400; i++) {
             let mark: { m: number; Status: AttendanceStatus; Reason: string; TappedAt: string };
@@ -143,29 +152,49 @@ describeWithMysql('attendance on the real database: the 7-day rule, the writer, 
                 sent.push(mark);
             }
             const want = markOutcome(sheet.get(mark.m) ?? null, mark);
-            await conn.query('CALL `AttendanceMarkApply`(?, ?, ?, \'member\', ?, ?, 0, 0, \'\', ?, ?, 0, ?, ?, \'Spec\', 1, @res)',
+            await conn.query('CALL `AttendanceMarkApply`(?, ?, ?, \'member\', ?, ?, 0, 0, \'\', ?, ?, 0, ?, ?, \'Spec\', 1, \'tap\', \'\', @res)',
                 [clubID, eventID, day, mark.m, g1, mark.Status, mark.Reason, mark.TappedAt, users[1]]);
             const got = String((await rows('SELECT @res AS r'))[0]['r']);
             expect(`${String(i)}: ${got}`).toBe(`${String(i)}: ${want}`);
             const row = sheet.get(mark.m);
             if (want === 'new') sheet.set(mark.m, { Status: mark.Status, Reason: mark.Reason, MarkedAt: mark.TappedAt, Guest: 0 });
-            if (want === 'changed' && row) { sheet.set(mark.m, { ...row, Status: mark.Status, Reason: mark.Reason, MarkedAt: mark.TappedAt }); changes++; }
+            if (want === 'changed' && row) {
+                log.push({ key: `m:${String(mark.m)}`, OldStatus: row.Status, NewStatus: mark.Status, OldReason: row.Reason, NewReason: mark.Reason, TappedAt: mark.TappedAt, Outcome: 'changed', PrevMarkedAt: row.MarkedAt });
+                sheet.set(mark.m, { ...row, Status: mark.Status, Reason: mark.Reason, MarkedAt: mark.TappedAt }); changes++;
+            }
             if (want === 'same' && row && mark.TappedAt > row.MarkedAt) sheet.set(mark.m, { ...row, MarkedAt: mark.TappedAt });
+            lost += staleLost(row, mark);
         }
         const db = await rows('SELECT `MemberID`, `Status`, `Reason`, `MarkedAt` FROM `Attendance` WHERE `EventID` = ? AND `OccurDate` = ? ORDER BY `MemberID`', [eventID, day]);
         expect(db.map((r) => `${String(r['MemberID'])} ${String(r['Status'])} ${String(r['Reason'])} ${String(r['MarkedAt'])}`))
             .toEqual([...sheet].sort((a, b) => a[0] - b[0]).map(([m, r]) => `${String(m)} ${r.Status} ${r.Reason} ${r.MarkedAt}`));
+        const countOf = async (outcome: string): Promise<number> => Number((await rows('SELECT COUNT(*) AS n FROM `AttendanceChanges` ch INNER JOIN `Attendance` a ON a.`AttendanceID` = ch.`AttendanceID` WHERE a.`EventID` = ? AND a.`OccurDate` = ? AND ch.`Outcome` = ?', [eventID, day, outcome]))[0]['n']);
         const logged = Number((await rows('SELECT COUNT(*) AS n FROM `AttendanceChanges` ch INNER JOIN `Attendance` a ON a.`AttendanceID` = ch.`AttendanceID` WHERE a.`EventID` = ? AND a.`OccurDate` = ?', [eventID, day]))[0]['n']);
-        expect(logged).toBe(changes);
-        // AN IDEMPOTENT RESEND: every tap once more, in the same order -- each 'same' or 'stale', nothing logged, no row moves
+        expect(await countOf('changed')).toBe(changes);
+        expect(await countOf('lost')).toBe(lost);
+        expect(lost).toBeGreaterThan(0);
+        expect(logged).toBe(changes + lost);
+        // AN IDEMPOTENT RESEND: every tap once more, in the same order -- each 'same' or 'stale', no row moves, no change logged;
+        // a lost row only where the twin writes one (a tap that agreed with the row when it came and lost later), and a third
+        // send adds nothing at all
+        let lostResend = 0;
         for (const mark of sent) {
-            await conn.query('CALL `AttendanceMarkApply`(?, ?, ?, \'member\', ?, ?, 0, 0, \'\', ?, ?, 0, ?, ?, \'Spec\', 1, @res)',
+            lostResend += staleLost(sheet.get(mark.m), mark);
+            await conn.query('CALL `AttendanceMarkApply`(?, ?, ?, \'member\', ?, ?, 0, 0, \'\', ?, ?, 0, ?, ?, \'Spec\', 1, \'tap\', \'\', @res)',
                 [clubID, eventID, day, mark.m, g1, mark.Status, mark.Reason, mark.TappedAt, users[1]]);
             const got = String((await rows('SELECT @res AS r'))[0]['r']);
             expect(['same', 'stale']).toContain(got);
         }
         const loggedAgain = Number((await rows('SELECT COUNT(*) AS n FROM `AttendanceChanges` ch INNER JOIN `Attendance` a ON a.`AttendanceID` = ch.`AttendanceID` WHERE a.`EventID` = ? AND a.`OccurDate` = ?', [eventID, day]))[0]['n']);
-        expect(loggedAgain).toBe(changes);
+        expect(loggedAgain).toBe(changes + lost + lostResend);
+        expect(await countOf('changed')).toBe(changes);
+        for (const mark of sent) {
+            await conn.query('CALL `AttendanceMarkApply`(?, ?, ?, \'member\', ?, ?, 0, 0, \'\', ?, ?, 0, ?, ?, \'Spec\', 1, \'tap\', \'\', @res)',
+                [clubID, eventID, day, mark.m, g1, mark.Status, mark.Reason, mark.TappedAt, users[1]]);
+            expect(staleLost(sheet.get(mark.m), mark)).toBe(0);
+        }
+        const loggedThird = Number((await rows('SELECT COUNT(*) AS n FROM `AttendanceChanges` ch INNER JOIN `Attendance` a ON a.`AttendanceID` = ch.`AttendanceID` WHERE a.`EventID` = ? AND a.`OccurDate` = ?', [eventID, day]))[0]['n']);
+        expect(loggedThird).toBe(loggedAgain);
         const dbAgain = await rows('SELECT `MemberID`, `Status`, `Reason`, `MarkedAt` FROM `Attendance` WHERE `EventID` = ? AND `OccurDate` = ? ORDER BY `MemberID`', [eventID, day]);
         expect(dbAgain).toEqual(db);
     }, 120000);
@@ -181,7 +210,7 @@ describeWithMysql('attendance on the real database: the 7-day rule, the writer, 
             for (const p of players) {
                 if (rand() < 0.1) continue;                                                // not marked on that sheet
                 const status = pick(ATTENDANCE_STATUSES);
-                await conn.query('CALL `AttendanceMarkApply`(?, ?, ?, \'member\', ?, ?, ?, 0, \'\', ?, \'\', 0, ?, ?, \'Spec\', 0, @res)',
+                await conn.query('CALL `AttendanceMarkApply`(?, ?, ?, \'member\', ?, ?, ?, 0, \'\', ?, \'\', 0, ?, ?, \'Spec\', 0, \'tap\', \'\', @res)',
                     [clubID, eventID, day, p.m, p.group, p.guest, status, `${day} 16:00:${String(tap++ % 60).padStart(2, '0')}.000`, users[1]]);
                 if (k !== -2) (counted.get(p.m) ?? counted.set(p.m, []).get(p.m))?.push({ Status: status, Guest: p.guest });
             }

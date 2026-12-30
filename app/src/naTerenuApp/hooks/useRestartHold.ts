@@ -1,5 +1,6 @@
 import { useAttendanceOutboxStore, waitingToSend } from '../stores/useAttendanceOutboxStore';
 import { useSavingStore } from '../stores/useSavingStore';
+import { matchTapsWaiting, useTeamMatchOutboxStore } from '../stores/useTeamMatchOutboxStore';
 import { restartHold, type RestartHold } from '../utils/updateRun';
 
 /**
@@ -13,7 +14,10 @@ import { restartHold, type RestartHold } from '../utils/updateRun';
 /** Read once, at the restart (hooks/useAppUpdates.ts `restart`). */
 export const restartHoldNow = (): RestartHold => {
     const { writes, holds } = useSavingStore.getState();
-    return restartHold({ writes, holds, attendanceWaiting: waitingToSend(useAttendanceOutboxStore.getState().sheets) });
+    return restartHold({
+        writes, holds, attendanceWaiting: waitingToSend(useAttendanceOutboxStore.getState().sheets),
+        matchWaiting: matchTapsWaiting(useTeamMatchOutboxStore.getState().matches),
+    });
 };
 
 /** For the Restart buttons (the ready bar, O aplikaciji's UpdatesRow): greyed, with a line saying why, while not null. */
@@ -21,5 +25,6 @@ export function useRestartHold(): RestartHold {
     const writes = useSavingStore((s) => s.writes);
     const holds = useSavingStore((s) => s.holds);
     const attendanceWaiting = useAttendanceOutboxStore((s) => waitingToSend(s.sheets));
-    return restartHold({ writes, holds, attendanceWaiting });
+    const matchWaiting = useTeamMatchOutboxStore((s) => matchTapsWaiting(s.matches));
+    return restartHold({ writes, holds, attendanceWaiting, matchWaiting });
 }

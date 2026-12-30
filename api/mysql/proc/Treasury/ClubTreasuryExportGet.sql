@@ -10,7 +10,7 @@ CREATE PROCEDURE `ClubTreasuryExportGet`(
 MyProc:BEGIN
     -- FOR THE ACCOUNTANT (PLAN §4.14 step 7, §5.9, §5.12; task 22): EVERY ENTRY of a period -- all accounts, storno pairs,
     -- suggested ones -- with every column, in date order, and the attachments to put in the ZIP. THE TREASURER OR THE PRESIDENT;
-    -- an (Uprava) feature (TreasuryAccess: ClubPlanCheck 2 -> ClubEffectivePlanGet). The API writes the CSV (`;`, cells that
+    -- an (Uprava) feature (exported in every plan, task 84). The API writes the CSV (`;`, cells that
     -- start with = + - @ escaped), the Excel and the ZIP, and audits the export (treasury.export). PartnerOibEnc is opened by
     -- the API (the accountant's copy carries the OIB of a bill's partner).
     -- Codes: 117001 | 117002 | 117401 | 117943 the period.

@@ -8,6 +8,7 @@ import { LADDER_CONFIRM_JOB, LADDER_STEP } from '../../modules/core/ladder/ladde
 import { TOURNAMENT_CONFIRM_JOB } from '../../modules/core/tournaments/tournamentStepRules';
 import { S3_SWEEP_STEP } from '../../modules/core/storage/s3Sweep.service';
 import { REMINDERS_JOB } from '../../modules/core/reminders/remindersJob';
+import { VOLUNTEERS_STEP } from '../../modules/core/volunteers/volunteerRules';
 import { JobsService, isDailyStepName, nextRunOf, orderSteps, stepHour, type DailyStep, type MinuteJob } from './jobs.service';
 import { asOfDay, nextDay, zagrebAt, zagrebHour, zagrebToday } from './zagrebDay';
 
@@ -297,8 +298,11 @@ describe('the jobs worker: the procs and the conventions', () => {
             'src/modules/core/reminders/reminders.service.ts',
             'src/modules/core/slips/slipMail.worker.ts',
             'src/modules/core/storage/s3Sweep.service.ts',
+            'src/modules/core/subscriptions/subscriptions.step.ts',
             'src/modules/core/tournaments/tournaments.step.ts',
+            'src/modules/core/volunteers/volunteers.step.ts',
+            'src/modules/core/votes/votes.step.ts',
         ]);
-        for (const n of [S3_SWEEP_STEP, MAIL_LOG_PRUNE_STEP, REMINDERS_JOB, LADDER_STEP, LADDER_CONFIRM_JOB, TOURNAMENT_CONFIRM_JOB]) expect(isDailyStepName(n)).toBe(true);
+        for (const n of [S3_SWEEP_STEP, MAIL_LOG_PRUNE_STEP, REMINDERS_JOB, LADDER_STEP, LADDER_CONFIRM_JOB, TOURNAMENT_CONFIRM_JOB, VOLUNTEERS_STEP]) expect(isDailyStepName(n)).toBe(true);
     });
 });

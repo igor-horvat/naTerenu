@@ -10,7 +10,7 @@ CREATE PROCEDURE `ClubTreasuryBooksGet`(
 MyProc:BEGIN
     -- THE BOOKS OF A SINGLE-ENTRY CLUB (knjiga blagajne, knjiga primitaka i izdataka; PLAN §4.14 step 6, §3.1 step 2, §5.9;
     -- task 23): everything the two books print for a period, read only. THE TREASURER OR THE PRESIDENT, an (Uprava) feature
-    -- (TreasuryAccess: ClubPlanCheck 2 -> ClubEffectivePlanGet). The API (books/booksRules.ts) numbers the rows, carries the
+    -- (read in every plan, task 84). The API (books/booksRules.ts) numbers the rows, carries the
     -- balance, sums by type, lays out the pages and works out the checks; this proc only selects.
     --   THE GATE: the two books are SINGLE-ENTRY books (ClubTaxSwitchesGet's OffersBooks): a club with double-entry
     --   bookkeeping gets 117951 -- its accountant takes the entries' export instead (ClubTreasuryExportGet).

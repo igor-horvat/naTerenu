@@ -35,6 +35,8 @@ export const MAIL_SUBJECTS: Record<string, Record<MailLang, string>> = {
     medicalReminder:  { hr: 'Liječnička svjedodžba:',                    en: 'Medical certificate:' },
     medicalDigest:    { hr: 'Liječničke svjedodžbe ovaj tjedan:',        en: 'Medical certificates this week:' },
     backgroundReminder: { hr: 'Posebna uvjerenja:',                      en: 'Criminal-record certificates:' },
+    subscription:     { hr: 'Na Terenu za klub:',                        en: 'Na Terenu for the club:' },
+    planNotice:       { hr: 'Promjena od koje je dio konzole samo za čitanje:', en: 'A change: part of the console becomes read-only:' },
     coachWarnings:    { hr: 'Registar trenera:',                         en: 'Coach register:' },
 };
 

@@ -30,7 +30,9 @@ USE `naTerenu`;
 --                 ignored    with a reason (Note)
 --                 outgoing   an outgoing line: task 22 makes its SUGGESTED expense entry at once
 --                            (TreasuryLineEntryMake), the treasurer types it
---   MatchKind     how it was matched / suggested: exact | member | hint | name | manual.
+--   MatchKind     how it was matched / suggested: exact | member | hint | name | manual | family (task 77).
+--   RefFamilyNo   task 77: a FAMILY SLIP's reference was found (P1 = 0, P3 = the slip's number from 10000; RefMemberNo NULL).
+--   PaymentGroupID  task 77: the line paid several members at once (PaymentGroups); PaymentID is then the group's first.
 --   AutoOff       1 once a match of this line was undone: it is never matched automatically again
 --                 (re-matching only suggests).
 --   TreasuryEntryID   the line's treasury entry (task 22): a payment's first entry (TreasuryPaymentHook), a
@@ -63,12 +65,14 @@ CREATE TABLE IF NOT EXISTS `BankTransactions` (
     `RefMemberNo`      int(11) UNSIGNED NULL DEFAULT NULL,
     `RefPeriod`        char(6) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `RefPlanNo`        smallint(5) UNSIGNED NULL DEFAULT NULL,
+    `RefFamilyNo`      int(11) UNSIGNED NULL DEFAULT NULL,
     `Status`           enum('matched','suggested','unmatched','not_fee','ignored','outgoing') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unmatched',
-    `MatchKind`        enum('','exact','member','hint','name','manual') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+    `MatchKind`        enum('','exact','member','hint','name','manual','family') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `SuggestMemberID`  int(11) UNSIGNED NULL DEFAULT NULL,
     `SuggestChargeID`  int(11) UNSIGNED NULL DEFAULT NULL,
     `Suggestion`       json NULL DEFAULT NULL,
     `PaymentID`        int(11) UNSIGNED NULL DEFAULT NULL,
+    `PaymentGroupID`   int(11) UNSIGNED NULL DEFAULT NULL,
     `NotFeeType`       enum('','ticket','bar','rental','sponsorship','donation','grant','other','transfer') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `Note`             varchar(300) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `AutoOff`          tinyint(1) UNSIGNED NOT NULL DEFAULT '0',

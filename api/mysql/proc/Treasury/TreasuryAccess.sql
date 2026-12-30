@@ -10,8 +10,8 @@ CREATE PROCEDURE `TreasuryAccess`(
 MyProc:BEGIN
     -- WHO WORKS THE TREASURY (PLAN §4.14 "Who: treasurer and president. (Uprava)", §2.1; task 22) -- THE ONE RULE of the
     -- Club* treasury procs: a club role there (117001 otherwise: nobody learns a club exists), the PRESIDENT OR THE TREASURER
-    -- (117002: not the secretary, not a coach), the (Uprava) plan (ClubPlanCheck 2 -> ClubEffectivePlanGet: 117401), and for a
-    -- write the status guard (ClubWriteCheck: 117003 closed, 117004 paused). Asks ClubAccessGet itself. Internal; selects nothing.
+    -- (117002: not the secretary, not a coach), and for a write the status guard and the
+    -- (Uprava) plan (ClubFeatureWriteCheck: 117003 closed, 117004 paused, 117401); a read or an export never asks the plan (task 84). Asks ClubAccessGet itself. Internal; selects nothing.
     DECLARE myfound, mypres, mytreas, mysec, mycoach, mymgr, myrole TINYINT UNSIGNED DEFAULT 0;
     DECLARE mystatus VARCHAR(10) DEFAULT '';
     DECLARE mycode INT DEFAULT 0;
@@ -24,12 +24,8 @@ MyProc:BEGIN
     IF mypres = 0 AND mytreas = 0 THEN
         SET _Code = 117002; LEAVE MyProc;
     END IF;
-    CALL `ClubPlanCheck`(_ClubID, 2, mycode);
-    IF mycode <> 0 THEN
-        SET _Code = mycode; LEAVE MyProc;
-    END IF;
     IF IFNULL(_Write, 0) = 1 THEN
-        CALL `ClubWriteCheck`(_ClubID, mycode);
+        CALL `ClubFeatureWriteCheck`(_ClubID, 'treasury', mycode);
         IF mycode <> 0 THEN
             SET _Code = mycode; LEAVE MyProc;
         END IF;

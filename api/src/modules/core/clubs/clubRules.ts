@@ -127,7 +127,7 @@ export const FISCAL_NOTICE = { hr: 'Na Terenu ne izdaje fiskalizirane račune ni
 export const SPORT_KINDS = ['team', 'racket', 'individual', 'other'] as const;
 export type SportKind = (typeof SPORT_KINDS)[number];
 
-export const CLUB_FEATURE_KEYS = ['courts', 'booking', 'courtPrices', 'lessons', 'ladder', 'tournaments'] as const;
+export const CLUB_FEATURE_KEYS = ['courts', 'booking', 'courtPrices', 'lessons', 'ladder', 'tournaments', 'matches'] as const;
 export type ClubFeatureKey = (typeof CLUB_FEATURE_KEYS)[number];
 export const CLUB_FEATURES: readonly { readonly key: ClubFeatureKey; readonly kinds: readonly SportKind[]; readonly task: number }[] = [
     { key: 'courts', kinds: ['racket'], task: 0 },
@@ -136,6 +136,8 @@ export const CLUB_FEATURES: readonly { readonly key: ClubFeatureKey; readonly ki
     { key: 'lessons', kinds: ['racket'], task: 0 },
     { key: 'ladder', kinds: ['racket'], task: 0 },
     { key: 'tournaments', kinds: ['racket'], task: 0 },
+    // task 79: a team's matches -- the squad, the lineup by sport, the match tapped as it is played, the season's numbers (PLAN §4.24)
+    { key: 'matches', kinds: ['team'], task: 0 },
 ];
 export const isClubFeature = (key: string): key is ClubFeatureKey => CLUB_FEATURES.some((f) => f.key === key);
 
@@ -162,8 +164,6 @@ export const sportDefaultMonths = (sport: { MedicalMonths?: number | null } | nu
 /** A club's plans (ClubPlans): 1 free, 2 uprava. */
 export const PLAN = { free: 1, uprava: 2 } as const;
 
-/** ClubEffectivePlanGet in one line: a free club resolves as Uprava while the beta is on; a paid plan is never touched. */
-export const effectivePlan = (planID: number, betaAllFree: boolean): number => (planID === PLAN.free && betaAllFree ? PLAN.uprava : planID);
 
 /** /k/<slug> (PLAN §1.5): 3-60 characters, lower-case letters, digits and single dashes, no dash at either end. */
 export const SLUG_RE = /^(?=.{3,60}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;

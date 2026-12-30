@@ -62,8 +62,12 @@ const SETS: LocaleSet[] = [
     },
 ];
 
-/** Every language any set has, so the header counts what is really bundled. */
-const LANG_COUNT = new Set(SETS.flatMap((s) => Object.keys(s.bundles))).size;
+/**
+ * Every language any set has, so the header counts what is really bundled. A function, not a module-level value (task
+ * 75): a top-level `new Set(...)` is kept by the bundler even where nothing uses this screen, and with it every text file
+ * above -- it put the whole srv and help texts into the klub build.
+ */
+const langCount = (): number => new Set(SETS.flatMap((s) => Object.keys(s.bundles))).size;
 
 /**
  * Every leaf key, dotted.
@@ -226,7 +230,7 @@ const SetPanel: React.FC<{ set: LocaleSet }> = ({ set }) => {
 
 export const I18nScreen: React.FC = () => {
     const { t } = useTranslation('srv');
-    useHeaderTools(t('i18n.title'), [], [], t('i18n.subtitle', { sets: SETS.length + 1, langs: LANG_COUNT }));
+    useHeaderTools(t('i18n.title'), [], [], t('i18n.subtitle', { sets: SETS.length + 1, langs: langCount() }));
 
     const [shared, setShared] = useState<LocaleSet | null>(null);
     const [sharedError, setSharedError] = useState<string | null>(null);

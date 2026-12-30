@@ -1,12 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { tapNow, useAttendanceService, type AttendanceStatus, type GuestRow } from '@library/services/attendanceService';
+import { useCardsService } from '@library/services/cardsService';
 import { timeRange } from '@library/services/eventsService';
 
 import type { HelpArticleID } from '../../assets/helpContent';
 import { Ask } from '../../components/Ask';
 import { BottomButton, type BottomAction } from '../../components/BottomButton';
+import { CardScanner, scannerAvailable, signal } from '../../components/CardScanner';
 import { Facts } from '../../components/Facts';
 import { KlubBar } from '../../components/KlubBar';
 import { MedicalDot } from '../../components/MedicalDot';
@@ -15,17 +17,19 @@ import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { SwipeBackWrapper } from '../../components/SwipeBackWrapper';
+import { SwipeBackWrapper, useSwipeBackLive } from '../../components/SwipeBackWrapper';
 import { WhatIsRow } from '../../components/WhatIsRow';
 import { useAttendanceOutbox } from '../../hooks/useAttendanceOutbox';
 import { useMedicalIcons } from '../../hooks/useMedicalIcons';
 import { useSizes } from '../../hooks/useSizes';
 import { useTheme, useThemedStyles } from '../../providers/ThemeProvider';
 import { pendingCount, useAttendanceOutboxStore, type PendingMark } from '../../stores/useAttendanceOutboxStore';
+import { useCheckinStore } from '../../stores/useCheckinStore';
 import { useHoldRestart } from '../../stores/useSavingStore';
 import { useRealtimeStore } from '../../stores/useRealtimeStore';
 import { STATUS_BUTTONS, STATUS_KEY, STATUS_SHORT_KEY, sheetKey } from '../../utils/attendance';
 import { EVENT_KIND_ICON, dayHeading } from '../../utils/events';
+import { SCAN_WHAT_IS, changeLine, feeWord, feedbackOf, listLine, scanMark, scanStep, scanWords, viaWordKey, type ScanOutcome } from '../../utils/checkinView';
 import { MEDICAL_STATUS_KEY } from '../../utils/medical';
 import {
     SHEET_WHAT_IS, allPresentShown, bannerView, changesRowShown, coachGroups, dayTime, guestQueryReady, overlay, sheetCounts, sheetFacts,
@@ -46,7 +50,7 @@ interface AttendanceSheetScreenProps {
 }
 
 /** The sheet's own pages (inner levels: they live on the sheet's data; Natrag, the swipe, Android's back, Esc go back). */
-type SheetPage = 'guest' | 'changes' | 'discard';
+type SheetPage = 'guest' | 'changes' | 'discard' | 'scan';
 
 const capital = (w: string) => w.charAt(0).toLocaleUpperCase() + w.slice(1);
 
@@ -71,6 +75,14 @@ const capital = (w: string) => w.charAt(0).toLocaleUpperCase() + w.slice(1);
  * unmarked; ＋ Gost iz druge grupe a row → its page (the search autofocused, Traži, the hits as rows); the coaches as switch
  * rows, Ostali treneri kluba a row; Više › Promjene evidencije → its page with the first-saved line; Što je ovo?.
  * NOTHING ABOUT HOW A TAP IS KEPT, SENT, RESENT OR REFUSED CHANGED: the same outbox calls, the same flush, the same hold.
+ *
+ * **Task 78: Skeniraj iskaznice** (PLAN §4.23 steps 4-6; a writer, on a phone): an inner level with the camera
+ * (components/CardScanner, on only while the page is open and the sheet on top) that reads one member's card after another with
+ * NO TAP: each code is checked ON THE PHONE against the check-in list kept for this sheet (stores/useCheckinStore, read when the
+ * sheet opens online), so it works with no signal; a "yes" goes into the same outbox as a tap (`scanMark`: Via 'scan', 'offline'
+ * for a card shown from a copy) and is sent once. The big answer is about the card and the sheet only; the fee shows small and
+ * only as this role sees it today, the medical dot as the sheet shows it (the same one read). The change log names a LOST tap
+ * (two coaches, one child: the later mark stands, both named).
  */
 export default function AttendanceSheetScreen({ eventID, date, onClose, onOpenWhatIs, onOpenHelp }: AttendanceSheetScreenProps) {
     const { t } = useTranslation('app');
@@ -86,6 +98,10 @@ export default function AttendanceSheetScreen({ eventID, date, onClose, onOpenWh
     const add = useAttendanceOutboxStore((s) => s.add);
     const remember = useAttendanceOutboxStore((s) => s.remember);
     const discard = useAttendanceOutboxStore((s) => s.discard);
+    const cardsSvc = useCardsService();
+    const checkin = useCheckinStore((s) => s.lists[key]);
+    const rememberCheckin = useCheckinStore((s) => s.remember);
+    const live = useSwipeBackLive();
     const bump = useRealtimeStore((s) => s.bumpCounter);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -98,6 +114,8 @@ export default function AttendanceSheetScreen({ eventID, date, onClose, onOpenWh
     const [reasons, setReasons] = useState<Record<number, string>>({});
     const [page, setPage] = useState<SheetPage | null>(null);
     const [listWidth, setListWidth] = useState(0);
+    const [scanned, setScanned] = useState<ScanOutcome | null>(null);
+    const seenRef = useRef<Record<string, number>>({});
     const medical = useMedicalIcons({ eventID, date });
     // Task 37: a restart into an over-the-air update waits while a sheet is open (and while its taps wait in the outbox).
     useHoldRestart(true);
@@ -112,6 +130,14 @@ export default function AttendanceSheetScreen({ eventID, date, onClose, onOpenWh
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [eventID, date, key]);
     useEffect(() => { void load(); }, [load, bump]);
+    // Task 78: the check-in list (the sheet's members' card keys) is read once per opening and when the scan page opens, and
+    // kept on the phone; with no signal (or an older API) the kept one, or none, stays.
+    const loadCards = useCallback(async () => {
+        const r = await cardsSvc.sheet(eventID, date);
+        if (r.success && r.data && r.data.my.CanWrite === 1) rememberCheckin(key, r.data, Date.now());
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [eventID, date, key]);
+    useEffect(() => { void loadCards(); }, [loadCards]);
 
     const shown = useMemo(() => overlay(sheet, pend), [sheet, pend]);
     const occ = sheet?.occurrence ?? null;
@@ -120,6 +146,7 @@ export default function AttendanceSheetScreen({ eventID, date, onClose, onOpenWh
     const counts = sheetCounts(shown.players);
     const banner = bannerView(pend, sending);
     const facts = sheetFacts(sheet);
+    const scanLine = listLine(checkin, Date.now());
     const closePage = () => setPage(null);
 
     // ── the taps: exactly task 17's, into the outbox, then a flush ─────────────────────────────────────────────────────────
@@ -159,6 +186,19 @@ export default function AttendanceSheetScreen({ eventID, date, onClose, onOpenWh
         void flush();
     };
     const doDiscard = () => { discard(key); void load(); closePage(); };
+    // ── a scanned card: checked on the phone; a yes is a mark into the same outbox, then the same flush ──────────────────────
+    const onScan = (text: string) => {
+        const step = scanStep({ text, entry: checkin, players: shown.players, phoneMs: Date.now(), seen: seenRef.current });
+        seenRef.current = step.seen;
+        const o = step.outcome;
+        if (!o) return;
+        signal(feedbackOf(o));
+        setScanned(o);
+        if (o.kind !== 'yes') return;
+        add(meta, { mark: scanMark(o, tapNow()) });
+        void flush();
+    };
+    const openScan = () => { seenRef.current = {}; setScanned(null); setPage('scan'); void loadCards(); };
     const refresh = () => { setRefreshing(true); void Promise.all([load(), flush()]).then(() => setRefreshing(false)); };
 
     // ── a player: the name, the RSVP, the 🩺 dot with its word, the status in its tone with its word; then the four buttons ─────
@@ -174,8 +214,9 @@ export default function AttendanceSheetScreen({ eventID, date, onClose, onOpenWh
     const playerBlock = (p: ShownPlayer) => {
         const id = `attendance-player-${String(p.MemberID)}`;
         const rsvp = p.Rsvp === 'yes' ? t('attendance.rsvpYes') : p.Rsvp === 'no' ? t('attendance.rsvpNo', { reason: p.RsvpReason || '—' }) : occ?.RsvpOn ? t('attendance.rsvpNone') : '';
-        const words = [rsvp, p.OnList === 0 && p.Guest === 0 ? t('attendance.offList') : ''].filter(Boolean).join(' · ');
         const st = statusShown(p);
+        const via = st.unsent ? null : viaWordKey(p.Via, p.ScanMark);
+        const words = [rsvp, p.OnList === 0 && p.Guest === 0 ? t('attendance.offList') : '', via ? t(via) : ''].filter(Boolean).join(' · ');
         const m = medical.icons?.get(p.MemberID);
         const rows = statusRows(statusButtons(p.shown), columns);
         const typed = reasons[p.MemberID];
@@ -301,6 +342,10 @@ export default function AttendanceSheetScreen({ eventID, date, onClose, onOpenWh
                             {shown.players.length === 0 ? <Text style={styles.empty}>{t('attendance.nobody')}</Text> : null}
                             {shown.players.map(playerBlock)}
                         </View>
+                        {canWrite && scannerAvailable ? (
+                            <Row title={`🪪 ${t('checkin.row')}`} line={t(scanLine.key, scanLine.vars)} wrap
+                                onPress={openScan} testID="attendance-scan" />
+                        ) : null}
                         {canWrite ? <Row title={`＋ ${t('attendance.guestAdd')}`} onPress={() => setPage('guest')} testID="attendance-guest-add" /> : null}
 
                         <View style={[styles.group, { gap: sizes.gap }]} testID="attendance-coaches">
@@ -371,13 +416,52 @@ export default function AttendanceSheetScreen({ eventID, date, onClose, onOpenWh
                             {sheet?.my.FirstSavedAt ? <Text style={styles.about}>{t('attendance.firstSaved', { at: dayTime(sheet.my.FirstSavedAt) })}</Text> : null}
                             {sheet && sheet.changes.length > 0 ? (
                                 <Facts
-                                    items={sheet.changes.map((c) => [c.Who, `${t(STATUS_KEY[c.OldStatus])} → ${t(STATUS_KEY[c.NewStatus])} · ${c.ByName || '—'} · ${dayTime(c.ChangedAt)}${c.AfterDays > 7 ? ` · ${t('attendance.correction')}` : ''}`] as const)}
+                                    items={sheet.changes.map((c) => {
+                                        const lost = changeLine(c);
+                                        return lost
+                                            ? [c.Who, `${t(lost.key, { ...lost.vars, lost: t(STATUS_KEY[lost.lostStatus]), kept: t(STATUS_KEY[lost.keptStatus]) })} · ${dayTime(c.ChangedAt)}`, 'warn'] as const
+                                            : [c.Who, `${t(STATUS_KEY[c.OldStatus])} → ${t(STATUS_KEY[c.NewStatus])} · ${c.ByName || '—'} · ${dayTime(c.ChangedAt)}${c.AfterDays > 7 ? ` · ${t('attendance.correction')}` : ''}${c.Via === 'scan' ? ` · ${t('checkin.viaScan')}` : ''}`] as const;
+                                    })}
                                     testID="attendance-changes"
                                 />
                             ) : <Text style={styles.empty}>{t('attendance.changesNone')}</Text>}
                         </Page>
                     </View>
                 );
+            case 'scan': {
+                const words = scanned ? scanWords(scanned) : null;
+                const id = scanned && scanned.kind !== 'no' ? scanned.memberID : (scanned?.memberID ?? 0);
+                const fee = scanned && scanned.kind !== 'no' ? feeWord(checkin?.list, id) : null;
+                const dot = id ? medical.icons?.get(id) : undefined;
+                return (
+                    <View style={styles.container} testID="checkin-page">
+                        <Page header={pageHeader(t('checkin.title'))}
+                            bottom={<BottomButton label={t('checkin.done')} onPress={closePage} testID="checkin-done" />}>
+                            <CardScanner active={page === 'scan' && live} onCode={onScan} testID="checkin-camera" />
+                            <View accessibilityLiveRegion="assertive" testID="checkin-answer">
+                                {words ? (
+                                    <PageAnswer tone={{ kind: words.tone, word: `${words.tone === 'good' ? '✓' : '✗'} ${t(words.key)}` }}
+                                        line={[words.name, words.offline ? t('checkin.offlineCard') : ''].filter(Boolean).join(' · ') || null} />
+                                ) : <Text style={styles.about}>{t('checkin.hint')}</Text>}
+                            </View>
+                            {fee ? <Text style={[styles.about, { color: toneColors(colors, fee.tone).text }]} testID="checkin-fee">{t(fee.key)}</Text> : null}
+                            {dot ? (
+                                <View style={styles.reasonRow} testID="checkin-medical">
+                                    <MedicalDot row={dot} />
+                                    <Text style={[styles.medicalWord, { color: toneColors(colors, dot.Icon === 'ok' ? 'good' : dot.Icon === 'warn' ? 'warn' : 'bad').text }]}>
+                                        {t(MEDICAL_STATUS_KEY[dot.Status])}
+                                    </Text>
+                                </View>
+                            ) : null}
+                            <Text style={styles.counts} testID="checkin-counts">
+                                {t('attendance.counts', { present: counts.present, late: counts.late, excused: counts.excused, absent: counts.absent, unmarked: counts.unmarked, guests: counts.guests })}
+                            </Text>
+                            <Text style={[styles.about, checkin ? null : { color: toneColors(colors, 'warn').text }]} testID="checkin-list">{t(scanLine.key, scanLine.vars)}</Text>
+                            <WhatIsRow name="checkin.title" texts={SCAN_WHAT_IS} onOpenWhatIs={onOpenWhatIs} onOpenHelp={onOpenHelp} testID="checkin-what-is" />
+                        </Page>
+                    </View>
+                );
+            }
             case 'discard':
                 return (
                     <Ask

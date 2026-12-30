@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ClubFeatureRow, MyClub, MyClubRole, MyClubSport } from '@library/services/clubsService';
+import type { ClubFeatureRow, ClubReadOnlyRow, MyClub, MyClubRole, MyClubSport } from '@library/services/clubsService';
 import { withActiveClub } from '../utils/clubMode';
 import { persistJSONStorage } from './persistStorage';
 
@@ -23,9 +23,11 @@ interface ClubsState {
     /** Task 69: my clubs' sports and their offered features (GET /clubs `sports`, `features`). */
     sports: MyClubSport[];
     features: ClubFeatureRow[];
+    /** Task 84: what takes no new entry now in a club of mine (GET /clubs `readOnly`; components/ReadOnlyNote). */
+    readOnly: ClubReadOnlyRow[];
     /** When the list was last read (ms), 0 = never. */
     loadedAt: number;
-    setMine: (clubs: MyClub[], roles: MyClubRole[], activeClubID: number | null, sports?: MyClubSport[], features?: ClubFeatureRow[]) => void;
+    setMine: (clubs: MyClub[], roles: MyClubRole[], activeClubID: number | null, sports?: MyClubSport[], features?: ClubFeatureRow[], readOnly?: ClubReadOnlyRow[]) => void;
     setActive: (activeClubID: number | null) => void;
     clear: () => void;
 }
@@ -38,10 +40,11 @@ export const useClubsStore = create<ClubsState>()(
             activeClubID: null,
             sports: [],
             features: [],
+            readOnly: [],
             loadedAt: 0,
-            setMine: (clubs, roles, activeClubID, sports = [], features = []) => set({ clubs, roles, activeClubID, sports, features, loadedAt: Date.now() }),
+            setMine: (clubs, roles, activeClubID, sports = [], features = [], readOnly = []) => set({ clubs, roles, activeClubID, sports, features, readOnly, loadedAt: Date.now() }),
             setActive: (activeClubID) => set((s) => ({ activeClubID, clubs: withActiveClub(s.clubs, activeClubID) })),
-            clear: () => set({ clubs: [], roles: [], activeClubID: null, sports: [], features: [], loadedAt: 0 }),
+            clear: () => set({ clubs: [], roles: [], activeClubID: null, sports: [], features: [], readOnly: [], loadedAt: 0 }),
         }),
         { name: 'cache-clubs', storage: persistJSONStorage() },
     ),

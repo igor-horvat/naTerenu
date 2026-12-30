@@ -17,10 +17,10 @@ MyProc:BEGIN
     --       FeeState, OpenCount, OpenCents, NextDue }].
     SELECT 'members' AS _set, m.`MemberID`, m.`ClubID`, c.`ShortName` AS `ClubName`, m.`Name`, m.`Surname`, x.`Level`,
         IFNULL(s.`BalanceCents`, 0) AS `BalanceCents`, IFNULL(s.`OverdueCents`, 0) AS `OverdueCents`, IFNULL(s.`FeeState`, 'ok') AS `FeeState`,
-        (SELECT COUNT(*) FROM `Charges` ch WHERE ch.`MemberID` = m.`MemberID` AND ch.`Kind` <> 'opening_credit' AND ch.`Status` IN ('open', 'partly')) AS `OpenCount`,
+        (SELECT COUNT(*) FROM `Charges` ch WHERE ch.`MemberID` = m.`MemberID` AND ch.`Kind` IN ('fee', 'opening') AND ch.`Status` IN ('open', 'partly')) AS `OpenCount`,
         CAST(IFNULL((SELECT SUM(ch.`AmountCents` - ch.`PaidCents`) FROM `Charges` ch
-                     WHERE ch.`MemberID` = m.`MemberID` AND ch.`Kind` <> 'opening_credit' AND ch.`Status` IN ('open', 'partly')), 0) AS UNSIGNED) AS `OpenCents`,
-        (SELECT MIN(ch.`DueDate`) FROM `Charges` ch WHERE ch.`MemberID` = m.`MemberID` AND ch.`Kind` <> 'opening_credit' AND ch.`Status` IN ('open', 'partly')) AS `NextDue`
+                     WHERE ch.`MemberID` = m.`MemberID` AND ch.`Kind` IN ('fee', 'opening') AND ch.`Status` IN ('open', 'partly')), 0) AS UNSIGNED) AS `OpenCents`,
+        (SELECT MIN(ch.`DueDate`) FROM `Charges` ch WHERE ch.`MemberID` = m.`MemberID` AND ch.`Kind` IN ('fee', 'opening') AND ch.`Status` IN ('open', 'partly')) AS `NextDue`
         FROM `ClubMembers` m
         INNER JOIN `Clubs` c ON c.`ClubID` = m.`ClubID` AND c.`Status` IN ('active', 'paused')
         INNER JOIN (

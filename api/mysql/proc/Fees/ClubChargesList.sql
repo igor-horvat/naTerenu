@@ -36,11 +36,11 @@ MyProc:BEGIN
     INSERT INTO tmp_charge_ids (`ChargeID`)
         SELECT ch.`ChargeID`
         FROM `Charges` ch INNER JOIN `ClubMembers` m ON m.`MemberID` = ch.`MemberID`
-        WHERE ch.`ClubID` = _ClubID
+        WHERE ch.`ClubID` = _ClubID AND ch.`Kind` IN ('fee', 'opening', 'opening_credit')
           AND (IFNULL(_Period, '') = '' OR ch.`Period` = _Period)
           AND (mywhich = ''
-               OR (mywhich = 'unpaid' AND ch.`Status` IN ('open', 'partly') AND ch.`Kind` <> 'opening_credit')
-               OR (mywhich = 'overdue' AND ch.`Status` IN ('open', 'partly') AND ch.`Kind` <> 'opening_credit' AND ch.`DueDate` < CURDATE())
+               OR (mywhich = 'unpaid' AND ch.`Status` IN ('open', 'partly') AND ch.`Kind` IN ('fee', 'opening'))
+               OR (mywhich = 'overdue' AND ch.`Status` IN ('open', 'partly') AND ch.`Kind` IN ('fee', 'opening') AND ch.`DueDate` < CURDATE())
                OR (mywhich IN ('paid', 'cancelled', 'written_off') AND ch.`Status` = mywhich))
           AND (IFNULL(_GroupID, 0) = 0 OR EXISTS (SELECT 1 FROM `MemberGroups` mg WHERE mg.`MemberID` = m.`MemberID` AND mg.`GroupID` = _GroupID AND mg.`ToDate` IS NULL))
           AND (mysearch = '' OR m.`Name` LIKE mylike OR m.`Surname` LIKE mylike
@@ -53,15 +53,15 @@ MyProc:BEGIN
         ch.`Kind`, ch.`FeePlanID`, ch.`PlanNo`, ch.`PlanName`, ch.`IncomeType`, ch.`RunID`, ch.`Period`, ch.`BaseCents`, ch.`DiscountCents`,
         ch.`AmountCents`, ch.`PaidCents`, ch.`DueDate`, ch.`EntryDate`, ch.`Model`, ch.`Reference`, ch.`Status`, ch.`Reason`, ch.`StatusByName`,
         ch.`StatusAt`, ch.`IssuedByName`, ch.`IssuedAt`,
-        IF(ch.`Status` IN ('open', 'partly') AND ch.`Kind` <> 'opening_credit' AND ch.`DueDate` < CURDATE(), 1, 0) AS `Overdue`
+        IF(ch.`Status` IN ('open', 'partly') AND ch.`Kind` IN ('fee', 'opening') AND ch.`DueDate` < CURDATE(), 1, 0) AS `Overdue`
         FROM tmp_charge_ids t INNER JOIN `Charges` ch ON ch.`ChargeID` = t.`ChargeID`
         INNER JOIN `ClubMembers` m ON m.`MemberID` = ch.`MemberID`
         ORDER BY ch.`Period` DESC, m.`Surname`, m.`Name`, ch.`PlanNo`, ch.`ChargeID`;
     SELECT 'totals' AS _set, COUNT(*) AS `Charges`,
-        CAST(IFNULL(SUM(IF(ch.`Kind` <> 'opening_credit' AND ch.`Status` <> 'cancelled', ch.`AmountCents`, 0)), 0) AS UNSIGNED) AS `AmountCents`,
-        CAST(IFNULL(SUM(IF(ch.`Kind` <> 'opening_credit' AND ch.`Status` <> 'cancelled', ch.`PaidCents`, 0)), 0) AS UNSIGNED) AS `PaidCents`,
-        CAST(IFNULL(SUM(IF(ch.`Kind` <> 'opening_credit' AND ch.`Status` IN ('open', 'partly'), ch.`AmountCents` - ch.`PaidCents`, 0)), 0) AS UNSIGNED) AS `OpenCents`,
-        CAST(IFNULL(SUM(IF(ch.`Kind` <> 'opening_credit' AND ch.`Status` IN ('open', 'partly') AND ch.`DueDate` < CURDATE(), ch.`AmountCents` - ch.`PaidCents`, 0)), 0) AS UNSIGNED) AS `OverdueCents`
+        CAST(IFNULL(SUM(IF(ch.`Kind` IN ('fee', 'opening') AND ch.`Status` <> 'cancelled', ch.`AmountCents`, 0)), 0) AS UNSIGNED) AS `AmountCents`,
+        CAST(IFNULL(SUM(IF(ch.`Kind` IN ('fee', 'opening') AND ch.`Status` <> 'cancelled', ch.`PaidCents`, 0)), 0) AS UNSIGNED) AS `PaidCents`,
+        CAST(IFNULL(SUM(IF(ch.`Kind` IN ('fee', 'opening') AND ch.`Status` IN ('open', 'partly'), ch.`AmountCents` - ch.`PaidCents`, 0)), 0) AS UNSIGNED) AS `OpenCents`,
+        CAST(IFNULL(SUM(IF(ch.`Kind` IN ('fee', 'opening') AND ch.`Status` IN ('open', 'partly') AND ch.`DueDate` < CURDATE(), ch.`AmountCents` - ch.`PaidCents`, 0)), 0) AS UNSIGNED) AS `OverdueCents`
         FROM tmp_charge_ids t INNER JOIN `Charges` ch ON ch.`ChargeID` = t.`ChargeID`;
     DROP TEMPORARY TABLE IF EXISTS tmp_charge_ids;
     SELECT 0 AS exit_code;

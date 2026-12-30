@@ -10,8 +10,8 @@ CREATE PROCEDURE `ClubMembersRegisterGet`(
 MyProc:BEGIN
     -- THE STATUTORY MEMBERS LIST (popis članova; Zakon o udrugama čl. 12; PLAN §4.2): the member
     -- records with EXACTLY the čl. 12 fields -- name, OIB, date of birth, joining date, category,
-    -- end date -- as they stood on a day. THE PRESIDENT OR THE SECRETARY; an (Uprava) feature
-    -- (ClubPlanCheck -> ClubEffectivePlanGet: free while the beta is on).
+    -- end date -- as they stood on a day. THE PRESIDENT OR THE SECRETARY, in every
+    -- plan: the law obliges the club to keep it, so it never asks the plan (task 84, PLAN §4.29).
     --   on the list for a day D:  joined on or before D (a member with no joining date is listed:
     --                             missing data blocks nothing), and not left by D;
     --   with former members:      also who left on or before D, with the end date.
@@ -23,7 +23,6 @@ MyProc:BEGIN
     --       surname and name: no member number -- it is not a čl. 12 field), summary { OnDate, WithFormer, Members, Former, NoOib, NoBirthDate, NoJoined }.
     DECLARE myfound, mypres, mytreas, mysec, mycoach, mymgr, myrole TINYINT UNSIGNED DEFAULT 0;
     DECLARE mystatus VARCHAR(10) DEFAULT '';
-    DECLARE mycode INT DEFAULT 0;
     DECLARE myday DATE DEFAULT IFNULL(_OnDate, CURDATE());
     DECLARE myformer TINYINT UNSIGNED DEFAULT IF(IFNULL(_WithFormer, 0) = 1, 1, 0);
     CALL `ClubAccessGet`(_ClubID, _UserID, myfound, mystatus, mypres, mytreas, mysec, mycoach, mymgr, myrole);
@@ -32,10 +31,6 @@ MyProc:BEGIN
     END IF;
     IF mypres = 0 AND mysec = 0 THEN
         SELECT 117002 AS exit_code; LEAVE MyProc;
-    END IF;
-    CALL `ClubPlanCheck`(_ClubID, 2, mycode);
-    IF mycode <> 0 THEN
-        SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;
     IF myday > CURDATE() OR myday < '1900-01-01' THEN
         SELECT 117515 AS exit_code; LEAVE MyProc;

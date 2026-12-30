@@ -13,6 +13,7 @@ import { Facts } from '../../components/Facts';
 import { KlubBar } from '../../components/KlubBar';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { Stepper } from '../../components/Stepper';
@@ -119,6 +120,7 @@ export default function KlubCoachProfileScreen({ onClose, onOpenWhatIs, onOpenHe
                 onRefresh={refresh}
                 bottom={view?.canPropose ? <BottomButton label={t('coachProfile.propose')} onPress={startProposal} testID="coach-profile-propose" /> : undefined}
             >
+                <ReadOnlyNote feature="coaches" />
                 {loading && !page ? <ActivityIndicator style={styles.loading} /> : null}
                 {error ? <Row title={error} line={t('schedule.retry')} wrap onPress={() => { setError(null); void load(); }} testID="coach-profile-error" /> : null}
                 {note ? <Text style={[styles.note, { color: toneColors(colors, 'good').text }]} accessibilityLiveRegion="polite" testID="coach-profile-note">{note}</Text> : null}

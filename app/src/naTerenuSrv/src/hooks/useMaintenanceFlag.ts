@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useApiClient } from '@library/providers/ApiClientProvider';
-import { APP_VERSION } from '@/environment';
-import { useAdminService } from '@/services/adminService';
+import { APP_VERSION, IS_KLUB } from '@/environment';
 
 /**
  * Fired after any write to the switches, so the banner reflects a flip immediately
@@ -40,11 +39,12 @@ interface MaintenanceFlag {
  * Mounted ONCE, by AppShell. A per-screen copy would multiply the poll by however
  * many screens happened to use it.
  *
- * `platform` (Users.Role <= 1) reads GET /admin/flags; a club's board may not
- * (403), so it reads the same switch from the public GET /check/version.
+ * `platform` (Users.Role <= 1, only ever on our build) reads GET /admin/flags; a club's
+ * board may not (403), so the clubs' build reads the same switch from the public GET
+ * /check/version. Both through the API client here, not adminService: that is our
+ * admin's service, and the clubs' build carries none of it (task 75).
  */
 export const useMaintenanceFlag = (platform: boolean): MaintenanceFlag => {
-    const { flags } = useAdminService();
     const { get } = useApiClient();
     const [enabled, setEnabled] = useState<boolean | null>(null);
     const [message, setMessage] = useState('');
@@ -56,8 +56,9 @@ export const useMaintenanceFlag = (platform: boolean): MaintenanceFlag => {
         let cancelled = false;
 
         const read = async () => {
-            const response = platform
-                ? await flags()
+            // `!IS_KLUB` folds at the build: the klub bundle carries no /admin/ path at all.
+            const response = !IS_KLUB && platform
+                ? await get<{ maintenance?: { enabled: boolean; message: string } }>('/api/v1/admin/flags')
                 : await get<{ maintenance?: { enabled: boolean; message: string } }>(`/api/v1/check/version?app=srv&v=${encodeURIComponent(APP_VERSION)}`);
             if (cancelled) return;
             if (!response.success || !response.data?.maintenance) {

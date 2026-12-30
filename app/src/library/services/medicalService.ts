@@ -21,7 +21,7 @@ export type MedicalIcon = 'ok' | 'warn' | 'bad';
 export const MEDICAL_LIST_FILTERS = ['', 'expired', 'missing', 'expiring', 'valid', 'unconfirmed'] as const;
 export type MedicalListFilter = (typeof MEDICAL_LIST_FILTERS)[number];
 export const SENSITIVE_ACTIONS = ['list', 'view', 'create', 'change', 'delete', 'export'] as const;
-export const SENSITIVE_CONTEXTS = ['roster', 'occurrence', 'list', 'member', 'check', 'export', 'person', 'ban', 'obligations'] as const;
+export const SENSITIVE_CONTEXTS = ['roster', 'occurrence', 'list', 'member', 'check', 'export', 'person', 'ban', 'obligations', 'lesson', 'squad'] as const;
 export type SensitiveAction = (typeof SENSITIVE_ACTIONS)[number];
 export type SensitiveContext = (typeof SENSITIVE_CONTEXTS)[number];
 

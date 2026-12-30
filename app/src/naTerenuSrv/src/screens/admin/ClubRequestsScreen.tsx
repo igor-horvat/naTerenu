@@ -46,7 +46,7 @@ export const ClubRequestsScreen: React.FC = () => {
     }, [filter]);
     useEffect(() => { void reload(); }, [reload]);
 
-    useHeaderTools(t('menu.clubRequests'), [
+    useHeaderTools(t('staffMenu.clubRequests'), [
         { id: 'refresh', label: t('common.refresh'), icon: '⟳', onClick: () => { void reload(); } },
     ], [reload, t]);
 
@@ -124,7 +124,7 @@ export const ClubRequestDetailScreen: React.FC = () => {
     useEffect(() => { void reload(); }, [reload]);
 
     const q = data?.request ?? null;
-    useHeaderTools(t('menu.clubRequests'), [
+    useHeaderTools(t('staffMenu.clubRequests'), [
         { id: 'refresh', label: t('common.refresh'), icon: '⟳', onClick: () => { void reload(); }, disabled: loading },
     ], [loading, reload, t], q?.ShortName);
 

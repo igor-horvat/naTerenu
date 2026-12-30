@@ -179,6 +179,21 @@ async function main() {
     };
     const keyOf = (v) => `${v.kind}:${v.kind === 'phone' ? last8(v.value) : v.value.toLowerCase()}`;
 
+    // ---- task 78: the membership cards exist once somebody opens them (GET /cards/mine makes the app cards); on a THROWAWAY
+    // database (SCRATCH_SEED) the mother also prints one for each child, so /cards/:CardID/pdf has a printed card to walk -------
+    const mintFor = (u, key) => jwt.sign({ userID: u.UserID, role: u.Role, passUuid: u.PassUuid, perm: u.Perm, jti: crypto.randomUUID(), deviceID: `contact-check-${key}` },
+        process.env.JWT_SECRET, { algorithm: 'HS384', expiresIn: '15m' });
+    for (const persona of PERSONAS) {
+        const u = (await q('SELECT UserID, Role, PassUuid, Perm FROM Users WHERE Email = ?', [persona.email]))[0];
+        if (!u) continue;
+        const auth = { Authorization: `Bearer ${mintFor(u, persona.key)}` };
+        const mine = await fetch(`${API}/cards/mine`, { headers: auth }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (!process.env.SCRATCH_SEED || persona.key !== 'mama') continue;
+        for (const m of mine?.data?.members ?? mine?.members ?? []) {
+            if (Number(m.CanPrint) === 1 && m.Level === 'full') await fetch(`${API}/members/${m.MemberID}/cards/print`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null);
+        }
+    }
+
     // ---- the id pools: every record of the demo clubs a route can take -------------------------------------------
     const ids = async (sql) => [...new Set((await q(sql)).map((r) => Number(Object.values(r)[0])).filter((n) => n > 0))];
     const pools = {
@@ -230,6 +245,22 @@ async function main() {
         TournamentEventID: await ids(`SELECT TournamentEventID FROM TournamentEvents WHERE ClubID IN (${IN})`),
         EntryID: await ids(`SELECT EntryID FROM TournamentEntries WHERE ClubID IN (${IN})`),
         MatchID: await ids(`SELECT MatchID FROM TournamentMatches WHERE ClubID IN (${IN})`),
+        // task 78: the membership cards (/cards/:CardID/pdf), made by the warm-up above
+        CardID: await ids(`SELECT CardID FROM MemberCards WHERE ClubID IN (${IN})`),
+        // task 79: a team match (/team-matches/:TeamMatchID; the occurrence's routes take EventID and Date), the demo's two
+        TeamMatchID: await ids(`SELECT TeamMatchID FROM TeamMatches WHERE ClubID IN (${IN})`),
+        // task 80: a vote (/votes/:VoteID, its member's page /votes/:VoteID/mine and the roll's PDF); the statute's versions and the
+        // objections are in POST routes only
+        VoteID: await ids(`SELECT VoteID FROM Votes WHERE ClubID IN (${IN})`),
+        // task 82: a session is a Votes row too (/sessions/:VoteID, /sessions/:VoteID/mine, the minutes' PDF and scan); a proxy's
+        // signed paper (/sessions/proxies/:ProxyID/file); the paper entries and the filings are in POST routes only
+        ProxyID: await ids(`SELECT p.ProxyID FROM AssemblyProxies p INNER JOIN Votes v ON v.VoteID = p.VoteID WHERE v.ClubID IN (${IN})`),
+        // task 83: volunteering (/volunteering/actions/:ActionID; the board's /volunteer-actions/:ActionID, /volunteers/:VolunteerID,
+        // a sign-up's contract (/volunteer-signups/:SignupID/contract/pdf | file), a confirmation's PDF); hours and costs are POSTs
+        ActionID: await ids(`SELECT ActionID FROM VolunteerActions WHERE ClubID IN (${IN})`),
+        VolunteerID: await ids(`SELECT VolunteerID FROM Volunteers WHERE ClubID IN (${IN})`),
+        SignupID: await ids(`SELECT s.SignupID FROM VolunteerSignups s INNER JOIN VolunteerActions a ON a.ActionID = s.ActionID WHERE a.ClubID IN (${IN})`),
+        ConfirmationID: await ids(`SELECT c.ConfirmationID FROM VolunteerConfirmations c INNER JOIN Volunteers v ON v.VolunteerID = c.VolunteerID WHERE v.ClubID IN (${IN})`),
         Slug: ['nk-primjer', 'kk-primjer', 'tk-primjer'],
     };
     // pairs that belong together

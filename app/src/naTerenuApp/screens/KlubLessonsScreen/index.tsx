@@ -13,6 +13,7 @@ import { Facts } from '../../components/Facts';
 import { KlubBar } from '../../components/KlubBar';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { Stepper } from '../../components/Stepper';
@@ -387,6 +388,7 @@ export default function KlubLessonsScreen({ onClose, onOpenLesson, onOpenClubs, 
             <Page header={<>{header(onClose)}<KlubBar onOpenClubs={onOpenClubs} /></>} refreshing={false} onRefresh={() => void load()} testID="klub-lessons-page"
                 bottom={gives ? <BottomButton label={t('lessons.openSlots')} onPress={() => { setSlot(emptySlotDraft(addIsoDays(today, 1))); push({ kind: 'slot', step: 'day' }); }}
                     testID="klub-lessons-open" /> : null}>
+                <ReadOnlyNote feature="lessons" />
                 {!data && !loadError ? <ActivityIndicator style={styles.loading} /> : null}
                 {loadError ? <Row title={loadError} line={t('schedule.retry')} wrap onPress={() => void load()} testID="klub-lessons-load-error" /> : null}
                 {data && minors ? (

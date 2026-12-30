@@ -13,10 +13,14 @@ import { useConsentsStore } from '../stores/useConsentsStore';
 import { useFeesStore } from '../stores/useFeesStore';
 import { useScheduleStore } from '../stores/useScheduleStore';
 import { useAttendanceOutboxStore } from '../stores/useAttendanceOutboxStore';
+import { useTeamMatchOutboxStore } from '../stores/useTeamMatchOutboxStore';
 import { useChatStore } from '../stores/useChatStore';
 import { useClubAnnouncementsStore } from '../stores/useClubAnnouncementsStore';
 import { usePollsStore } from '../stores/usePollsStore';
 import { useHomeStore } from '../stores/useHomeStore';
+import { useCardsStore } from '../stores/useCardsStore';
+import { useCheckinStore } from '../stores/useCheckinStore';
+import { useTodayCacheStore } from '../stores/useTodayCacheStore';
 import { BAR_HIDDEN_UNTIL_KEY } from './getTheApp';
 import { usePermissionCheckStore } from '../stores/usePermissionCheckStore';
 import { DEVICE_ID_KEY, TOKEN_KEY } from '@library/utils/tokenStore';
@@ -74,10 +78,15 @@ export async function clearAllAppData({ keepAuth = false }: ClearOptions = {}): 
     try { useScheduleStore.getState().clear(); } catch { /* ignore */ }
     // task 17: attendance taps still waiting and the sheets kept for offline (the logout question warned about unsent ones)
     try { useAttendanceOutboxStore.getState().clear(); } catch { /* ignore */ }
+    try { useTeamMatchOutboxStore.getState().clear(); } catch { /* ignore */ }
     try { useChatStore.getState().clearChat(); } catch { /* ignore */ }
     try { useClubAnnouncementsStore.getState().clear(); } catch { /* ignore */ }
     try { usePollsStore.getState().clear(); } catch { /* ignore */ }
     try { useHomeStore.getState().clear(); } catch { /* ignore */ }
+    // task 78: my cards with their keys and the photos on this phone; a coach's check-in lists (the sheets' keys); Danas' copy
+    try { useCardsStore.getState().clear(); } catch { /* ignore */ }
+    try { useCheckinStore.getState().clear(); } catch { /* ignore */ }
+    try { useTodayCacheStore.getState().clear(); } catch { /* ignore */ }
     try { useVersionCheckStore.getState().clear(); } catch { /* ignore */ }
     try {
         useAppNavigationStore.getState().clearNavStack();

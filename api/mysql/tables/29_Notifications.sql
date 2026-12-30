@@ -85,10 +85,19 @@ CREATE TABLE IF NOT EXISTS `Notifications` (
     --                     message = the court, the time, the opponent): both sides' adults             (task 74)
     --   tournament_result a result to confirm within 48 hours, or confirmed (RefID = the match): a side's adults (task 74)
     --   tournament_disputed a result was disputed (RefID = the match): the club's president and secretary  (task 74)
+    --   instalment_asked    a payer asked to pay a charge in instalments (RefID = the request): the treasurers and presidents (task 77)
+    --   instalment_decided  the club split the charge or refused (RefID = the member): the payer who asked  (task 77)
+    --   vote_called       a vote was called and its voter roll frozen (RefID = Votes.VoteID; message = "Glasanje" or
+    --                     "Savjetovanje, nije odluka kluba" FIRST, the number, the club, the title): the own account
+    --                     of each member on the roll and the full guardians of each minor on it         (task 80)
+    --   vote_objection    a member (or a parent) objected to the roll (RefID = the vote): the president and the
+    --                     secretaries                                                                   (task 80)
+    --   vote_objection_decided  the board accepted or refused the objection (RefID = the vote): who objected (task 80)
+    --   vote_cancelled    the board cancelled a vote it had called (RefID = the vote): everybody told of the call (task 80)
     -- A new value is appended (one ALTER in that task's transform, folded back into this
     -- file). AdminUserErase lists the types that are KEPT (unattributed) when the person
     -- who triggered them is erased.
-    `Type`           ENUM('club_role_added','guardian_added','guardian_invite','guardian_removed','guardian_changed','reminder','club_request_approved','club_request_refused','member_invite','member_request','member_request_decided','guardian_age18','signup_request','signup_decided','signup_question','slip_new','fee_reminder','event_cancelled','event_changed','rsvp_reminder','chat_report','chat_concern','announcement','announcement_corrected','medical_reminder','medical_digest','background_reminder','coach_warnings','coach_proposal','coach_proposal_decided','poll','club_export_ready','club_export_failed','club_close_asked','club_closed','booking_cancelled','lesson_booked','lesson_cancelled','ladder_challenged','ladder_answered','ladder_deadline','ladder_result','ladder_disputed','ladder_decided','ladder_moved','tournament_partner','tournament_entry','tournament_draw','tournament_match','tournament_result','tournament_disputed') NOT NULL,
+    `Type`           ENUM('club_role_added','guardian_added','guardian_invite','guardian_removed','guardian_changed','reminder','club_request_approved','club_request_refused','member_invite','member_request','member_request_decided','guardian_age18','signup_request','signup_decided','signup_question','slip_new','fee_reminder','event_cancelled','event_changed','rsvp_reminder','chat_report','chat_concern','announcement','announcement_corrected','medical_reminder','medical_digest','background_reminder','coach_warnings','coach_proposal','coach_proposal_decided','poll','club_export_ready','club_export_failed','club_close_asked','club_closed','booking_cancelled','lesson_booked','lesson_cancelled','ladder_challenged','ladder_answered','ladder_deadline','ladder_result','ladder_disputed','ladder_decided','ladder_moved','tournament_partner','tournament_entry','tournament_draw','tournament_match','tournament_result','tournament_disputed','instalment_asked','instalment_decided','match_called','match_result','vote_called','vote_objection','vote_objection_decided','vote_cancelled','vote_reminder','vote_result','session_round','volunteer_signup','volunteer_decided','volunteer_hours','volunteer_confirmation','volunteer_report','volunteer_cancelled') NOT NULL,
     `RefID`          INT UNSIGNED DEFAULT NULL COMMENT 'What the alert is about, depending on type',
     `Message`        VARCHAR(255) NOT NULL,
     `IsRead`         TINYINT UNSIGNED NOT NULL DEFAULT 0,

@@ -17,7 +17,8 @@ cd "$(dirname "${0}")/.." || exit 1
 PROC="mysql/proc/Admin/S3ReferencedKeysGet.sql"
 # Table.Column pairs that are URLs but never one of our S3 objects:
 #   ObligationKinds.RegulationUrl  (task 25) a public link to the law or the ministry (narodne-novine.nn.hr, zakon.hr, mfin.gov.hr), seeded by us
-EXEMPT="ObligationKinds.RegulationUrl"
+#   Assemblies.OnlineUrl  (task 82) the meeting link the board types for members online (Teams, Meet, Zoom...), not a file of ours
+EXEMPT="ObligationKinds.RegulationUrl Assemblies.OnlineUrl"
 
 if [ ! -f "${PROC}" ]; then
     echo "Reference list not found: ${PROC}"

@@ -35,6 +35,7 @@ MyProc:BEGIN
     IF mycode <> 0 THEN
         SELECT IF(mycode = 117501, 117875, mycode) AS exit_code; LEAVE MyProc;
     END IF;
+    -- plan-open: law: health data entered by mistake can always be removed
     CALL `ClubWriteCheck`(myclub, mystatuswc);
     IF mystatuswc <> 0 THEN
         SELECT mystatuswc AS exit_code; LEAVE MyProc;

@@ -8,8 +8,8 @@
 #   the app      the mother: Članarine -> Luka: the charge paid, the payments with the cash confirmation's PDF button;
 #                the treasurer in "Klub" mode: the member's page -> "Naplati gotovinu" -> the confirmation's number
 #
-#   bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask14ui.sh
-#        (needs the builds: the app's `npm run build:web`, the console's `npm run build:code`)
+#   bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask14ui.sh
+#        (needs the builds: the app's `npm run build:web`, the clubs' console's `npm run build:klub:code`)
 #
 # * The CODE PROFILE ONLY. It WRITES to the local database: accounts e2e14u-<run>-*@example.com and one club.
 # * Prints PASS / FAIL per check and exits 1 if any failed. Screenshots: /tmp/nt14/shots/.
@@ -46,7 +46,7 @@ iban(){ node -e 'const b=process.argv[1];let r=0;for(const c of b+"172700")r=(r*
 PW='Proba2026x'
 E(){ echo "e2e14u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt14/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y); P=$(date +%Y%m); TODAY=$(date +%Y-%m-%d)
 
@@ -65,9 +65,9 @@ shot(){ echo "{\"shot\":\"$SHOTS/$1.png\",\"width\":${2:-390},\"height\":${3:-84
 ws(){ echo "{\"wait\":\"$1\",\"timeout\":${2:-15000}}"; }
 cs(){ echo "{\"click\":\"$1\"}"; }
 spa(){ echo "{\"eval\":\"(history.pushState({}, '', '$1'), window.dispatchEvent(new PopStateEvent('popstate')), true)\",\"as\":\"_\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
-for u in "$APP" "$SRV"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 
 echo "== run $RUN  (period $P)"
 echo "== 0. an active club with its account, Luka (the mother is his guardian), two charges issued"

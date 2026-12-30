@@ -455,7 +455,7 @@ export class FeesController {
     @Get('/fees/members/:MemberID')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: 'View card: { View, member: { MemberID, ClubID, MemberNo, Name, Surname, Category, LeftDate, Groups }, state: { BalanceCents, OverdueCents, FeeState, CreditCents }, ledger: [{ EntryDate, EntryKind: charge | opening | opening_credit | payment (task 14), RefID, PlanName, Period, DueDate, Status, DebitCents, CreditCents, BalanceCents }], charges: [...], rules: [...], plans: [...], payments: [{ PaymentID, Method, AmountCents, PaidOn, PayerName, Note, TakenByName, Status, UndoneAt, UndoneByName, UndoReason, ConfirmationNo, ConfirmationYear, ConfirmationMailedAt, TransactionID, StatementID, BankRef, CreatedByName, CreatedAt, AllocatedCents }], allocations: [{ AllocationID, PaymentID, CreditChargeID, ChargeID, AmountCents, Auto, Status, CreatedAt }], OwesLongDays }. View owes: { View, member: { MemberID, ClubID, MemberNo, Name, Surname }, state: { Owes } }. View icon: { View, member, state: { FeeState: ok | warn | bad } }.' })
+    @ApiOkResponse({ description: 'View card: { View, member: { MemberID, ClubID, MemberNo, Name, Surname, Category, LeftDate, Groups }, state: { BalanceCents, OverdueCents, FeeState, CreditCents }, ledger: [{ EntryDate, EntryKind: charge | opening | opening_credit | payment (task 14), RefID, PlanName, Period, DueDate, Status, DebitCents, CreditCents, BalanceCents }], charges: [...], rules: [...], plans: [...], payments: [{ PaymentID, Method, AmountCents, PaidOn, PayerName, Note, TakenByName, Status, UndoneAt, UndoneByName, UndoReason, ConfirmationNo, ConfirmationYear, ConfirmationMailedAt, TransactionID, StatementID, BankRef, CreatedByName, CreatedAt, AllocatedCents }], allocations: [{ AllocationID, PaymentID, CreditChargeID, ChargeID, AmountCents, Auto, Status, CreatedAt }], OwesLongDays, dunningPause, dunningSent, instalmentRequests, refunds, transfers (task 77) }. View owes: { View, member: { MemberID, ClubID, MemberNo, Name, Surname }, state: { Owes } }. View icon: { View, member, state: { FeeState: ok | warn | bad } }.' })
     async memberFees(@RequestID() requestID: string, @Param() param: FeeMemberIdParam, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET fees/members/:id => validationOK' });
         const d = (await this.fees.memberFees(requestID, uid(res), param.MemberID))['data'];
@@ -472,6 +472,8 @@ export class FeesController {
             // task 15: "owes long" is the club's warning step; the member's reminders: the pause (its reason: these two roles) and what went
             OwesLongDays: Number(pickRow(d, 'state')?.['OwesLongDays'] ?? OWES_LONG_DAYS),
             dunningPause: pickRow(d, 'dunningPause') ?? null, dunningSent: pickSet(d, 'dunningSent'),
+            // task 77: the payers' requests to pay in instalments, the credit paid back, the credit moved
+            instalmentRequests: pickSet(d, 'instalmentRequests'), refunds: pickSet(d, 'refunds'), transfers: pickSet(d, 'transfers'),
         });
     }
 
@@ -489,13 +491,15 @@ export class FeesController {
     @Get('/fees/mine/:MemberID')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ member: { MemberID, ClubID, ClubName, MemberNo, Name, Surname, Level, HasLeft }, state: { BalanceCents, OverdueCents, FeeState, CreditCents }, charges: [{ ChargeID, Kind, PlanName, Period, BaseCents, DiscountCents, AmountCents, PaidCents, DueDate, EntryDate, Model, Reference, Status, Overdue }], ledger: [...: EntryKind payment = a payment, PlanName its method], payee: { Name, Iban } | null (the club\'s account; "Plati" is GET /fees/mine/charges/:id/slip), payments: [{ PaymentID, Method, AmountCents, PaidOn, Status, ConfirmationNo, ConfirmationYear, AllocatedCents }] (task 14; a cash one\'s confirmation: GET /fees/mine/payments/:id/confirmation) }' })
+    @ApiOkResponse({ description: '{ member: { MemberID, ClubID, ClubName, MemberNo, Name, Surname, Level, HasLeft }, state: { BalanceCents, OverdueCents, FeeState, CreditCents }, charges: [{ ChargeID, Kind, PlanName, Period, BaseCents, DiscountCents, AmountCents, PaidCents, DueDate, EntryDate, Model, Reference, Status, Overdue }], ledger: [...: EntryKind payment = a payment, PlanName its method], payee: { Name, Iban } | null (the club\'s account; "Plati" is GET /fees/mine/charges/:id/slip), payments: [{ PaymentID, Method, AmountCents, PaidOn, Status, ConfirmationNo, ConfirmationYear, AllocatedCents }] (task 14; a cash one\'s confirmation: GET /fees/mine/payments/:id/confirmation), instalmentRequests: [{ RequestID, ChargeID, Parts, Note, Status, DecisionNote, DecidedAt, CreatedAt }] (task 77: the caller\'s own only), refunds: [{ RefundID, Method, AmountCents, Status, PaidOn, CreatedAt }] }' })
     async mineGet(@RequestID() requestID: string, @Param() param: FeeMemberIdParam, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET fees/mine/:id => validationOK' });
         const d = (await this.fees.mineGet(requestID, uid(res), param.MemberID))['data'];
         res.json({
             member: pickRow(d, 'member'), state: pickRow(d, 'state') ?? {}, charges: pickSet(d, 'charges'), ledger: pickSet(d, 'ledger'), payee: pickRow(d, 'payee'),
             payments: pickSet(d, 'payments'),
+            // task 77: the caller's OWN requests to pay in instalments (another guardian's are not sent), the credit paid back
+            instalmentRequests: pickSet(d, 'instalmentRequests'), refunds: pickSet(d, 'refunds'),
         });
     }
 }

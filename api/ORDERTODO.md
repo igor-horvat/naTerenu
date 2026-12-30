@@ -4,12 +4,18 @@ Travels inside every API archive (`bin/exportVersionToAWSgen.sh` refuses to pack
 lands in the home's root. The full story (first-time setup, DNS, SES, the buckets, the databases,
 where the field-encryption key is kept, vhosts, certificates, cron, the uptime check) is
 `docs/RUNBOOK-environments.md` in the repo; where this step sits in a release is the root
-`ORDERTODO.md` step 6 (the API first, then the console, the site and the web app); what has to
+`ORDERTODO.md` step 6 (the API first, then the two consoles, the site and the web app); what has to
 happen around it before the pilot club goes live is `../docs/GO-LIVE.md`.
 
-**Nothing is deployed yet** (2026-11-20): the domain `naterenu.app` exists since 2026-12-09 (its Route 53 zone:
-the runbook's §1, done), but no home exists on the box and the rest of the runbook is not carried out (root `ORDERTODO.md`). The deploy scripts name the Staronaut box
+**Dev is deployed, prod is not** (2026-12-23). Dev: 0.0.1 on 2026-12-18 (DB version 20), now API 0.0.2 on DB version 26, with
+its cron, backups and uptime script. Prod: the home, `.env`, database, DNS, vhosts and certificate are ready since 2026-12-18, but
+nothing is deployed there; it waits for the box's resize to `t3.medium` (`../docs/GO-LIVE.md` B). The deploy scripts name the Staronaut box
 (`EC2_HOST` / `EC2_KEY` in `bin/basicExports.sh` and `app/bin/basicExports.sh`).
+
+**The clubs' console's hosts (`klub.naterenu.app`, `klub.dev.naterenu.app`; tasks 75, 76) are not on the box yet**: their A
+records, vhosts, the certificate's two names and klub's first deploy are `docs/RUNBOOK-environments.md` §4b, done once BEFORE the
+release that ships them (the API's CORS for klub, our admin's console that sends a board there). After that, every release deploys
+klub beside admin (step 4 below).
 
 ## Before every deploy: the checks, on the laptop
 
@@ -55,15 +61,17 @@ what: `CLAUDE.md` › "Tests".
 
 ```
 cd ~/_mycode/naTerenu/api
-bash bin/exportVersionToAWSgen.sh                                # -> DEV  (~/naTerenu_dev)   api + srv + web + appweb
+bash bin/exportVersionToAWSgen.sh                                # -> DEV  (~/naTerenu_dev)   api + srv + klub + web + appweb
 printf 'prod\n' | TARGET=prod bash bin/exportVersionToAWSgen.sh  # -> PROD (~/naTerenu_prod); 'prod' typed for you
 ```
 
 `DRY_RUN=1` builds and packs everything and uploads nothing (checked for dev and prod on
-2026-11-13, task 27); `API_ONLY=1` ships the API alone, `SKIP_SRV=1` / `SKIP_WEB=1` /
-`SKIP_APPWEB=1` leave the console / the site / the app's web build out.
+2026-11-13, task 27; the five, 2026-12-23, task 76); `API_ONLY=1` ships the API alone, `SKIP_SRV=1` / `SKIP_KLUB=1` /
+`SKIP_WEB=1` / `SKIP_APPWEB=1` leave our admin's console / the clubs' console / the site / the app's web build out.
 
-## THIS release: the first one (0.0.1), DB version 20
+## The first deploy into a home (dev DONE 2026-12-18; prod still to come)
+
+For dev's next release go to *Every later release* below.
 
 A new home builds the schema from `mysql/tables/`, already at the current version
 (`mysql/currentDBversion.txt`): there is nothing to migrate. Follow `docs/RUNBOOK-environments.md`
@@ -136,15 +144,38 @@ bash bin/importInDBFromFile.sh -f mysql/transform/ver22_to_ver23.sql   # -> 23, 
 bash bin/importInDBFromFile.sh -f mysql/transform/ver23_to_ver24.sql   # -> 24, private lessons with a coach (72)
 bash bin/importInDBFromFile.sh -f mysql/transform/ver24_to_ver25.sql   # -> 25, the ladder and challenges (73)
 bash bin/importInDBFromFile.sh -f mysql/transform/ver25_to_ver26.sql   # -> 26, club tournaments (74)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver26_to_ver27.sql   # -> 27, one payment for several children, instalments, credits (77)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver27_to_ver28.sql   # -> 28, the membership card, QR check-in, attendance with no signal (78)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver28_to_ver29.sql   # -> 29, team matches: squads, lineups, the live score, statistics (79)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver29_to_ver30.sql   # -> 30, votes 1: the statute's rules, decision types, the voter roll (80)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver30_to_ver31.sql   # -> 31, votes 2: binding votes, secret ballots, the chain, the count (81)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver31_to_ver32.sql   # -> 32, votes 3: sessions, rounds, paper, proxies, the minutes (82)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver32_to_ver33.sql   # -> 33, volunteers: actions, sign-ups, hours, costs, confirmations, the report (83)
+bash bin/importInDBFromFile.sh -f mysql/transform/ver33_to_ver34.sql   # -> 34, the club's subscription: plans by feature, prices, payments, the read-only state (84)
 bash bin/saveProceduresInDB.sh                 # always
 bash bin/runWorkingToRunning.sh
 curl -s http://127.0.0.1:5191/api/v1/check/health   # prod: 5192 -- {"ok":true,"db":"ok","jobs":"ok","daily":"ok"}
 curl -s http://127.0.0.1:5191/api/v1/health         # prod: 5192 -- "version" = the archive's, "db":true, "schema" = currentDBversion.txt
 ```
 
-Each line only when the database is below its target (a database at 20 runs the last six; one below 17 runs 17's transform twice, as written: api/CLAUDE.md, Layout). The
-first release built version 20 directly (above); **the dev home (released 2026-12-18 at 20) needs only the last six, 21 (task
-69), 22 (task 70), 23 (task 71), 24 (task 72), 25 (task 73) and 26 (task 74)**, before the procedures and with the API stopped (`Sections.SportID` becomes NOT NULL: an old API's section
+Each line only when the database is below its target (a database at 20 runs the last fourteen; one below 17 runs 17's transform twice, as written: api/CLAUDE.md, Layout). The
+first release built version 20 directly (above); **the dev home is at 26 since 0.0.2 (2026-12-23), so its next release runs 27's, 28's, 29's, 30's, 31's, 32's, 33's and 34's lines** (task 84's 34 only adds: six tables -- `PlanFeatures`, `ClubSubscriptions`, `SubscriptionPrices`,
+`SubscriptionCounts`, `SubscriptionPayments`, `SubscriptionNotices` --, the view `ClubCover`, the `subscription_*` settings and a row per
+active club; `beta_all_free` is not touched, so no club notices; the procedures must follow at once; task 83's 33 only adds: seven tables -- `VolunteerActions`,
+`Volunteers`, `VolunteerSignups`, `VolunteerHours`, `VolunteerCosts`, `VolunteerConfirmations`, `VolunteerReminders` --, six alert types
+`volunteer_*`, the consent purpose `volunteering` and the treasury type `volunteer`; a club has no volunteers until its board makes an action;
+task 82's 32 only adds: nine tables -- `Assemblies`,
+`AssemblyItems`, `AssemblyAttendance`, `AssemblyProxies`, `AssemblyRounds`, `AssemblyRoundVoters`, `AssemblyPaperEntries`,
+`AssemblyMinutes`, `AssemblyFilings` --, `Votes.Mode` / `ParentVoteID` / `ItemSeq` / `RoundNo` and the status `postponed`,
+`VoteCasts.CastAs` `proxy` / `paper`, the statute bodies' online, tie and wait rules, the alert type `session_round`; every vote so
+far is `Mode 'vote'`; task 81's 31 only adds: seven tables -- `VoteProposals`, `VoteOptions`, `VoteFiles`, `VoteCasts`, `VoteBallots`,
+`VoteSecretBallots`, `VoteChain` --, columns on `Votes`, `StatuteBodies` and `Decisions`, the alert types `vote_reminder`,
+`vote_result`; task 80's 30 only adds: nine tables -- `ClubStatutes`, `StatuteBodies`, `StatuteDecisionTypes`, `ClubBodyMembers`, `Votes`, `VoteCounters`, `VoteRoll`, `VoteRollChanges`, `VoteObjections` --, the alert types `vote_called`, `vote_objection`, `vote_objection_decided`, `vote_cancelled` and the consent purpose `minor_vote`; a club has no rules and no votes until its president types them; task 79's 29 only adds: the tables `TeamMatches`, `TeamMatchPlayers` and `TeamMatchEvents`, `Clubs.MatchStatsMinAge` with the default 12, the alert types `match_called` and `match_result`, the sensitive-data log's context `squad`; an old match is a plain event until a coach opens it; task 78's 28 only adds too: the table
+`MemberCards`, `Attendance.Via` / `ScanMark` and `AttendanceChanges.Outcome` / `Via` / `PrevByUserID` / `PrevByName` / `PrevMarkedAt`,
+each with a default that says what every older row was: a tap, changed; task 77: it only adds -- six tables,
+the charges' instalment columns and three kinds, `Payments.GroupID` with the transaction's unique key widened by `MemberID`, the
+statement lines' family columns, the treasury type `refund`, two alert types, the three views replaced; nothing existing changes meaning: an old charge is not split, an old payment is one member's). It ran the last six,
+21 (task 69), 22 (task 70), 23 (task 71), 24 (task 72), 25 (task 73) and 26 (task 74), before the procedures and with the API stopped (`Sections.SportID` becomes NOT NULL: an old API's section
 insert would fail; 22 only adds: a place's kind `court`, its columns with defaults, the courts' and bookings' tables; 23 only adds too:
 the price rules and billing settings, the bookings' price columns, the charges' income type `court` and its treasury type; 24 and 25 only add:
 the lessons' tables and their view, then the ladder's six tables and seven alert types; 26 only adds too: the tournaments' six
@@ -182,6 +213,7 @@ bash bin/runWorkingToRunning.sh
 
 # 4. the static builds, in this order (their deploy scripts came in the API archive)
 bash bin/deploySrvVersion.sh "$(ls -t exports/srv_dev_*.tar.bz2 | head -1)"         # admin(.dev).naterenu.app
+bash bin/deploySrvVersion.sh --klub "$(ls -t exports/klub_dev_*.tar.bz2 | head -1)" # klub(.dev).naterenu.app (task 76; its first time: RUNBOOK §4b)
 bash bin/deployWebVersion.sh "$(ls -t exports/web_dev_*.tar.bz2 | head -1)"         # (dev.)naterenu.app
 bash bin/deployAppWebVersion.sh "$(ls -t exports/appweb_dev_*.tar.bz2 | head -1)"  # app(.dev).naterenu.app, the letters' host
 ```
@@ -189,8 +221,9 @@ bash bin/deployAppWebVersion.sh "$(ls -t exports/appweb_dev_*.tar.bz2 | head -1)
 Check (RUNBOOK §5, round 5's table): `curl -s https://api.dev.naterenu.app/api/v1/check` says
 `"ok":true` with the last daily step, `…/check/health` says `{"ok":true,"db":"ok","jobs":"ok","daily":"ok"}`;
 the boot log says `mail transport OK`, `field encryption: key #1 loaded`; `dev.naterenu.app`,
-`admin.dev.naterenu.app` and `app.dev.naterenu.app` answer 200; a club's sign-up link
-`https://app.dev.naterenu.app/k/<slug>/upis` opens the form; sign in to the console.
+`admin.dev.naterenu.app`, `klub.dev.naterenu.app` and `app.dev.naterenu.app` answer 200; a club's sign-up link
+`https://app.dev.naterenu.app/k/<slug>/upis` opens the form; a president signs in at `klub.dev.naterenu.app`, our admin
+at `admin.dev.naterenu.app` (RUNBOOK §4b step 6 has the whole check).
 
 The API binds to **127.0.0.1** only; each vhost proxies to `http://127.0.0.1:5191/` (dev) or
 `http://127.0.0.1:5192/` (prod) with WebSockets (the chat, "Plaćeno" at once and the attendance
@@ -204,7 +237,8 @@ RUNBOOK §6 adds the lines once (the hourly dump on the box, the nightly log cle
 dumps to `s3://staronaut-backups/naTerenu-<env>/daily/`). Run each once by hand first;
 `bash bin/backupDatabase.sh --verify` restores the newest dump and proves it works; *Restoring one*
 in §6 is the deliberate, by-hand restore. §7 is the uptime check (Route 53's, and
-`bin/uptimeCheck.sh` on the box mailing `UPTIME_MAIL_TO`: written, not installed).
+`bin/uptimeCheck.sh` on the box mailing `UPTIME_MAIL_TO`). Dev's four cron lines (the uptime script is one) are in since
+2026-12-18; prod's come with prod.
 
 ## Rollback
 
@@ -214,8 +248,9 @@ in §6 is the deliberate, by-hand restore. §7 is the uptime check (Route 53's, 
   cd ~/naTerenu_prod && P=$(ls -t exports/api_prod_*.tar.bz2 | sed -n 2p) && echo "back to $P" \
     && bash bin/prepareThatVersion.sh "$P" && bash bin/saveProceduresInDB.sh && bash bin/runWorkingToRunning.sh
   ```
-- **A front end:** `printf 'y\n' | bash bin/deploySrvVersion.sh --rollback` (also
-  `deployWebVersion.sh`, `deployAppWebVersion.sh`), from the home you deployed to.
+- **A front end:** `printf 'y\n' | bash bin/deploySrvVersion.sh --rollback` (the clubs' console:
+  `printf 'y\n' | bash bin/deploySrvVersion.sh --klub --rollback`; also `deployWebVersion.sh`, `deployAppWebVersion.sh`), from
+  the home you deployed to.
 - **A transform** is not undone: restore the dump `backupDatabase.sh` made just before the release
   (RUNBOOK › Rollback). **Payments matched and cash entries numbered after that dump would be
   lost**: never restore over a day the clubs worked; fix forward instead.

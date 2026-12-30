@@ -46,6 +46,9 @@ MyProc:BEGIN
     IF mysource = 'payment' THEN
         SELECT 117930 AS exit_code; LEAVE MyProc;
     END IF;
+    IF mysource = 'refund' THEN
+        SELECT 118181 AS exit_code; LEAVE MyProc;   -- task 77: a credit paid back is cancelled on the member's card
+    END IF;
     IF myof > 0 OR myby > 0 THEN
         SELECT 117929 AS exit_code; LEAVE MyProc;
     END IF;

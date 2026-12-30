@@ -4,23 +4,28 @@ import type { ApiResponse, AuthTokens } from '@library/types';
 import { getDeviceInfo } from '@/utils/deviceInfo';
 import { clearReauth } from '@/utils/reauth';
 import i18n from '@/i18n';
-import type { MyClubs } from '@library/services/clubsService';
+import { isBoardOf, type MyClubs } from '@library/services/clubsService';
+import { IS_KLUB, type ConsoleKind } from '@/environment/console';
 
 // Web counterpart of @library/providers/AuthProvider, which is AsyncStorage +
 // Keychain + expo-device and therefore native-only.
 //
 // Two things make this materially different from the mobile one, not just a port:
 //
-//  1. THE CONSOLE'S GATE (Na Terenu, task 03). The console is for our admin
-//     (Users.Role 0; Role 1 sees the platform screens), and for a club's BOARD:
-//     president, treasurer, secretary (PLAN §2.5) -- a role per (user, club), never
-//     in the token. POST /login authenticates anyone with valid credentials, so
-//     authorisation is a separate step: Role <= 1 passes; anybody else passes only if
-//     GET /clubs lists a club where they hold a club role. A coach or a team manager
-//     passes too, and lands on the "the console is for the board; open the app" page
-//     (RequireConsole, screens/club/AppOnlyScreen). Everybody else -- a parent, a
-//     player -- gets a clear refusal, the session just made is revoked on the server,
-//     and nothing is persisted.
+//  1. THE CONSOLE'S GATE (Na Terenu, task 03; by the build since task 75,
+//     environment/console.ts). A club role is per (user, club), never in the token, and
+//     POST /login authenticates anyone with valid credentials, so authorisation is a
+//     separate step, GET /clubs with the new token:
+//
+//       account                            klub (the clubs')            admin (ours)
+//       president, treasurer, secretary    in                           refused, link to klub
+//       coach, team manager (no board)     in, lands on /app-only       refused, /app-only's words
+//       ours (Role <= 1), on no board      refused, link to admin       in
+//       ours and on a board                in, only their own clubs     in, without the club menu
+//       parent, player                     refused, today's words       refused, today's words
+//
+//     Every refusal revokes the session it just made on the server and stores nothing.
+//     The API stays the real boundary: these only decide what a browser is shown.
 //
 //  2. NO TOKEN REFRESH. The API only issues a refresh token when
 //     cookie.useSecretCookie is true, and it is false in every profile
@@ -80,11 +85,17 @@ export interface AdminUser {
     themeID: number | null;
 }
 
+/**
+ * The sign-in's answer. A refusal may name where this account belongs (task 75): `goTo` the other console (the login screen
+ * links to it), `appOnly` a coach or a team manager on admin (the login screen says /app-only's words).
+ */
+export type LoginResult = ApiResponse<AdminUser> & { goTo?: ConsoleKind; appOnly?: boolean };
+
 interface AuthContextType {
     user: AdminUser | null;
     isLoading: boolean;
     isAuthenticated: boolean;
-    login: (email: string, password: string) => Promise<ApiResponse<AdminUser>>;
+    login: (email: string, password: string) => Promise<LoginResult>;
     logout: () => void;
     /** Warning the API attached to a successful login (e.g. password about to expire). */
     loginNotice: string | null;
@@ -270,7 +281,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         window.dispatchEvent(new Event('mousedown'));
     }, []);
 
-    const login = useCallback(async (email: string, password: string): Promise<ApiResponse<AdminUser>> => {
+    const login = useCallback(async (email: string, password: string): Promise<LoginResult> => {
         setIsLoading(true);
         setLoginNotice(null);
         try {
@@ -299,20 +310,29 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
             const role = Number(data.Role);
 
-            // THE GATE. Credentials were fine; may this account be here? Role <= 1 yes;
-            // anybody else only with a club role somewhere (GET /clubs, with the new
-            // token sent explicitly -- nothing is handed to the API client yet). A refused
-            // login revokes the session it just made and stores nothing.
-            if (!isAdminRole(role)) {
-                const auth = { Authorization: `Bearer ${data.Token}` };
+            // THE GATE (the table at the top). Credentials were fine; may this account be here, in THIS build? GET /clubs
+            // with the new token sent explicitly -- nothing is handed to the API client yet. A refusal revokes the session
+            // it just made and stores nothing.
+            const auth = { Authorization: `Bearer ${data.Token}` };
+            const refuse = (result: LoginResult): LoginResult => {
+                void post('/api/v1/user/sessions/current/revoke', {}, auth, { timeoutMs: 5000 });
+                return result;
+            };
+            if (IS_KLUB || !isAdminRole(role)) {
                 const mine = await get<MyClubs>('/api/v1/clubs', auth);
-                const manages = mine.success && (mine.data?.clubs ?? []).length > 0;
-                if (!manages) {
-                    void post('/api/v1/user/sessions/current/revoke', {}, auth, { timeoutMs: 5000 });
-                    return {
-                        success: false,
-                        error: mine.success ? i18n.t('srv:shell.notAllowed') : (mine.error ?? i18n.t('common.error', { ns: 'srv' })),
-                    };
+                if (!mine.success) return refuse({ success: false, error: mine.error ?? i18n.t('common.error', { ns: 'srv' }) });
+                const clubs = mine.data?.clubs ?? [];
+                const onBoard = clubs.some(isBoardOf);
+                if (IS_KLUB) {
+                    // A board role: in (our admin too, for those clubs). A coach / team manager: in, RequireConsole sends
+                    // them to /app-only. Our admin on no board: refused, to admin. Anybody else: today's words.
+                    if (!onBoard && isAdminRole(role)) return refuse({ success: false, error: i18n.t('srv:klubBrand.oursGoAdmin'), goTo: 'staff' });
+                    if (clubs.length === 0) return refuse({ success: false, error: i18n.t('srv:shell.notAllowed') });
+                } else {
+                    // Ours only: a board goes to klub, a coach / team manager reads /app-only's words, anybody else today's.
+                    if (onBoard) return refuse({ success: false, error: i18n.t('srv:staffBrand.boardGoKlub'), goTo: 'klub' });
+                    if (clubs.length > 0) return refuse({ success: false, error: i18n.t('srv:appOnly.body'), appOnly: true });
+                    return refuse({ success: false, error: i18n.t('srv:shell.notAllowed') });
                 }
             }
 

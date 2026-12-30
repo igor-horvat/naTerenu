@@ -5,6 +5,10 @@ import { join } from 'path';
 import { type ThrowawayMysql, describeWithMysql, startThrowawayMysql } from '../../../common/testing/throwawayMysql.helperspec';
 import { CLUB_FEATURES, SPORT_KINDS, clubFeatures } from './clubRules';
 
+/** The racket six (tasks 70-74) and the team's matches (task 79): which kind offers which. */
+const RACKET = CLUB_FEATURES.filter((f) => f.kinds.includes('racket'));
+const TEAM = CLUB_FEATURES.filter((f) => f.kinds.includes('team'));
+
 const API_ROOT = join(__dirname, '../../../..');
 
 /**
@@ -124,7 +128,7 @@ describeWithMysql('the sports list and what each sport switches on, on the real 
                 compared += 1;
             }
         }
-        expect(compared).toBe(16 * 64);
+        expect(compared).toBe(16 * (1 << CLUB_FEATURES.length));   // 16 * 128 since task 79's seventh
     });
 
     it('ClubFeatureCheck: 0 only when on; 118035 unknown, 118036 not offered, 118037 offered but off or not built', async () => {
@@ -134,8 +138,11 @@ describeWithMysql('the sports list and what each sport switches on, on the real 
         await section(football, 'nogomet', 'Nogomet');
         expect(await featureCheck(tennis, 'nonsense')).toBe(118035);
         expect(await featureCheck(football, 'courts')).toBe(118036);
-        // offered and on by default: a built one answers 0 (courts and booking since task 70), one still to come 118037
-        for (const f of CLUB_FEATURES) expect({ f: f.key, code: await featureCheck(tennis, f.key) }).toEqual({ f: f.key, code: f.task === 0 ? 0 : 118037 });
+        // offered and on by default: a built one answers 0 (courts and booking since task 70), one still to come 118037; a feature
+        // of the other kind 118036 (task 79: the team's matches to a tennis club, the racket six to a football club)
+        for (const f of RACKET) expect({ f: f.key, code: await featureCheck(tennis, f.key) }).toEqual({ f: f.key, code: f.task === 0 ? 0 : 118037 });
+        for (const f of TEAM) expect({ f: f.key, code: await featureCheck(tennis, f.key) }).toEqual({ f: f.key, code: 118036 });
+        for (const f of TEAM) expect({ f: f.key, code: await featureCheck(football, f.key) }).toEqual({ f: f.key, code: 0 });
     });
 
     it('ClubFeatureSet: the president only, an offered feature only; the row answers what it was; a closed club takes no switch', async () => {
@@ -161,27 +168,27 @@ describeWithMysql('the sports list and what each sport switches on, on the real 
         expect((await call('ClubFeatureSet', [pres, club, 'ladder', 0])).exit).toBe(117003);
     });
 
-    it('THE DEMO: TK Primjer is offered the six racket features (courts and booking on, the rest "dolazi sa zadatkom N"), NK Primjer none; ClubGet and ClubsMine carry them', async () => {
+    it('THE DEMO: TK Primjer is offered the six racket features (courts and booking on, the rest "dolazi sa zadatkom N"), NK Primjer the team\'s matches (task 79); ClubGet and ClubsMine carry them', async () => {
         const tk = Number((await rows("SELECT `ClubID` FROM `Clubs` WHERE `Slug` = 'tk-primjer'"))[0]?.['ClubID'] ?? 0);
         const nk = Number((await rows("SELECT `ClubID` FROM `Clubs` WHERE `Slug` = 'nk-primjer'"))[0]?.['ClubID'] ?? 0);
         expect(tk).toBeGreaterThan(0);
         expect(nk).toBeGreaterThan(0);
         const tkf = (await features(tk)).filter((r) => Number(r['Offered']) === 1);
-        expect(tkf.map((r) => [r['Feature'], Number(r['Task']), Number(r['IsOn'])])).toEqual(CLUB_FEATURES.map((f) => [f.key, f.task, f.task === 0 ? 1 : 0]));
-        expect((await features(nk)).filter((r) => Number(r['Offered']) === 1)).toEqual([]);
+        expect(tkf.map((r) => [r['Feature'], Number(r['Task']), Number(r['IsOn'])])).toEqual(RACKET.map((f) => [f.key, f.task, f.task === 0 ? 1 : 0]));
+        expect((await features(nk)).filter((r) => Number(r['Offered']) === 1).map((r) => [r['Feature'], Number(r['IsOn'])])).toEqual(TEAM.map((f) => [f.key, 1]));
         // the president of each: GET /clubs/:id's `features` (the offered ones), GET /clubs' `features` and `sports`
         const presOf = async (clubID: number): Promise<number> => Number((await rows("SELECT `UserID` FROM `ClubRoles` WHERE `ClubID` = ? AND `Role` = 'president' AND `Active` = 1 LIMIT 1", [clubID]))[0]['UserID']);
         const tkPres = await presOf(tk);
         const got = await call('ClubGet', [tkPres, tk]);
         expect(got.exit).toBe(0);
-        expect((got['features'] ?? []).map((r) => r['Feature'])).toEqual(CLUB_FEATURES.map((f) => f.key));
+        expect((got['features'] ?? []).map((r) => r['Feature'])).toEqual(RACKET.map((f) => f.key));
         expect((got['sections'] ?? []).map((r) => [r['SportCode'], r['SportKind'], r['SportNameEn']])).toEqual([['tenis', 'racket', 'Tennis']]);
         const mine = await call('ClubsMine', [tkPres]);
-        expect((mine['features'] ?? []).filter((r) => Number(r['ClubID']) === tk).map((r) => r['Feature'])).toEqual(CLUB_FEATURES.map((f) => f.key));
+        expect((mine['features'] ?? []).filter((r) => Number(r['ClubID']) === tk).map((r) => r['Feature'])).toEqual(RACKET.map((f) => f.key));
         expect((mine['sports'] ?? []).filter((r) => Number(r['ClubID']) === tk).map((r) => r['Code'])).toEqual(['tenis']);
         const nkPres = await presOf(nk);
         const nkGet = await call('ClubGet', [nkPres, nk]);
-        expect(nkGet['features'] ?? []).toEqual([]);
+        expect((nkGet['features'] ?? []).map((r) => r['Feature'])).toEqual(TEAM.map((f) => f.key));
         expect((nkGet['sections'] ?? []).map((r) => r['SportCode'])).toEqual(['nogomet']);
     });
 
@@ -243,7 +250,8 @@ describeWithMysql('the sports list and what each sport switches on, on the real 
         expect((await save(pres, tID, sport['tenis'], '', 6, 0)).exit).toBe(0);
         expect((await features(club)).filter((r) => Number(r['Offered']) === 1).length).toBe(CLUB_FEATURES.length);   // Padel still
         expect((await save(pres, Number(p['section'][0]['SectionID']), sport['padel'], '', 3, 0)).exit).toBe(0);
-        expect((await features(club)).filter((r) => Number(r['Offered']) === 1)).toEqual([]);
+        // Košarka and Nogomet (above) are still active: the team's matches only (task 79)
+        expect((await features(club)).filter((r) => Number(r['Offered']) === 1).map((r) => r['Feature'])).toEqual(TEAM.map((f) => f.key));
         // switched back on: the sport's one active section again
         expect((await save(pres, tID, sport['tenis'], '', 6, 1)).exit).toBe(0);
     });
@@ -278,8 +286,8 @@ describeWithMysql('the sports list and what each sport switches on, on the real 
         expect((ok['sections'] ?? []).map((r) => [Number(r['SportID']), r['Sport'], Number(r['MedicalMonths'])]))
             .toEqual([[sport['tenis'], 'Tenis', 12], [sport['ostalo'], 'Pickleball', 12]]);
         expect((await rows('SELECT `Status` FROM `Clubs` WHERE `ClubID` = ?', [clubID]))[0]['Status']).toBe('setup');
-        // the club is offered the racket six at once
-        expect((await features(clubID)).filter((r) => Number(r['Offered']) === 1).map((r) => r['Feature'])).toEqual(CLUB_FEATURES.map((f) => f.key));
+        // the club is offered the racket six at once (Pickleball under Ostalo offers nothing)
+        expect((await features(clubID)).filter((r) => Number(r['Offered']) === 1).map((r) => r['Feature'])).toEqual(RACKET.map((f) => f.key));
         // the list of clubs filters by a sport and names them in both languages
         const clubs = await call('AdminClubsList', [admin, '', '', sport['tenis']]);
         const row = clubs['clubs'].find((r) => Number(r['ClubID']) === clubID);
@@ -323,8 +331,8 @@ describeWithMysql('the sports list and what each sport switches on, on the real 
         expect(s.exit).toBe(0);
         expect((await save(admin, id, 'kriket', 'Kriket (palica)', 'Cricket', 'racket', 12)).exit).toBe(0);
         expect((await rows('SELECT `Sport` FROM `Sections` WHERE `SectionID` = ?', [Number(s['section'][0]['SectionID'])]))[0]['Sport']).toBe('Kriket (palica)');
-        // the kind decides what the club is offered
-        expect((await features(club)).filter((r) => Number(r['Offered']) === 1).length).toBe(CLUB_FEATURES.length);
+        // the kind decides what the club is offered (racket: the six)
+        expect((await features(club)).filter((r) => Number(r['Offered']) === 1).length).toBe(RACKET.length);
         const listed = await call('AdminSportsList', [admin]);
         expect(listed['sports'].find((r) => Number(r['SportID']) === id)).toMatchObject({ Sections: 1, Clubs: 1, Kind: 'racket' });
         expect((await call('AdminSportsList', [pres])).exit).toBe(115203);

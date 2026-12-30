@@ -41,17 +41,29 @@ MyProc:BEGIN
         IFNULL((SELECT k.`CreditCents` FROM `MemberCredits` k WHERE k.`MemberID` = _MemberID LIMIT 1), 0) AS `CreditCents`;
     SELECT 'charges' AS _set, ch.`ChargeID`, ch.`Kind`, ch.`PlanName`, ch.`Period`, ch.`BaseCents`, ch.`DiscountCents`, ch.`AmountCents`, ch.`PaidCents`,
         ch.`DueDate`, ch.`EntryDate`, ch.`Model`, ch.`Reference`, ch.`Status`,
-        IF(ch.`Status` IN ('open', 'partly') AND ch.`Kind` <> 'opening_credit' AND ch.`DueDate` < CURDATE(), 1, 0) AS `Overdue`
-        FROM `Charges` ch WHERE ch.`MemberID` = _MemberID
+        IF(ch.`Status` IN ('open', 'partly') AND ch.`Kind` IN ('fee', 'opening') AND ch.`DueDate` < CURDATE(), 1, 0) AS `Overdue`,
+        ch.`Instalments`, ch.`InstalmentNo`, ch.`InstalmentOfChargeID`,
+        -- task 77: whether the payer may ask to pay it in instalments (InstalmentRequestAdd's 118167; the plan's id is not sent)
+        IF(((ch.`Kind` = 'fee' AND IFNULL(ch.`FeePlanID`, 0) > 0) OR ch.`Kind` = 'opening') AND ch.`Status` IN ('open', 'partly')
+           AND ch.`Instalments` = 0 AND ch.`InstalmentNo` = 0, 1, 0) AS `MayAskInstalments`
+        FROM `Charges` ch WHERE ch.`MemberID` = _MemberID AND ch.`Kind` IN ('fee', 'opening', 'opening_credit')
         ORDER BY (ch.`Status` IN ('open', 'partly')) DESC, ch.`DueDate` DESC, ch.`ChargeID` DESC;
     SELECT 'ledger' AS _set, l.`EntryDate`, l.`EntryKind`, l.`RefID`, l.`PlanName`, l.`Period`, l.`DueDate`, l.`Status`, l.`DebitCents`, l.`CreditCents`,
         CAST(SUM(l.`DebitCents` - l.`CreditCents`) OVER (ORDER BY l.`EntryDate`, l.`EntryKind`, l.`RefID`) AS SIGNED) AS `BalanceCents`
         FROM `MemberLedger` l WHERE l.`MemberID` = _MemberID
         ORDER BY l.`EntryDate`, l.`EntryKind`, l.`RefID`;
-    SELECT 'payments' AS _set, p.`PaymentID`, p.`Method`, p.`AmountCents`, p.`PaidOn`, p.`Status`, p.`ConfirmationNo`, p.`ConfirmationYear`,
+    SELECT 'payments' AS _set, p.`PaymentID`, p.`Method`, p.`AmountCents`, p.`PaidOn`, p.`Status`,
+        IFNULL(p.`ConfirmationNo`, g.`ConfirmationNo`) AS `ConfirmationNo`, IFNULL(p.`ConfirmationYear`, g.`ConfirmationYear`) AS `ConfirmationYear`, p.`GroupID`,
         CAST(IFNULL((SELECT SUM(a.`AmountCents`) FROM `PaymentAllocations` a WHERE a.`PaymentID` = p.`PaymentID` AND a.`Status` = 'active'), 0) AS UNSIGNED) AS `AllocatedCents`
-        FROM `Payments` p WHERE p.`MemberID` = _MemberID
+        FROM `Payments` p LEFT JOIN `PaymentGroups` g ON g.`GroupID` = p.`GroupID` WHERE p.`MemberID` = _MemberID
         ORDER BY p.`PaidOn` DESC, p.`PaymentID` DESC;
+    -- task 77: the caller's OWN requests to pay in instalments (another guardian's words are not shown), and the credit paid back
+    SELECT 'instalmentRequests' AS _set, r.`RequestID`, r.`ChargeID`, r.`Parts`, r.`Note`, r.`Status`, r.`DecisionNote`, r.`DecidedAt`, r.`CreatedAt`
+        FROM `InstalmentRequests` r WHERE r.`MemberID` = _MemberID AND r.`AskedByUserID` = _UserID
+        ORDER BY r.`RequestID` DESC LIMIT 20;
+    SELECT 'refunds' AS _set, cr.`RefundID`, cr.`Method`, cr.`AmountCents`, cr.`Status`, cr.`PaidOn`, cr.`CreatedAt`
+        FROM `CreditRefunds` cr WHERE cr.`MemberID` = _MemberID AND cr.`Status` <> 'cancelled'
+        ORDER BY cr.`RefundID` DESC LIMIT 20;
     -- WHERE TO PAY, until task 13 brings the slip: the club's default account, with the holder's
     -- name exactly as the bank has it (Verification of Payee checks it). No row = no account yet.
     SELECT 'payee' AS _set, IF(b.`HolderName` <> '', b.`HolderName`, c.`LegalName`) AS `Name`, b.`Iban`

@@ -11,6 +11,7 @@ MyProc:BEGIN
     -- ONE PLACE (backgroundRules.ts backgroundStatus is the twin). Into tmpBgStatus, one row per account:
     --   Why        coach | team_manager  an active role on a current group WITH MINORS (ClubMinorGroupsFill): by the role
     --              added                 on the president's list (BackgroundAdded: a volunteer, a driver, ...)
+    --              volunteer             signed up or accepted on a volunteers' action with children (task 83, §4.28 step 4)
     --              former                neither, but with a check or an open ban in the club (kept on the list: not counted)
     --   Groups     the groups with minors of the role; AddedKind / BgPersonID the list's row
     --   CheckID, IssuedOn, NextCheckOn, DaysLeft   the latest ISSUED, CLEAR check (DaysLeft = NextCheckOn - the day)
@@ -57,6 +58,18 @@ MyProc:BEGIN
         WHERE b.`ClubID` = _ClubID AND b.`EndedAt` IS NULL;
     UPDATE `tmpBgStatus` t INNER JOIN `BackgroundAdded` b ON b.`ClubID` = _ClubID AND b.`UserID` = t.`UserID` AND b.`EndedAt` IS NULL
         SET t.`AddedKind` = b.`Kind`, t.`BgPersonID` = b.`BgPersonID`;
+    -- 2b. a volunteer on an action with children (task 83, PLAN §4.28 step 4; Zakon o volonterstvu čl. 10, 27(2)-(3)): signed up or
+    --     accepted on an action of the club that is not cancelled and has not ended -- the member's own account or the account itself
+    INSERT IGNORE INTO `tmpBgStatus` (`UserID`, `Why`)
+        SELECT DISTINCT IFNULL(v.`UserID`, p.`UserID`), 'volunteer'
+        FROM `VolunteerSignups` s
+        INNER JOIN `VolunteerActions` a ON a.`ActionID` = s.`ActionID` AND a.`ClubID` = _ClubID AND a.`WithChildren` = 1 AND a.`Status` <> 'cancelled'
+                   AND a.`EndsOn` >= myasof
+        INNER JOIN `Volunteers` v ON v.`VolunteerID` = s.`VolunteerID`
+        LEFT JOIN `ClubMembers` m ON m.`MemberID` = v.`MemberID`
+        LEFT JOIN `Persons` p ON p.`PersonID` = m.`PersonID`
+        INNER JOIN `Users` u ON u.`UserID` = IFNULL(v.`UserID`, p.`UserID`) AND u.`DeletedAt` IS NULL
+        WHERE s.`ClubID` = _ClubID AND s.`Status` IN ('signed', 'accepted');
     -- 3. the others with a record here
     INSERT IGNORE INTO `tmpBgStatus` (`UserID`, `Why`)
         SELECT DISTINCT b.`UserID`, 'former' FROM `BackgroundChecks` b INNER JOIN `Users` u ON u.`UserID` = b.`UserID` AND u.`DeletedAt` IS NULL

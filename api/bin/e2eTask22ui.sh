@@ -7,9 +7,9 @@
 #   * the app's "Klub" › Blagajna (the web build) as the treasurer: the balance, a quick cash expense -> ISPLATNICA I-2/<year>;
 #   * the secretary has no Blagajna in the console's menu.
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask22ui.sh
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask22ui.sh
 #
-# Needs the console's CODE build on 4973 (npm run build:code) and the app's web build on 4975 (npm run build:web). Writes to the
+# Needs the clubs' console's CODE build on 4976 (npm run build:klub:code) and the app's web build on 4975 (npm run build:web). Writes to the
 # local database (accounts e2e22u-<run>-*@example.com, the club "E22U <run>"). Screenshots in /tmp/nt22/shots.
 # ---------------------------------------------------------------------------
 source $(dirname ${0})"/basicExports.sh" || exit 1
@@ -43,7 +43,7 @@ iban(){ node -e 'const b=process.argv[1];let r=0;for(const c of b+"172700")r=(r*
 PW='Proba2026x'
 E(){ echo "e2e22u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt22/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y); TODAY=$(date +%Y-%m-%d)
 
@@ -65,9 +65,9 @@ cs(){ echo "{\"click\":\"$1\"}"; }
 spa(){ echo "{\"eval\":\"(history.pushState({}, '', '$1'), window.dispatchEvent(new PopStateEvent('popstate')), true)\",\"as\":\"_\"}"; }
 # a React-controlled <select>: the value through the native setter, then 'change'
 sel(){ echo "{\"eval\":\"(() => { const el = document.querySelector('$(T $1)'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, '$2'); el.dispatchEvent(new Event('change', { bubbles: true })); return el.value; })()\",\"as\":\"sel_$1\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
-for u in "$APP" "$SRV"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 
 echo "== run $RUN  (today $TODAY)"
 echo "== 0. an active club with its account; the treasurer and the secretary"

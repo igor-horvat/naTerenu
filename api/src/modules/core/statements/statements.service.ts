@@ -52,6 +52,9 @@ export class StatementsService {
     }
     payment(r: string, userID: number, paymentID: number) { return this.call(r, 'ClubPaymentGet', [userID, paymentID]); }
     paymentMine(r: string, userID: number, paymentID: number) { return this.call(r, 'MemberPaymentGet', [userID, paymentID]); }
+    /** Task 77: a payment of a family group prints the GROUP's one confirmation (its number is the group's). */
+    group(r: string, userID: number, groupID: number) { return this.call(r, 'ClubPaymentGroupGet', [userID, groupID]); }
+    groupMine(r: string, userID: number, groupID: number) { return this.call(r, 'PaymentGroupMineGet', [userID, groupID]); }
     undo(r: string, userID: number, paymentID: number, reason: string) { return this.call(r, 'ClubPaymentUndo', [userID, paymentID, reason]); }
     cash(r: string, userID: number, memberID: number, c: { AmountCents: number; Allocations?: Array<{ ChargeID: number; AmountCents: number }>;
         PayerName?: string; PaidOn?: string; Note?: string }) {

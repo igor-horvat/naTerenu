@@ -408,11 +408,10 @@ describe('the statutory members list for a day (Zakon o udrugama Äl. 12; PLAN Â
         expect(leftDateOn(m, '2026-11-01')).toBe('2026-10-15');
     });
 
-    it('the proc applies the same rule, for the president and the secretary, as an Uprava feature, never for a day to come', () => {
+    it('the proc applies the same rule, for the president and the secretary, in every plan (the list is the law: task 84), never for a day to come', () => {
         expect(reg).toMatch(/AND \(m\.`JoinedDate` IS NULL OR m\.`JoinedDate` <= myday\)\s+AND \(myformer = 1 OR m\.`LeftDate` IS NULL OR m\.`LeftDate` > myday\)/);
         expect(reg).toMatch(/IF\(m\.`LeftDate` IS NOT NULL AND m\.`LeftDate` <= myday, m\.`LeftDate`, NULL\) AS `LeftDate`/);
-        expect(reg).toMatch(/CALL `ClubPlanCheck`\(_ClubID, 2, mycode\);/);                             // -> ClubEffectivePlanGet (free now)
-        expect(strip(proc('Clubs', 'ClubPlanCheck'))).toMatch(/CALL `ClubEffectivePlanGet`\(_ClubID, myplan\);/);
+        expect(reg).not.toMatch(/CALL `ClubPlanCheck`/);
         expect(reg).toMatch(/IF myday > CURDATE\(\) OR myday < '1900-01-01' THEN\s+SELECT 117515 AS exit_code/);
     });
 

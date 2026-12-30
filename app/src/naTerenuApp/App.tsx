@@ -29,6 +29,9 @@ import ConsentsScreen from './screens/ConsentsScreen';
 import FeesScreen from './screens/FeesScreen';
 import SlipScreen from './screens/SlipScreen';
 import KlubCashScreen from './screens/KlubCashScreen';
+import KlubCashFamilyScreen from './screens/KlubCashFamilyScreen';
+import FamilySlipScreen from './screens/FamilySlipScreen';
+import CardsScreen from './screens/CardsScreen';
 import KlubDebtorsScreen from './screens/KlubDebtorsScreen';
 import KlubObligationsScreen from './screens/KlubObligationsScreen';
 import KlubTreasuryScreen from './screens/KlubTreasuryScreen';
@@ -47,6 +50,8 @@ import LadderScreen from './screens/LadderScreen';
 import TournamentsScreen from './screens/TournamentsScreen';
 import TournamentMatchScreen from './screens/TournamentMatchScreen';
 import KlubTournamentsScreen from './screens/KlubTournamentsScreen';
+import TeamMatchScreen from './screens/TeamMatchScreen';
+import KlubMatchesScreen from './screens/KlubMatchesScreen';
 import ChallengeScreen from './screens/ChallengeScreen';
 import LessonScreen from './screens/LessonScreen';
 import LessonsScreen from './screens/LessonsScreen';
@@ -106,9 +111,14 @@ import KlubPollsScreen from './screens/KlubPollsScreen';
 import KlubPollFormScreen from './screens/KlubPollFormScreen';
 import DecisionsScreen from './screens/DecisionsScreen';
 import DecisionScreen from './screens/DecisionScreen';
+import VotesScreen from './screens/VotesScreen';
+import VoteScreen from './screens/VoteScreen';
+import VolunteeringScreen from './screens/VolunteeringScreen';
+import VolunteerActionScreen from './screens/VolunteerActionScreen';
 import { useClubAnnouncementsStore } from './stores/useClubAnnouncementsStore';
 import { AttendanceOutboxRunner } from './components/AttendanceOutboxRunner';
 import { pendingCount, useAttendanceOutboxStore } from './stores/useAttendanceOutboxStore';
+import { matchTapsWaiting, useTeamMatchOutboxStore } from './stores/useTeamMatchOutboxStore';
 import AttendanceSheetScreen from './screens/AttendanceSheetScreen';
 import KlubAttendanceScreen from './screens/KlubAttendanceScreen';
 import { useAppLinks } from './hooks/useAppLinks';
@@ -206,6 +216,8 @@ function AppContent() {
     // Task 25: Početna in one call (GET /home/mine).
     const { loadHome } = useHome();
     const unsentAttendance = useAttendanceOutboxStore((s) => Object.values(s.sheets).reduce((n, x) => n + pendingCount(x), 0));
+    // task 79: a match's taps still on the phone are lost by a sign-out as well
+    const unsentMatchTaps = useTeamMatchOutboxStore((s) => matchTapsWaiting(s.matches));
     const mode = useAppModeStore((s) => s.mode);
     const tabs = useFooterTabs();
     const {
@@ -787,7 +799,7 @@ function AppContent() {
             <DialogScreen
                 title={t('logout.title')}
                 // task 17: a sign-out wipes this phone's data, the attendance taps that did not reach the club too
-                message={unsentAttendance > 0 ? `${t('logout.body')} ${t('attendance.logoutUnsent', { n: unsentAttendance })}` : t('logout.body')}
+                message={[t('logout.body'), unsentAttendance > 0 ? t('attendance.logoutUnsent', { n: unsentAttendance }) : '', unsentMatchTaps > 0 ? t('match.logoutUnsent', { n: unsentMatchTaps }) : ''].filter(Boolean).join(' ')}
                 variant="question"
                 primaryAction={{
                     label: t('logout.confirm'),
@@ -954,7 +966,13 @@ function AppContent() {
                 );
             // Task 14: cash for a fee; task 62 on the one-hand blocks (Što je ovo?).
             case 'klubCash':
-                return <KlubCashScreen memberID={s.memberID} onClose={popScreen} onOpenWhatIs={screenProps.onOpenWhatIs} onOpenHelp={onOpenHelp} />;
+                return (
+                    <KlubCashScreen memberID={s.memberID} onClose={popScreen} onOpenFamily={(memberID) => pushScreen({ screen: 'klubCashFamily', memberID })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs} onOpenHelp={onOpenHelp} />
+                );
+            // Task 77: Naplata za cijelu obitelj (one cash entry for brothers and sisters, one confirmation; Naplata u gotovini's row).
+            case 'klubCashFamily':
+                return <KlubCashFamilyScreen memberID={s.memberID} onClose={popScreen} onOpenWhatIs={screenProps.onOpenWhatIs} onOpenHelp={onOpenHelp} />;
             // Task 15: who owes; task 62 on the one-hand blocks (Što je ovo?).
             case 'klubDebtors':
                 return (
@@ -1005,6 +1023,7 @@ function AppContent() {
                         onOpenEvent={(eventID, date) => pushScreen({ screen: 'event', eventID, date })}
                         onOpenEventForm={(eventID, date) => pushScreen({ screen: 'klubEventForm', eventID, date })}
                         onOpenAttendance={(eventID, date) => pushScreen({ screen: 'attendance', eventID, date })}
+                        onOpenMatch={(eventID, date) => pushScreen({ screen: 'teamMatch', eventID, date })}
                         onOpenWhatIs={screenProps.onOpenWhatIs}
                         onOpenHelp={onOpenHelp}
                     />
@@ -1136,6 +1155,28 @@ function AppContent() {
                         onOpenHelp={onOpenHelp}
                     />
                 );
+            // Task 79: one team match (Termin's Utakmica tile, "Klub" › Utakmice, an alert), and "Klub" ☰ › Utakmice.
+            case 'teamMatch':
+                return (
+                    <TeamMatchScreen
+                        eventID={s.eventID}
+                        date={s.date}
+                        teamMatchID={s.teamMatchID}
+                        onClose={popScreen}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            case 'klubMatches':
+                return (
+                    <KlubMatchesScreen
+                        onClose={popScreen}
+                        onOpenMatch={(eventID, date) => pushScreen({ screen: 'teamMatch', eventID, date })}
+                        onOpenClubs={() => pushScreen({ screen: 'clubs' })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
             // Task 53: one question per screen (utils/eventFormSteps.ts), Što je ovo? on its summary.
             case 'klubEventForm':
                 return <KlubEventFormScreen eventID={s.eventID} date={s.date} onClose={popScreen} onOpenWhatIs={screenProps.onOpenWhatIs} onOpenHelp={onOpenHelp} />;
@@ -1221,6 +1262,47 @@ function AppContent() {
                         onOpenHelp={onOpenHelp}
                     />
                 );
+            // Task 80 (PLAN §4.25): ☰ › Glasanja -- the votes called for me and my children, a minor's written consent -- and one vote
+            // (its notice first, my rows on the frozen roll, the rules with their articles, an objection). The board's side is the console's.
+            case 'votes':
+                return (
+                    <VotesScreen
+                        onClose={popScreen}
+                        onOpenVote={(voteID) => pushScreen({ screen: 'vote', voteID })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            case 'vote':
+                return (
+                    <VoteScreen
+                        voteID={s.voteID}
+                        onClose={popScreen}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                        onOpenVote={(voteID) => pushScreen({ screen: 'vote', voteID })}
+                    />
+                );
+            // Task 83 (PLAN §4.28): ☰ › Volontiranje -- the clubs' actions, a minor's consent, the hours to confirm, the confirmations --
+            // and one action (sign up, withdraw, the contract's PDF; its leader's volunteers and hours)
+            case 'volunteering':
+                return (
+                    <VolunteeringScreen
+                        onClose={popScreen}
+                        onOpenAction={(actionID) => pushScreen({ screen: 'volunteerAction', actionID })}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
+            case 'volunteerAction':
+                return (
+                    <VolunteerActionScreen
+                        actionID={s.actionID}
+                        onClose={popScreen}
+                        onOpenWhatIs={screenProps.onOpenWhatIs}
+                        onOpenHelp={onOpenHelp}
+                    />
+                );
             case 'membership':
                 return (
                     <MembershipScreen
@@ -1277,6 +1359,7 @@ function AppContent() {
                         onClose={popScreen}
                         onOpenMember={(memberID) => pushScreen({ screen: 'fees', memberID })}
                         onOpenSlip={(memberID, chargeID) => pushScreen({ screen: 'slip', memberID, chargeID })}
+                        onOpenFamilySlip={() => pushScreen({ screen: 'familySlip' })}
                         onOpenWhatIs={screenProps.onOpenWhatIs}
                         onOpenHelp={onOpenHelp}
                     />
@@ -1284,6 +1367,11 @@ function AppContent() {
             // Task 13: the Uplatnica (a charge's row on Članarine; it was "Plati").
             case 'slip':
                 return <SlipScreen chargeID={s.chargeID} onClose={popScreen} onOpenWhatIs={screenProps.onOpenWhatIs} onOpenHelp={onOpenHelp} />;
+            // Task 77: Zajednička uplatnica (one slip for several children of one club; the list's row, or one slip of mine).
+            case 'familySlip':
+                return <FamilySlipScreen familySlipID={s.familySlipID} onClose={popScreen} onOpenWhatIs={screenProps.onOpenWhatIs} onOpenHelp={onOpenHelp} />;
+            case 'cards':
+                return <CardsScreen onClose={popScreen} onOpenWhatIs={screenProps.onOpenWhatIs} onOpenHelp={onOpenHelp} />;
             // Task 11: Upisi, the list and one request; task 63 on the one-hand blocks (Što je ovo?).
             case 'klubSignups':
                 return (

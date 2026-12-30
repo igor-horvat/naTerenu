@@ -107,7 +107,7 @@ export class ClubsAdminController {
     @Get('/:ClubID')
     @Roles('admin')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ club, roles, invites, contracts, EffectivePlanID, sections (with their sports), features (the offered ones) } -- never a member\'s data.' })
+    @ApiOkResponse({ description: '{ club, roles, invites, contracts, EffectivePlanID, EffectiveCourts, sections (with their sports), features (the offered ones) } -- never a member\'s data.' })
     @ApiNotAcceptableResponse({ description: 'Not our admin (115203).' })
     async detail(@RequestID() requestID: string, @Param() param: ClubIdParam, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET clubs/admin/:id => validationOK' });
@@ -119,7 +119,7 @@ export class ClubsAdminController {
         const d = ret['data'];
         res.json({
             club: pickRow(d, 'club'), roles: pickSet(d, 'roles'), invites: pickSet(d, 'invites'), contracts: pickSet(d, 'contracts'),
-            EffectivePlanID: pickRow(d, 'plan')?.['EffectivePlanID'] ?? null,
+            EffectivePlanID: pickRow(d, 'plan')?.['EffectivePlanID'] ?? null, EffectiveCourts: pickRow(d, 'plan')?.['EffectiveCourts'] ?? null,
             sections: pickSet(d, 'sections'), features: pickSet(d, 'features'),
         });
     }

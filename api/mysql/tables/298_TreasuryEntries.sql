@@ -32,6 +32,9 @@ USE `naTerenu`;
 --                 day it is made (the first open day: never inside a closed month).
 --   EntryDate     the day of the movement; an entry that arrives for a CLOSED month (a late statement line, an undo) is
 --                 dated the first open day (TreasuryOpenDayGet): A CLOSED MONTH NEVER CHANGES.
+--   Source refund  task 77: a member's credit paid back (CreditRefunds; cash = an isplatnica made by ClubCreditRefund, bank =
+--                 the statement's outgoing line typed 'refund' by CreditRefundLineLink). Never storno'd from Blagajna (118181):
+--                 cancel the refund.
 --   FundingSource Phase 3 (grants): the column exists, unused.
 -- Written ONLY by TreasuryEntryInsert (every new row) and, for the fields a person may correct while the month is open
 -- (type, description, partner, the bill's number, the member), ClubTreasuryEntrySave; never deleted -- except a SUGGESTED
@@ -46,7 +49,7 @@ CREATE TABLE IF NOT EXISTS `TreasuryEntries` (
     `AmountCents`      bigint(20) NOT NULL,
     `Type`             varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `Status`           enum('booked','suggested') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'booked',
-    `Source`           enum('hand','payment','bank_line') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'hand',
+    `Source`           enum('hand','payment','bank_line','refund') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'hand',
     `Description`      varchar(300) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `PartnerName`      varchar(140) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `PartnerOibEnc`    varchar(200) COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,

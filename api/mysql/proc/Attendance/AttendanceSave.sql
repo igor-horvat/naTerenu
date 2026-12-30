@@ -6,7 +6,8 @@ CREATE PROCEDURE `AttendanceSave`(
     IN _EventID       INT UNSIGNED,
     IN _OccurDate     DATE,          -- the occurrence (its ORIGINAL day)
     IN _AllPresentAt  DATETIME(3),   -- "Svi prisutni" tapped at (UTC), or NULL
-    IN _Marks         JSON           -- [{ MemberID | CoachUserID, Status, Reason, Guest, TappedAt 'YYYY-MM-DD HH:MM:SS.mmm' UTC }], in tap order
+    IN _Marks         JSON           -- [{ MemberID | CoachUserID, Status, Reason, Guest, TappedAt 'YYYY-MM-DD HH:MM:SS.mmm' UTC,
+                                     --    Via 'tap' | 'scan', ScanMark '' | 'offline' (task 78) }], in tap order
 )
 MyProc:BEGIN
     -- SAVE TAPS ON ONE SHEET (PLAN §4.8 steps 1-3; task 17): what the coach's phone sends -- one tap at once, or every tap
@@ -22,6 +23,9 @@ MyProc:BEGIN
     --   the club with a stay in one of its groups that day, not left; 117732); else 117726. A coach must hold a coach /
     --   team-manager role in the club now (or be on the sheet already; 117731); a coach is present or absent (117727).
     --   A refused mark is answered in `results` with its code; the others are saved (one transaction).
+    -- A MARK FROM A SCANNED CARD (task 78, PLAN §4.23) is a mark like any other with Via 'scan' (and ScanMark 'offline' when
+    -- the card was shown with no connection): the phone checked the card's code against AttendanceCardsGet's keys; the
+    -- sheet's rules here are the same for it. "Svi prisutni"'s rows say Via 'all'. Anything else is 'tap'.
     -- Taps from the future (a phone's clock ahead) count as now. Codes (the whole call): 117721 (403) | 117707 | 117003 |
     -- 117004 | 117722 | 117723 | 117724 | 117725 | 117733 (more than 300 marks / not a list).
     -- Sets: results { Idx, Result: new | changed | same | stale | refused, Code }, saved { AllPresentNew, New, Changed },
@@ -36,11 +40,12 @@ MyProc:BEGIN
     DECLARE mystatus VARCHAR(10) DEFAULT '';
     DECLARE myreason VARCHAR(300) DEFAULT '';
     DECLARE myres VARCHAR(10) DEFAULT '';
+    DECLARE myvia, myscan VARCHAR(10) DEFAULT '';
     DECLARE myidx, myallnew, mynew, mychanged INT DEFAULT 0;
     DECLARE mylock INT UNSIGNED DEFAULT 0;
     DECLARE mycur CURSOR FOR
         SELECT t.`Idx`, IFNULL(t.`MemberID`, 0), IFNULL(t.`CoachUserID`, 0), IFNULL(t.`GroupID`, 0), t.`Guest`, t.`CoachName`, t.`Status`, t.`Reason`, t.`TappedAt`,
-            IF(t.`Status` = 'excused' AND r.`Answer` = 'no' AND t.`Reason` = r.`Reason` AND t.`Reason` <> '', 1, 0)
+            IF(t.`Status` = 'excused' AND r.`Answer` = 'no' AND t.`Reason` = r.`Reason` AND t.`Reason` <> '', 1, 0), t.`Via`, t.`ScanMark`
         FROM `tmpAttMarks` t
         LEFT JOIN `EventReplies` r ON r.`EventID` = _EventID AND r.`OccurDate` = _OccurDate AND r.`MemberID` = t.`MemberID`
         WHERE t.`Code` = 0 ORDER BY t.`Idx`;
@@ -85,6 +90,8 @@ MyProc:BEGIN
         `Reason`       varchar(300) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
         `Guest`        tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
         `TappedAt`     datetime(3) NULL,
+        `Via`          varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'tap',
+        `ScanMark`     varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
         `GroupID`      int(11) UNSIGNED NULL,
         `CoachName`    varchar(101) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
         `Valid`        tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
@@ -94,8 +101,9 @@ MyProc:BEGIN
     DROP TEMPORARY TABLE IF EXISTS `tmpAttResults`;
     CREATE TEMPORARY TABLE `tmpAttResults` (`Idx` int(11) UNSIGNED NOT NULL, `Result` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL, PRIMARY KEY (`Idx`))
         ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    INSERT INTO `tmpAttMarks` (`Idx`, `MemberID`, `CoachUserID`, `Status`, `Reason`, `Guest`, `TappedAt`)
-        SELECT j.`idx`, NULLIF(j.`MemberID`, 0), NULLIF(j.`CoachUserID`, 0), j.`Status`, LEFT(TRIM(IFNULL(j.`Reason`, '')), 300), IF(IFNULL(j.`Guest`, 0) = 1, 1, 0), j.`TappedAt`
+    INSERT INTO `tmpAttMarks` (`Idx`, `MemberID`, `CoachUserID`, `Status`, `Reason`, `Guest`, `TappedAt`, `Via`, `ScanMark`)
+        SELECT j.`idx`, NULLIF(j.`MemberID`, 0), NULLIF(j.`CoachUserID`, 0), j.`Status`, LEFT(TRIM(IFNULL(j.`Reason`, '')), 300), IF(IFNULL(j.`Guest`, 0) = 1, 1, 0), j.`TappedAt`,
+            IF(IFNULL(j.`Via`, '') = 'scan' AND j.`CoachUserID` IS NULL, 'scan', 'tap'), IF(IFNULL(j.`Via`, '') = 'scan' AND IFNULL(j.`ScanMark`, '') = 'offline', 'offline', '')
         FROM JSON_TABLE(_Marks, '$[*]' COLUMNS (
             `idx`          FOR ORDINALITY,
             `MemberID`     INT UNSIGNED PATH '$.MemberID' NULL ON EMPTY NULL ON ERROR,
@@ -103,7 +111,9 @@ MyProc:BEGIN
             `Status`       VARCHAR(10) PATH '$.Status' NULL ON EMPTY NULL ON ERROR,
             `Reason`       VARCHAR(300) PATH '$.Reason' NULL ON EMPTY NULL ON ERROR,
             `Guest`        INT PATH '$.Guest' NULL ON EMPTY NULL ON ERROR,
-            `TappedAt`     DATETIME(3) PATH '$.TappedAt' NULL ON EMPTY NULL ON ERROR)) j;
+            `TappedAt`     DATETIME(3) PATH '$.TappedAt' NULL ON EMPTY NULL ON ERROR,
+            `Via`          VARCHAR(10) PATH '$.Via' NULL ON EMPTY NULL ON ERROR,
+            `ScanMark`     VARCHAR(10) PATH '$.ScanMark' NULL ON EMPTY NULL ON ERROR)) j;
     -- a tap from the future (the phone's clock ahead) or with no time counts as now
     UPDATE `tmpAttMarks` SET `TappedAt` = mynow WHERE `TappedAt` IS NULL OR `TappedAt` > mynow;
     -- a bad mark: no status, both or neither of member / coach, a coach "excused"
@@ -143,30 +153,30 @@ MyProc:BEGIN
     -- ---- "Svi prisutni": only the rows that are missing ---------------------------------------------------------------
     IF _AllPresentAt IS NOT NULL THEN
         SET myallat = LEAST(_AllPresentAt, mynow);
-        INSERT INTO `Attendance` (`ClubID`, `EventID`, `OccurDate`, `Kind`, `MemberID`, `GroupID`, `Guest`, `Status`, `Reason`, `FromRsvp`, `MarkedAt`,
+        INSERT INTO `Attendance` (`ClubID`, `EventID`, `OccurDate`, `Kind`, `MemberID`, `GroupID`, `Guest`, `Status`, `Reason`, `FromRsvp`, `Via`, `MarkedAt`,
                 `ByUserID`, `ByName`, `CreatedAt`)
             SELECT myclub, _EventID, _OccurDate, 'member', om.`MemberID`, om.`GroupID`, 0,
-                IF(r.`Answer` = 'no', 'excused', 'present'), IF(r.`Answer` = 'no', r.`Reason`, ''), IF(r.`Answer` = 'no', 1, 0), myallat,
+                IF(r.`Answer` = 'no', 'excused', 'present'), IF(r.`Answer` = 'no', r.`Reason`, ''), IF(r.`Answer` = 'no', 1, 0), 'all', myallat,
                 _UserID, myname, NOW()
             FROM `tmpOccMembers` om
             LEFT JOIN `EventReplies` r ON r.`EventID` = om.`EventID` AND r.`OccurDate` = om.`OccurDate` AND r.`MemberID` = om.`MemberID`
             WHERE NOT EXISTS (SELECT 1 FROM `Attendance` a WHERE a.`EventID` = _EventID AND a.`OccurDate` = _OccurDate AND a.`MemberID` = om.`MemberID`);
         SET myallnew = ROW_COUNT();
         IF myiscoach = 1 AND NOT EXISTS (SELECT 1 FROM `Attendance` a WHERE a.`EventID` = _EventID AND a.`OccurDate` = _OccurDate AND a.`CoachUserID` = _UserID) THEN
-            INSERT INTO `Attendance` (`ClubID`, `EventID`, `OccurDate`, `Kind`, `CoachUserID`, `CoachName`, `Status`, `MarkedAt`, `ByUserID`, `ByName`, `CreatedAt`)
-                VALUES (myclub, _EventID, _OccurDate, 'coach', _UserID, myname, 'present', myallat, _UserID, myname, NOW());
+            INSERT INTO `Attendance` (`ClubID`, `EventID`, `OccurDate`, `Kind`, `CoachUserID`, `CoachName`, `Status`, `Via`, `MarkedAt`, `ByUserID`, `ByName`, `CreatedAt`)
+                VALUES (myclub, _EventID, _OccurDate, 'coach', _UserID, myname, 'present', 'all', myallat, _UserID, myname, NOW());
         END IF;
     END IF;
     -- ---- each tap, in order ----------------------------------------------------------------------------------------
     SET mydone = 0;
     OPEN mycur;
     myloop: LOOP
-        FETCH mycur INTO myidx, mymember, mycoach, mygroup, myguest, mycoachname, mystatus, myreason, mytap, myfromrsvp;
+        FETCH mycur INTO myidx, mymember, mycoach, mygroup, myguest, mycoachname, mystatus, myreason, mytap, myfromrsvp, myvia, myscan;
         IF mydone = 1 THEN
             LEAVE myloop;
         END IF;
         CALL `AttendanceMarkApply`(myclub, _EventID, _OccurDate, IF(mycoach > 0, 'coach', 'member'), mymember, mygroup, myguest, mycoach, mycoachname,
-            mystatus, myreason, myfromrsvp, mytap, _UserID, myname, myafter, myres);
+            mystatus, myreason, myfromrsvp, mytap, _UserID, myname, myafter, myvia, myscan, myres);
         SET mydone = 0;
         INSERT INTO `tmpAttResults` (`Idx`, `Result`) VALUES (myidx, myres);
     END LOOP;

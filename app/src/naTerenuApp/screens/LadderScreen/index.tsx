@@ -11,6 +11,7 @@ import { Facts } from '../../components/Facts';
 import { MoreGroup } from '../../components/MoreGroup';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { Stepper } from '../../components/Stepper';
@@ -155,6 +156,7 @@ export default function LadderScreen({ ladderID, onClose, onOpenChallenge, onOpe
     const listLevel = (
         <View style={styles.container}>
             <Page header={header(t('ladder.title'), onClose)} refreshing={false} onRefresh={() => void loadMine()} testID="ladders-page">
+                <ReadOnlyNote feature="ladder" />
                 {!mine && !mineError ? <ActivityIndicator style={styles.loading} /> : null}
                 {mineError ? <Row title={mineError} line={t('schedule.retry')} wrap onPress={() => void loadMine()} testID="ladders-load-error" /> : null}
                 {mine ? (
@@ -197,6 +199,7 @@ export default function LadderScreen({ ladderID, onClose, onOpenChallenge, onOpe
                         : push({ kind: 'joinWhom' }))} testID="ladder-join" />
                 ) : null}
                 testID="ladder-page">
+                <ReadOnlyNote feature="ladder" clubID={d?.ladder.ClubID} />
                 {!d && !detailError && !mineError ? <ActivityIndicator style={styles.loading} /> : null}
                 {detailError ? <Row title={detailError} line={t('schedule.retry')} wrap onPress={() => void loadDetail(openID)} testID="ladder-load-error" /> : null}
                 {!ladderID && mine && mine.ladders.length === 0 ? <PageAnswer value={t('ladder.laddersN', { n: 0 })} line={t('ladder.noLadders')} testID="ladder-none" /> : null}

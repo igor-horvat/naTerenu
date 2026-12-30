@@ -187,13 +187,18 @@ describe('THE SLIP\'S STATE (the view SlipCharges\' SlipState, its twin slipStat
         expect(slipState({ ...base, clubStatus: 'closed' })).toBe('unavailable');
         expect(slipState({ ...base, hasAccount: false })).toBe('noAccount');
         expect(slipState({ ...base, kind: 'opening_credit', reference: '' })).toBe('none');
+        // task 77: a refund, a transfer: no slip; a charge split into instalments is replaced by its parts
+        expect(slipState({ ...base, kind: 'refund', reference: '' })).toBe('none');
+        expect(slipState({ ...base, kind: 'transfer_in', reference: '' })).toBe('none');
+        expect(slipState({ ...base, status: 'cancelled', splitParent: true })).toBe('replaced');
     });
     it('the view says the same, in the same order', () => {
         const v = table('237_SlipCharges.sql');
         const order = ['\'none\'', '\'replaced\'', '\'cancelled\'', '\'written_off\'', '\'paid\'', '\'unavailable\'', '\'noAccount\'', '\'open\''].map((s) => v.indexOf(`THEN ${s}`) >= 0 ? v.indexOf(`THEN ${s}`) : v.indexOf(`ELSE ${s}`));
         expect(order.every((p) => p > 0)).toBe(true);
         expect([...order].sort((a, b) => a - b)).toEqual(order);
-        expect(v).toMatch(/WHEN ch\.`Kind` = 'opening_credit' OR ch\.`Reference` = '' THEN 'none'/);
+        expect(v).toMatch(/WHEN ch\.`Kind` NOT IN \('fee', 'opening'\) OR ch\.`Reference` = '' THEN 'none'/);
+        expect(v).toMatch(/WHEN ch\.`Status` = 'cancelled' AND ch\.`Instalments` > 0 AND ch\.`InstalmentNo` = 0 THEN 'replaced'/);
         expect(v).toMatch(/n\.`ChargeID` > ch\.`ChargeID` AND \(n\.`Period` = ch\.`Period` OR p\.`Rhythm` = 'season' OR ch\.`Kind` = 'opening'\)\) THEN 'replaced'/);
         expect(v).toMatch(/WHEN ch\.`Status` = 'paid' OR ch\.`PaidCents` >= ch\.`AmountCents` THEN 'paid'/);
         expect(v).toMatch(/WHEN c\.`Status` NOT IN \('active', 'paused'\) THEN 'unavailable'/);

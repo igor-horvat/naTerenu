@@ -43,6 +43,18 @@ INSERT INTO `AppConfig` (`ConfigKey`, `ConfigValue`) VALUES
     -- sign-in and the console (503 + the message).
     -- Everything is free until the paid launch (PLAN §4.0, §5.1): ClubEffectivePlanGet reads it.
     ('beta_all_free',                           '1'),
+    -- A club's subscription (task 84, PLAN §4.29; written on the console's Pretplate, behind the step-up): the free days
+    -- from going active, the day charging starts (nobody's free time ends before it), the days of patience after the last
+    -- paid day, when the one mail before and the one after go (0 = that mail is off), and our own account for the slip
+    -- (empty = no slip).
+    ('subscription_trial_days',                 '60'),
+    ('subscription_starts_on',                  '2027-09-01'),
+    ('subscription_grace_days',                 '14'),
+    ('subscription_remind_before_days',         '14'),
+    ('subscription_remind_after_days',          '3'),
+    ('subscription_iban',                       ''),
+    ('subscription_holder',                     ''),
+    ('subscription_address',                    ''),
     ('maintenance_enabled',                     '0'),
     ('maintenance_message',                     ''),
     -- Where "Update required" sends people, handed to the app by GET /check/version,

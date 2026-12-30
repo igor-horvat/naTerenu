@@ -85,6 +85,7 @@ MyProc:BEGIN
     IF mystaff = 0 AND mymine = 0 THEN
         SELECT 118096 AS exit_code; LEAVE MyProc;
     END IF;
+    -- plan-open: withdraw: a booked lesson may always be cancelled
     CALL `ClubWriteCheck`(myclub, mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;

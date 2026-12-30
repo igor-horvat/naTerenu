@@ -9,7 +9,7 @@ CREATE PROCEDURE `MedicalMemberAccess`(
     OUT _View      VARCHAR(10),     -- parent | staff
     OUT _Role      VARCHAR(20),     -- staff: president | secretary | coach; parent: guardian | self
     OUT _ClubID    INT UNSIGNED,
-    OUT _WriteCode INT              -- 0 may record / change | 117003 closed | 117004 paused | 117879 the member left
+    OUT _WriteCode INT              -- 0 may record / change | 117003 closed | 117004 paused | 117401 plan | 117879 the member left
 )
 MyProc:BEGIN
     -- WHO SEES AND WHO RECORDS ONE MEMBER'S MEDICAL DATA (PLAN §2.1, §4.11 steps 3-4 and "Who"; task 20) -- THE one rule
@@ -20,7 +20,7 @@ MyProc:BEGIN
     --           the club is ACTIVE.
     --   STAFF   MedicalStaffAccess + MedicalVisibleFill: the president, the secretary, a coach of a group the member is NOW
     --           in -> View 'staff' (every look and change LOGGED by the caller); they record in any status but paused /
-    --           closed (ClubWriteCheck; setup is fine: the club fills its data before going active).
+    --           closed (ClubFeatureWriteCheck: and only in the plan; setup is fine: the club fills its data before going active).
     --   else    a helper (pratnja) 117872 (PLAN §2.1: "not ... medical dates"); a club role without medical rights (the
     --           treasurer, a team manager, another group's coach) 117871; anybody else 117501. All three are 403s.
     -- A member who left is read (history) but gets no new check (117879). Leaves tmpMedVisible / tmpMedGroups filled for
@@ -42,7 +42,7 @@ MyProc:BEGIN
     CALL `MemberAccessCheck`(_UserID, _MemberID, mylevel, mymc);
     IF mylevel IN ('own', 'full') AND mymc = _ClubID AND mystatus IN ('active', 'paused') THEN
         SET _Code = 0, _View = 'parent', _Role = IF(mylevel = 'own', 'self', 'guardian');
-        CALL `ClubWriteCheck`(_ClubID, mywc);
+        CALL `ClubFeatureWriteCheck`(_ClubID, 'medical', mywc);
         SET _WriteCode = IF(mywc <> 0, mywc, IF(mystatus <> 'active', 117009, IF(myleft IS NOT NULL AND myleft <= mytoday, 117879, 0)));
         LEAVE MyProc;
     END IF;
@@ -51,7 +51,7 @@ MyProc:BEGIN
     IF _Role <> '' AND (EXISTS (SELECT 1 FROM `tmpMedVisible` v WHERE v.`MemberID` = _MemberID)
                         OR (_Role IN ('president', 'secretary'))) THEN
         SET _Code = 0, _View = 'staff';
-        CALL `ClubWriteCheck`(_ClubID, mywc);
+        CALL `ClubFeatureWriteCheck`(_ClubID, 'medical', mywc);
         SET _WriteCode = IF(mywc <> 0, mywc, IF(myleft IS NOT NULL AND myleft <= mytoday, 117879, 0));
         LEAVE MyProc;
     END IF;

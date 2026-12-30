@@ -102,8 +102,10 @@ export interface BusyState {
     holds: number;
     /** Attendance taps waiting in the outbox to be sent (utils/attendanceOutbox.ts `waitingToSend`). */
     attendanceWaiting: number;
+    /** A match's taps waiting on the phone (task 79: utils/teamMatchOutbox.ts `matchTapsWaiting`): something still being sent. */
+    matchWaiting?: number;
 }
 
 /** The attendance queue first: it may wait for a connection for a long time, and the sentence says so. */
 export const restartHold = (s: BusyState): RestartHold =>
-    (s.attendanceWaiting > 0 ? 'attendance' : s.writes > 0 || s.holds > 0 ? 'saving' : null);
+    (s.attendanceWaiting > 0 ? 'attendance' : s.writes > 0 || s.holds > 0 || (s.matchWaiting ?? 0) > 0 ? 'saving' : null);

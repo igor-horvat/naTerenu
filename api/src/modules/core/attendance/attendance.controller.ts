@@ -62,7 +62,7 @@ export class AttendanceController {
     @Get('/events/:EventID/attendance')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ occurrence, my { CanWrite, WriteCode, IsBoard, Until, Taken, FirstSavedAt, ManagersTakeAttendance }, players [{ MemberID, MemberNo, Name, Surname, GroupID, GroupName, OnList, Guest, Rsvp, RsvpReason, Status, Reason, FromRsvp, MarkedAt, ByName, Suggest }], coaches [{ UserID, Name, Role, OfGroup, Status, MarkedAt }], counts { Listed, Marked, Present, Late, Excused, Absent, Guests, CoachesPresent }, changes [{ ChangeID, Kind, MemberID, CoachUserID, Who, OldStatus, NewStatus, OldReason, NewReason, ByName, AfterDays, TappedAt, ChangedAt }] }' })
+    @ApiOkResponse({ description: '{ occurrence, my { CanWrite, WriteCode, IsBoard, Until, Taken, FirstSavedAt, ManagersTakeAttendance }, players [{ MemberID, MemberNo, Name, Surname, GroupID, GroupName, OnList, Guest, Rsvp, RsvpReason, Status, Reason, FromRsvp, MarkedAt, ByName, Suggest, Via, ScanMark }], coaches [{ UserID, Name, Role, OfGroup, Status, MarkedAt }], counts { Listed, Marked, Present, Late, Excused, Absent, Guests, CoachesPresent }, changes [{ ChangeID, Kind, MemberID, CoachUserID, Who, OldStatus, NewStatus, OldReason, NewReason, ByName, AfterDays, TappedAt, ChangedAt, Outcome: changed | lost, Via, PrevByName, PrevMarkedAt }] }' })
     @ApiNotAcceptableResponse({ description: 'The day (42139), not a day of it (117707).' })
     async sheet(@RequestID() requestID: string, @Param() param: EventIdParam, @Query() query: AttendanceDayQuery, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET events/:id/attendance => validationOK' });
@@ -82,6 +82,7 @@ export class AttendanceController {
         const marks: MarkParam[] = body.Marks.map((m) => ({
             MemberID: m.MemberID ? Number(m.MemberID) : null, CoachUserID: m.CoachUserID ? Number(m.CoachUserID) : null, Status: m.Status,
             Reason: m.Reason ?? '', Guest: Number(m.Guest ?? 0) === 1 ? 1 : 0, TappedAt: normTappedAt(m.TappedAt),
+            Via: m.Via === 'scan' ? 'scan' : 'tap', ScanMark: m.Via === 'scan' && m.ScanMark === 'offline' ? 'offline' : '',
         }));
         const allAt = body.AllPresentAt ? (normTappedAt(body.AllPresentAt) ?? null) : null;
         const ret = await this.attendance.save(requestID, actor, param.EventID, body.Date, allAt, marks);

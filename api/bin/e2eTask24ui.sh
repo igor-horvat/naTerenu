@@ -11,7 +11,7 @@
 #     the register says "zamijenjena odlukom 2/<year>";
 #   * THE APP, the mother: ☰ › Odluke -> 1/<year> "zamijenjena odlukom 2/<year>" -> its page, the link to the newer one, the PDF.
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask24ui.sh   # the code builds on 4973 / 4975
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask24ui.sh   # the code builds on 4976 (klub) / 4975
 #
 # The CODE PROFILE ONLY. Accounts e2e24u-<run>-*@example.com, the club "E24U <run>". PNGs in /tmp/nt24/shots.
 # ---------------------------------------------------------------------------
@@ -48,7 +48,7 @@ uidOf(){ Q -N -e "SELECT UserID FROM Users WHERE Email='$(E $1)'"; }
 PW='Proba2026x'
 E(){ echo "e2e24u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt24/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y); TODAY=$(date +%Y-%m-%d)
 
@@ -73,14 +73,14 @@ net(){ echo "{\"network\":\"$1\"}"; }
 # wait until an element's text matches (a regexp), or it is gone ("" = gone); answers true / false as $3
 until_(){ echo "{\"eval\":\"new Promise(r => { const t0 = Date.now(); const ok = () => { const el = document.querySelector('$(T $1)'); return '$2' === '' ? !el : !!el && new RegExp('$2').test(el.textContent); }; const i = setInterval(() => { if (ok() || Date.now() - t0 > ${4:-40000}) { clearInterval(i); r(ok()); } }, 250); })\",\"as\":\"$3\"}"; }
 sel(){ echo "{\"eval\":\"(() => { const s = document.querySelector('$(T $1)'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '$2'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()\",\"as\":\"_\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
 
 # the secretary invites an existing account to a member; they confirm (task 10's claim, through the API)
 claim(){ req POST "/members/$3/invites" "$TAJ" "{\"Email\":\"$(E $1)\",\"Relation\":\"$2\"}"; local t; t=$(eval echo "\$TOK_$1"); sleep 2
   req GET /members/invites/received "$t"; local id; id=$(j '.received[0].InviteID')
   if [ "$2" = self ]; then req POST "/members/invites/$id/decide" "$t" '{"Accept":1}'; else req POST "/members/invites/$id/decide" "$t" "{\"Accept\":1,\"Relation\":\"$2\"}"; fi; }
-for u in "$APP" "$SRV"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 printf '%%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%%%EOF\n' > /tmp/nt24/zapisnik.pdf
 Q_TEXT="Termin roditeljskog sastanka $RUN?"
 
@@ -104,7 +104,7 @@ Q -e "INSERT INTO Guardians (ChildPersonID, AdultUserID, Relation, Level) VALUES
 [ "$EMA" -gt 0 ] 2>/dev/null && ok "the club and its people" || no "setup"
 
 echo "== 1. THE CONSOLE, the secretary: Nova anketa -> the count -> Postavite"
-STEPS="$(srvIn "$(E taj)"),$(go "$SRV/club/polls"),$(w polls-screen 30000),$(tx poll-notice notice),$(c polls-new),$(w poll-form-screen 20000),\
+STEPS="$(srvIn "$(E taj)"),$(go "$KLUB/club/polls"),$(w polls-screen 30000),$(tx poll-notice notice),$(c polls-new),$(w poll-form-screen 20000),\
 $(f poll-form-question "$Q_TEXT"),$(f poll-form-option-0 "Ponedjeljak 18:30"),$(f poll-form-option-1 "Srijeda 18:30"),$(c poll-form-option-add),$(f poll-form-option-2 "Subota 10:00"),\
 $(c poll-form-results-closed),$(w poll-form-preview 20000),$(pause 900),\
 {\"eval\":\"document.querySelector('[data-testid=poll-form-preview]').getAttribute('data-people')\",\"as\":\"people\"},$(tx poll-form-helpers helpers),\
@@ -124,7 +124,7 @@ page "Početna lists it, Poruke › Ankete (1), the notice, one option sent ONCE
 check "one answer, one tally, one row of who chose what (named)" "$(Q -N -e "SELECT CONCAT((SELECT COUNT(AnsweredAt) FROM PollRecipients WHERE PollID=$P1), '|', (SELECT SUM(Votes) FROM PollOptions WHERE PollID=$P1), '|', (SELECT COUNT(*) FROM PollAnswers WHERE PollID=$P1))")" "1|1|1"
 
 echo "== 3. THE CONSOLE: the counts and who chose what -> Zatvorite anketu; the mother then sees the results"
-STEPS="$(srvIn "$(E taj)"),$(go "$SRV/club/polls/$P1"),$(w poll-people 30000),$(tx poll-people people),\
+STEPS="$(srvIn "$(E taj)"),$(go "$KLUB/club/polls/$P1"),$(w poll-people 30000),$(tx poll-people people),\
 {\"eval\":\"document.querySelector('[data-testid=poll-option-$O2]').getAttribute('data-votes')\",\"as\":\"votes\"},\
 $(c poll-close),$(w poll-close-ok 10000),$(c poll-close-ok),$(pause 1500),{\"eval\":\"document.body.innerText.includes('zatvorena')\",\"as\":\"closed\"},$(shot srv-poll-closed 1280 1100)"
 page "the secretary: Srijeda 1 vote, Marta Horvatić chose it; closed" "[$STEPS]" "(.votes == \"1\") and (.people | test(\"Marta Horvatić\")) and (.people | test(\"Srijeda\")) and (.closed == true)"
@@ -132,12 +132,12 @@ STEPS="$(appIn "/anketa/$P1" "$(E mama)"),$(w poll-results 40000),$(tx poll-stat
 page "the mother now sees the results (counts only)" "[$STEPS]" "(.result | test(\"Srijeda 18:30 · 1\")) and (.state | test(\"Zatvorena\"))"
 
 echo "== 4. THE CONSOLE, the president: Nova odluka (the poll that advised it, a PDF) -> 1/$YEAR; Ispravite -> 2/$YEAR"
-STEPS="$(srvIn "$(E pres)"),$(go "$SRV/club/polls/decisions/new?poll=$P1"),$(w decision-form-screen 30000),$(c decision-form-body-board),\
+STEPS="$(srvIn "$(E pres)"),$(go "$KLUB/club/polls/decisions/new?poll=$P1"),$(w decision-form-screen 30000),$(c decision-form-body-board),\
 $(f decision-form-session "1. sjednica Upravnog odbora"),$(f decision-form-title "Termin roditeljskog sastanka"),$(f decision-form-text "Roditeljski sastanak održat će se u srijedu u 18:30."),\
 {\"upload\":\"[data-testid=decision-form-files]\",\"files\":[\"/tmp/nt24/zapisnik.pdf\"]},$(pause 400),$(c decision-form-enter),$(w decision-form-enter-ok 10000),$(c decision-form-enter-ok),\
 $(w decision-screen 30000),$(w decision-text 20000),{\"eval\":\"document.querySelector('.page').innerText\",\"as\":\"first\"},$(c decision-correct),$(w decision-form-screen 20000),$(pause 800),\
 $(f decision-form-text "Roditeljski sastanak održat će se u srijedu u 19:00."),$(c decision-form-enter),$(w decision-form-enter-ok 10000),$(c decision-form-enter-ok),\
-$(w decision-replaces 30000),$(tx decision-replaces replaces),$(go "$SRV/club/polls/decisions"),$(w decisions-table 30000),$(tx "decisions-row-1-$YEAR" row1),$(shot srv-register 1280 900)"
+$(w decision-replaces 30000),$(tx decision-replaces replaces),$(go "$KLUB/club/polls/decisions"),$(w decisions-table 30000),$(tx "decisions-row-1-$YEAR" row1),$(shot srv-register 1280 900)"
 page "1/$YEAR with its PDF and the advising poll; the correction 2/$YEAR names it; the register says ZAMIJENJENA ODLUKOM 2/$YEAR" "[$STEPS]" \
   "(.first | test(\"1/$YEAR\")) and (.first | test(\"zapisnik\")) and (.first | test(\"Termin roditeljskog sastanka $RUN\")) and (.replaces | test(\"ispravlja odluku 1/$YEAR\")) and (.row1 | test(\"zamijenjena odlukom 2/$YEAR\"))"
 D1=$(Q -N -e "SELECT DecisionID FROM Decisions WHERE ClubID=$C AND Number=1 AND Year=$YEAR")

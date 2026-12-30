@@ -39,6 +39,7 @@ MyProc:BEGIN
     DECLARE myrefno INT UNSIGNED DEFAULT NULL;
     DECLARE myrefperiod CHAR(6) DEFAULT '';
     DECLARE myrefplan SMALLINT UNSIGNED DEFAULT NULL;
+    DECLARE myfamilyno, mylinked INT UNSIGNED DEFAULT 0;
     DECLARE myhash CHAR(64) DEFAULT '';
     DECLARE mykey VARCHAR(140) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '';
     DECLARE myparty VARCHAR(140) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '';
@@ -49,8 +50,8 @@ MyProc:BEGIN
     DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
     SET _Status = '';
     SELECT t.`ClubID`, t.`Direction`, t.`Status`, t.`AmountCents`, t.`RefFound`, t.`RefValid`, t.`RefMemberNo`, t.`RefPeriod`, t.`RefPlanNo`,
-           IFNULL(t.`PartyIbanHash`, ''), t.`PartyNameKey`, TRIM(t.`PartyName`), t.`Description`, t.`AutoOff`
-        INTO myclub, mydir, mystatus, myamount, myref, myvalid, myrefno, myrefperiod, myrefplan, myhash, mykey, myparty, mydesc, myautooff
+           IFNULL(t.`PartyIbanHash`, ''), t.`PartyNameKey`, TRIM(t.`PartyName`), t.`Description`, t.`AutoOff`, IFNULL(t.`RefFamilyNo`, 0)
+        INTO myclub, mydir, mystatus, myamount, myref, myvalid, myrefno, myrefperiod, myrefplan, myhash, mykey, myparty, mydesc, myautooff, myfamilyno
         FROM `BankTransactions` t WHERE t.`TransactionID` = _TransactionID LIMIT 1;
     IF IFNULL(myclub, 0) = 0 THEN
         LEAVE MyProc;
@@ -62,7 +63,17 @@ MyProc:BEGIN
         UPDATE `BankTransactions` SET `Status` = 'outgoing' WHERE `TransactionID` = _TransactionID;
         -- task 22: its SUGGESTED expense in the treasury, at once (nothing when it has its entry already)
         CALL `TreasuryLineEntryMake`(_TransactionID, 'auto', 0, _ByUserID, _ByName, mypayment, mycode);
+        -- task 77: a credit paid back by bank (a prepared refund of this amount) is this line: its entry is the refund's
+        CALL `CreditRefundLineLink`(_TransactionID, 0, _ByUserID, _ByName, mylinked);
         SET _Status = 'outgoing'; LEAVE MyProc;
+    END IF;
+
+    -- task 77: A FAMILY SLIP'S REFERENCE (P1 = 0, the slip's number): its charges, oldest due first; exact = paid with no click
+    IF myfamilyno > 0 THEN
+        CALL `BankLineFamilyMatch`(_TransactionID, _ByUserID, _ByName, _Status);
+        IF _Status <> '' THEN
+            LEAVE MyProc;
+        END IF;
     END IF;
 
     -- 1. the reference names a charge

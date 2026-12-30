@@ -38,6 +38,7 @@ MyProc:BEGIN
         SELECT 117025 AS exit_code; LEAVE MyProc;
     END IF;
     UPDATE `Clubs` SET `Status` = 'active', `StatusAt` = NOW() WHERE `ClubID` = _ClubID AND `Status` = 'setup';
+    CALL `SubscriptionStart`(_ClubID, NULL);   -- the free days begin (task 84)
     SELECT 'club' AS _set, _ClubID AS `ClubID`, 'active' AS `Status`, mystatus AS `OldStatus`;
     SELECT 0 AS exit_code;
 END $$

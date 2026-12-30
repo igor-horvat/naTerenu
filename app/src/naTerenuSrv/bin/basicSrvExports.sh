@@ -1,6 +1,6 @@
 #/bin/bash
-# Shared paths for the naTerenuSrv (admin console) server-side deploy scripts.
-# Mirrors the API/bin/basicExports.sh.
+# Shared paths for the naTerenuSrv (the console: our admin's and, since task 76, the clubs' klub build)
+# server-side deploy scripts. Mirrors the API/bin/basicExports.sh.
 
 # ---------------------------------------------------------------------------
 # WHICH ENVIRONMENT -- NODE_ENV from this home's .env, cross-checked against the
@@ -48,38 +48,66 @@ else
     export HOMEDIR="$(cd "${SRV_SELF_ROOT}/../../.." 2>/dev/null && pwd)/"
 fi
 
+# WHICH CONSOLE (task 76): the console is built twice (task 75) and each build has its own host, docroot, backups and
+# live copy. `SRV_CONSOLE` is set by deploySrvVersion.sh from its `--klub` flag before it sources this file:
+#   staff (the default)  our admin's console    admin(.dev).naterenu.app   srvbackups/   srvrunning/
+#   klub                 the clubs' console     klub(.dev).naterenu.app    klubbackups/  klubrunning/
+# The backups are apart so that `--rollback` of one console can never put the other's files back.
+export SRV_CONSOLE="${SRV_CONSOLE:-staff}"
+case "${SRV_CONSOLE}" in
+    staff|klub) ;;
+    *) echo "ERROR: SRV_CONSOLE must be staff or klub, got '${SRV_CONSOLE}'." >&2
+       return 1 2>/dev/null || exit 1 ;;
+esac
+
 # Where uploaded bundles land (naTerenu/bin/exportSrvToAWSgen.sh scps here).
 export SRVEXPORTS="${HOMEDIR}exports"
-# Timestamped tars of whatever was in the docroot before each deploy.
-export SRVBACKUPS="${HOMEDIR}srvbackups"
-# Unpacked copy of what is currently live, for reference/diffing.
-export SRVRUNNING="${HOMEDIR}srvrunning"
-
-# The admin host this home deploys to.
-if [ "${DEPLOY_ENV}" = "prod" ]; then
-    export SRV_HOST="admin.naterenu.app"
-    # Anchored so it cannot match admin.dev.naterenu.app.
-    SRV_HOST_RE='(^|[^.[:alnum:]-])admin\.naterenu\.app'
+if [ "${SRV_CONSOLE}" = "klub" ]; then
+    # Timestamped tars of whatever was in the docroot before each deploy.
+    export SRVBACKUPS="${HOMEDIR}klubbackups"
+    # Unpacked copy of what is currently live, for reference/diffing.
+    export SRVRUNNING="${HOMEDIR}klubrunning"
 else
-    export SRV_HOST="admin.dev.naterenu.app"
-    SRV_HOST_RE='(^|[^.[:alnum:]-])admin\.dev\.naterenu\.app'
+    export SRVBACKUPS="${HOMEDIR}srvbackups"
+    export SRVRUNNING="${HOMEDIR}srvrunning"
 fi
 
-# Apache document root for ${SRV_HOST} (admin.naterenu.* or admin.dev.naterenu.*).
+# The host this home deploys this console to.
+if [ "${SRV_CONSOLE}" = "klub" ]; then
+    if [ "${DEPLOY_ENV}" = "prod" ]; then
+        export SRV_HOST="klub.naterenu.app"
+    else
+        export SRV_HOST="klub.dev.naterenu.app"
+    fi
+elif [ "${DEPLOY_ENV}" = "prod" ]; then
+    export SRV_HOST="admin.naterenu.app"
+else
+    export SRV_HOST="admin.dev.naterenu.app"
+fi
+# The only document root a klub deploy may write (RUNBOOK-environments.md §4b's vhost): deploySrvVersion.sh refuses any other.
+export KLUB_DOCROOT_ONLY="/var/www/${SRV_HOST}"
+
+# Apache document root for ${SRV_HOST} (admin.* / klub.*, prod or dev).
 #
 # The console MOVED here from naterenu.app, which is now the public
-# naTerenuWeb site. Both hostnames end in naterenu.app, so the pattern
-# below is anchored on the full admin host — a bare grep for 'naterenu\.app'
-# matches BOTH vhosts and `head -1` would then pick whichever Apache printed
-# first, deploying the admin console over the public site. Do not loosen it.
+# naTerenuWeb site. Every hostname ends in naterenu.app, so the pattern
+# below is anchored on the full host (admin.* or klub.*) — a bare grep for 'naterenu\.app'
+# matches EVERY vhost and `head -1` would then pick whichever Apache printed
+# first, deploying a console over the public site or over the other console. Do not loosen it.
 #
 # Not hardcoded: it is not recorded anywhere in the repo, and getting it wrong
 # means writing over the wrong site. Resolution order:
-#   1. $SRV_DOCROOT if you exported it
+#   1. $SRV_DOCROOT (our admin's) or $KLUB_DOCROOT (the clubs') if you exported it -- two names, so a SRV_DOCROOT left in
+#      the shell from an admin deploy never sends a klub deploy into admin's docroot
 #   2. asked from Apache's own live config
 #   3. give up and tell the human
 srvDetectDocroot() {
-    if [ -n "${SRV_DOCROOT:-}" ]; then
+    if [ "${SRV_CONSOLE}" = "klub" ]; then
+        if [ -n "${KLUB_DOCROOT:-}" ]; then
+            echo "${KLUB_DOCROOT}"
+            return 0
+        fi
+    elif [ -n "${SRV_DOCROOT:-}" ]; then
         echo "${SRV_DOCROOT}"
         return 0
     fi

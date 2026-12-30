@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { ApiResponse } from '@library/types';
 import { Notice } from './ui';
-import { useAdminService } from '@/services/adminService';
+import { useReauthService } from '@/services/reauthService';
 import {
     REAUTH_REFUSAL_CODES, clearReauth, currentReauthProof, isReauthFresh, reauthGraceMinutes, storeReauthProof,
 } from '@/utils/reauth';
@@ -27,7 +27,7 @@ import { isReadOnly, subscribeReadOnly } from '@/utils/readOnly';
 //     behind @RequireReauth: the erase, the export, deleting S3 files, closing the
 //     platform, a version floor. This one IS security: a token proves somebody
 //     signed in up to eight hours ago, not that the person about to press this is that
-//     somebody. The password goes to POST /user/reauth (the service's `reauth`; any
+//     somebody. The password goes to POST /user/reauth (services/reauthService.ts; any
 //     signed-in user: our admin now, owners for certificates and payment secrets later),
 //     which answers with a signed proof (five minutes, this user, this session); `run`
 //     sends it as X-Reauth-Proof and
@@ -105,7 +105,7 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
     reauth, run, onDone, disabled, disabledReason, allowedInReadOnly, testid,
 }) => {
     const { t } = useTranslation('srv');
-    const { reauth: verifyPassword } = useAdminService();
+    const { reauth: verifyPassword } = useReauthService();
     const [asking, setAsking] = useState(false);
     const [typed, setTyped] = useState('');
     const [password, setPassword] = useState('');

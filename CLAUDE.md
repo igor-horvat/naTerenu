@@ -15,7 +15,7 @@ on the phone; git starts with the `HI: 0.0.1` commit. **0.0.2 (2026-12-23)**: ta
 sports), a new build because the icon is in the fingerprint: the dev home runs API 0.0.2 on DB version 26 (the six transforms
 21–26), and Na Terenu Dev 0.0.2 (4) (EAS `fca5a1eb…`, runtime `1a68b1d9…`) goes to TestFlight; `naTerenu_code` is at 26 too.
 `api/bin/rehearsal.sh` walks PLAN §3 and §4 as one story on a
-throwaway MySQL (`docs/REHEARSAL.md`, 339 checks since task 74). Not yet: prod (after the box's resize to `t3.medium`), Android
+throwaway MySQL (`docs/REHEARSAL.md`, 745 checks since task 84). Not yet: prod (after the box's resize to `t3.medium`), Android
 (deferred by the owner, 2026-12-17), the prod EAS project and App Store record. What is left before the pilot club goes
 live, in order, is `docs/GO-LIVE.md`. The domain is naterenu.app (2026-12-09); the dev EAS project
 `@staronauts-team/naterenu-app-dev` exists since 2026-12-11 (its id in `app.config.js` `EAS_PROJECTS.dev`). Tasks 29–39 (2026-11-19, `~/_mycode/_docs/SYNC-PLAN.md` §16) bring the plumbing in
@@ -30,6 +30,71 @@ move rule (PLAN §4.20; DB version 25); task 74 club tournaments: events in sing
 account, the draw (seeds and byes, round-robin, groups then knockout), the order of play holding the courts, results on task 73's form,
 the bracket in the app, the draw's and the order's PDFs in the console (PLAN §4.21; DB version 26). None of the six is on dev yet; what
 is still later for racket clubs is PLAN §7.
+
+**Task 75 (2026-12-23): the clubs' console on its own address** (PLAN §1.5, §2.5): the console is built twice, **klub**
+(`klub.naterenu.app`, dev `klub.dev.naterenu.app`, locally 5975 / 4976) for a club's board and **admin** (`admin.naterenu.app`, 5973 /
+4973) for us; the API's `klub` host, CORS and `fixLinks.klubLink`; the app's "Otvori konzolu" opens klub. Code only: the server's side
+is task 76.
+
+**Task 76 (2026-12-23): klub's release, written, not carried out**: the `klub_` archive (`app/bin/exportSrvToAWSgen.sh --klub`, the
+fifth of `api/bin/exportVersionToAWSgen.sh`), `deploySrvVersion.sh --klub`, `checkSrvBundle.sh` (the export and the deploy read the
+bundle: its environment's API, its build's mark), the runbook's §4b "Adding klub to a running box" (`api/docs/RUNBOOK-environments.md`:
+DNS, vhosts, the certificate's two names, klub's first deploy, then the release, the phone last), and the site's "Prijava za upravu
+kluba" to klub.
+
+**Task 77 (2026-12-27): one payment for several children, instalments and credits** (PLAN §4.22, Phase 2 before cards: slips, the
+bank and cash only): the family slip (one HR01 reference for open charges of several children), its statement line split oldest due
+first, instalments (the club splits, a payer may ask), credits (cancelled into, paid back by cash or a prepared bank order the app never
+sends, moved to a sibling with the payer's agreement), family cash in one entry. DB version 27: not on dev, and `naTerenu_code` waits
+for its transform (`ORDERTODO.md` item 67).
+
+**Task 78 (2026-12-27): the membership card, QR check-in and attendance with no signal** (PLAN §4.23): the card in the app (a QR that
+changes every 30 s, opening with no signal) and printed for a child without a phone, the coach's scan on the sheet (a yes / no with a
+vibration; no sound: a native module, the owner's decision), today's sheets kept on the phone, the later mark winning with both in the
+log. DB version 28: not on dev, and `naTerenu_code` waits for its transform (`ORDERTODO.md` item 68).
+
+**Task 79 (2026-12-27): matches, squads, lineups and statistics** (PLAN §4.24, results by hand, COMET later): a team's match
+event gets Termin › Utakmica: the squad from "Dolazim" with the medical block, the call with the gathering time, the lineup by sport
+(six sports, others a plain list), the live score one person taps with undo and no signal, the result by hand, the report naming a child
+only with consent; the season's statistics with no rankings or goals by name under 12 (a club may only raise it), the fixtures from CSV;
+"Klub" ☰ › Utakmice and the console's Utakmice. DB version 29: not on dev, and `naTerenu_code` waits for its transform (`ORDERTODO.md`
+item 69).
+
+**Task 80 (2026-12-27): votes 1, the statute's rules, decision types and the voter roll** (PLAN §4.25, Phase 3's first step): the
+president types the statute's voting rules with their articles and another board member confirms them; six decision types with the
+app's proposals and their sources; a vote called with its number and its roll FROZEN on the call day, every exclusion with its reason,
+the board's corrections logged, members' objections; no electronic-voting clause = "Savjetovanje, nije odluka kluba" everywhere; a minor
+of 14+ votes only by the statute and a parent's consent. ☰ › Više › Glasanja in the app, Glasanja in the console. No ballots or count
+yet (§11 row 38). DB version 30: not on dev, and `naTerenu_code` waits for its transform (`ORDERTODO.md` item 70).
+
+**Task 81 (2026-12-27): votes 2, binding votes** (PLAN §4.26, §11 row 38): the call's proposals (yes / no, one of several, an election
+of N), files, start, end and the statute's notice period; the content locked at the opening by its SHA-256; Glasaj in the app, one
+proposal per screen, once per member, with a receipt; a secret vote's box apart from who voted; every event hash-chained, checked by the
+console and `api/bin/CheckVoteChain.js`; the count only after the end, both bases; the register's entry; reminders that name nobody.
+PLAN §4.26 "The limits" says what the server's administrator could still do. DB version 31: not on dev, and `naTerenu_code` waits
+for its transform (`ORDERTODO.md` item 71).
+
+**Task 82 (2026-12-27): votes 3, the session in the room and online** (PLAN §4.27, §11 row 39): a body's session with its agenda and
+the statute's notice (online only where the statute allows it); the chair, the recorder and two verifiers; presence by the QR card, by
+hand or online in the app; the quorum live, the statute's wait, the postponed session called again; timed rounds as votes of their own,
+voted by phone, by the proxy's holder or on paper typed by two people (a secret round's paper as totals only), one vote per member per
+item; the tie by the statute; proxies with the signed paper, withdrawn by the member; the minutes drafted, signed by hand, scanned and
+locked; the county office's list, never sent. The console's Sazovi sjednicu and the session's desk; the app's session page. DB version
+32: not on dev, and `naTerenu_code` waits for its transform (`ORDERTODO.md` item 72).
+
+**Task 83 (2026-12-28): volunteers** (PLAN §4.28, Zakon o volonterstvu NN 58/07, 22/13, 84/21 and Pravilnik NN 109/2021): the
+board's actions with what the law asks of each; members and parents sign up in the app (☰ › Više › Volontiranje), the board adds a
+person from outside; the age rule in the API (15–17 with a parent's written consent, under 15 only an educational action inside
+06–23); an action with children needs the coaches' criminal-record check; the contract's PDF when it must be written and the signed
+scan; hours entered by the leader and confirmed by the volunteer; costs paid back through Blagajna; the confirmation's PDF; the yearly
+report's numbers with a CSV and a reminder from 1 March. The console's Volonteri. DB version 33: not on dev, and `naTerenu_code` waits
+for its transform (`ORDERTODO.md` item 73).
+
+**Task 84 (2026-12-28): the club's subscription, by invoice, outside the app, switched off** (PLAN §4.29, §11 row 36): `beta_all_free`
+stays on. Prices as data (proposals), the plan Uprava and the add-on Tereni, 60 free days, a pilot with an end; our admin's Pretplate
+(payments by hand, a CSV for the invoices, who would lose what), the club's Paket kluba for the president and the treasurer. Unpaid with
+the beta off = read-only: all is seen and exported, nothing new. **The phone app sells nothing** (a test searches it). DB version 34: not
+on dev, and `naTerenu_code` waits for its transform (`ORDERTODO.md` item 74).
 
 What each task built is in `CHANGELOG.md` (one section per task, newest on top: `[0.0.1]` up to the first release,
 `[Unreleased]` for work since) and in
@@ -61,10 +126,10 @@ api/ORDERTODO.md the server's deploy sheet (in every API archive): checks, first
 ```
 
 Ports (`~/_mycode/_docs/PORTS.txt`, reserved 2026-11-11): API **5190** code / 5191 dev / 5192
-prod, the app's Metro (also `npm run web`) 8095, its web build's preview 4975, srv 5973 / 4973,
-web 5974 / 4974. Profiles: code (this Mac), dev and prod (the Staronaut box). The domain is
+prod, the app's Metro (also `npm run web`) 8095, its web build's preview 4975, srv 5973 / 4973 (admin's build) and
+5975 / 4976 (klub's, task 75), web 5974 / 4974. Profiles: code (this Mac), dev and prod (the Staronaut box). The domain is
 **naterenu.app** (registered 2026-12-09 at Namecheap, its zone in Route 53): the hosts are `*.naterenu.app` (PLAN §1.5),
-none of them answers yet.
+dev's answer since 2026-12-18 (klub.dev after RUNBOOK §4b, task 76), prod's not yet.
 
 Names: user-facing text says **Na Terenu** (Croatian first); identifiers, paths and the database
 say `naTerenu` (`naTerenu_code`, user `naTerenuDbUser`, pm2 `naTerenuApiDev` / `naTerenuApiProd`);

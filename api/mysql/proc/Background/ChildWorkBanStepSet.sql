@@ -46,7 +46,8 @@ MyProc:BEGIN
     IF mypres = 0 THEN
         SELECT 117892 AS exit_code; LEAVE MyProc;
     END IF;
-    IF mywc <> 0 THEN
+    -- plan-open: child: a ban on working with children is always recorded and carried out
+    IF mywc NOT IN (0, 117401) THEN
         SELECT mywc AS exit_code; LEAVE MyProc;
     END IF;
     IF mylifted IS NOT NULL THEN

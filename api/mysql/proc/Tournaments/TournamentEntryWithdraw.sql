@@ -55,6 +55,7 @@ MyProc:BEGIN
     IF myplayer = 0 AND myboard = 0 THEN
         SELECT 118138 AS exit_code; LEAVE MyProc;
     END IF;
+    -- plan-open: withdraw: an entry may always be taken back
     CALL `ClubWriteCheck`(myclub, mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;

@@ -161,7 +161,7 @@ describe('WHO SEES CRIMINAL-RECORD DATA (PLAN §4.13 step 4; BackgroundAccess): 
         expect(mayBan('secretary')).toBe(false);
         const a = bg('BackgroundAccess');
         expect(a).toMatch(/IF mypres = 1 THEN\s+SET _Role = 'president', _IsPresident = 1;\s+ELSEIF mysec = 1 AND IFNULL\(myswitch, 0\) = 1 THEN\s+SET _Role = 'secretary';\s+ELSE\s+SET _Code = 117891; LEAVE MyProc;/);
-        expect(a).toMatch(/CALL `ClubPlanCheck`\(_ClubID, 2, mycode\)/);
+        expect(a).toMatch(/CALL `ClubFeatureWriteCheck`\(_ClubID, 'background', _WriteCode\)/);
         expect(a).not.toMatch(/mycoach = 1|mytreas = 1|mymgr = 1/);
         for (const c of [117891, 117892, 117893, 117894]) expect(FORBIDDEN_EXIT_CODES.has(c)).toBe(true);
     });
@@ -220,7 +220,7 @@ describe('A LOG ROW PER LOOK AND PER CHANGE (PLAN §5.8): written by the procs, 
         const add = proc('Medical', 'SensitiveAccessLogAdd');
         expect(add).toMatch(/DELETE s FROM `tmpSensPersons` s LEFT JOIN `Persons` p ON p\.`PersonID` = s\.`PersonID`\s+WHERE p\.`PersonID` IS NULL OR p\.`UserID` <=> _UserID;/);
         expect(add).toMatch(/SELECT mylog, NULL, s\.`PersonID` FROM `tmpSensPersons` s;/);
-        expect(readFileSync(join(API, 'mysql/tables/286_SensitiveAccessLog.sql'), 'utf8')).toMatch(/`Context`\s+enum\('roster','occurrence','list','member','check','export','person','ban','obligations','lesson'\)/);   // task 25 added 'obligations', task 72 'lesson'
+        expect(readFileSync(join(API, 'mysql/tables/286_SensitiveAccessLog.sql'), 'utf8')).toMatch(/`Context`\s+enum\('roster','occurrence','list','member','check','export','person','ban','obligations','lesson','squad'\)/);   // task 25 added 'obligations', task 72 'lesson', task 79 'squad'
     });
     it('the club\'s log names a person subject; "who looked at mine" for a person is BackgroundMine\'s; our admin counts only', () => {
         expect(proc('Medical', 'ClubSensitiveLogGet')).toMatch(/LEFT JOIN `Persons` p ON p\.`PersonID` = s\.`PersonID` AND s\.`MemberID` IS NULL/);

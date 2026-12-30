@@ -127,15 +127,18 @@ export const otherChosen = (f: Pick<CrForm, 'sports'>): boolean => f.sports.some
 
 /**
  * THE LIVE LINE under the list: what each chosen sport switches on, in the words of a feature group (the courts and the
- * booking "tereni i rezervacije", the lessons "privatni sati", the ladder and the tournaments "rang-lista i turniri"). A sport
+ * booking "tereni i rezervacije", the lessons "privatni sati", the ladder and the tournaments "rang-lista i turniri", a team sport's
+ * matches "utakmice, sastavi i rezultati": task 79). A sport
  * that switches nothing on has the basic line. The words are `app:clubRequest.featureGroup.<group>`.
  */
-export type FeatureGroup = 'courts' | 'lessons' | 'competition';
+export type FeatureGroup = 'courts' | 'lessons' | 'competition' | 'matches';
 export const FEATURE_GROUP: Record<ClubFeatureKey, FeatureGroup> = {
     courts: 'courts', booking: 'courts', courtPrices: 'courts', lessons: 'lessons', ladder: 'competition', tournaments: 'competition',
+    matches: 'matches',
 };
 export const FEATURE_GROUP_KEY: Record<FeatureGroup, string> = {
     courts: 'app:clubRequest.featureGroup.courts', lessons: 'app:clubRequest.featureGroup.lessons', competition: 'app:clubRequest.featureGroup.competition',
+    matches: 'app:clubRequest.featureGroup.matches',
 };
 export interface SportLine { name: string; groups: FeatureGroup[] }
 export const sportsLines = (f: Pick<CrForm, 'sports' | 'otherName'>, lang: string): SportLine[] =>

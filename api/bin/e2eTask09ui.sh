@@ -6,8 +6,8 @@
 # the check, applies, and finds the import in the log; the same file again shows nothing to import, with every
 # column's mapping remembered.
 #
-#   bash bin/e2eTask09ui.sh      # needs: the API on 5190, and the console's CODE build on 4973
-#                                # (cd ../app/src/naTerenuSrv && npm run build:code && npm run preview)
+#   bash bin/e2eTask09ui.sh      # needs: the API on 5190, and the clubs' console's CODE build on 4976
+#                                # (cd ../app/src/naTerenuSrv && npm run build:klub:code && npm run preview:klub; task 75)
 #
 # * The CODE PROFILE ONLY, MAIL_SEND=0. It WRITES to the local database: accounts e2e9u-<run>-*@example.com and a club
 #   "E9u <run>" with 20 members. Screenshots: /tmp/nt09-e2e/shots.
@@ -27,8 +27,8 @@ SAMPLE="${HOMEDIR}docs/samples/clanovi-primjer.xlsx"
 Q(){ MYSQL_PWD="${PASSWORD}" mysql --default-character-set=utf8mb4 -h "${HOSTNAME}" -u "${USER}" "${DATABASE}" "$@"; }
 API=http://localhost:5190/api/v1
 PAGE="${HOMEDIR}../app/bin/webPage.mjs"
-SRV="${SRV:-http://localhost:4973}"
-curl -s -o /dev/null "$SRV/" || { echo "ERROR: nothing answers at $SRV (the console's code build)" >&2; exit 1; }
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
+curl -s -o /dev/null "$KLUB/" || { echo "ERROR: nothing answers at $KLUB (the clubs' console's code build: npm run build:klub:code)" >&2; exit 1; }
 RUN=$(date +%s)
 FAILS=0; PASSES=0
 ok(){ PASSES=$((PASSES+1)); echo "PASS  $1"; }
@@ -54,7 +54,7 @@ tx(){ echo "{\"text\":\"$(T $1)\",\"as\":\"$2\"}"; }
 ws(){ echo "{\"wait\":\"$1\",\"timeout\":${2:-15000}}"; }
 pause(){ echo "{\"eval\":\"new Promise(r => setTimeout(r, ${1:-600}))\",\"as\":\"_\"}"; }
 shot(){ echo "{\"shot\":\"$SHOTS/$1.png\",\"width\":${2:-1280},\"height\":${3:-1400}}"; }
-srvIn(){ echo "{\"size\":[1280,900]},{\"goto\":\"$SRV/login\"},$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},{\"click\":\"button[type=submit]\"},$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},{\"goto\":\"$KLUB/login\"},$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},{\"click\":\"button[type=submit]\"},$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 spa(){ echo "{\"eval\":\"(history.pushState({}, '', '$1'), window.dispatchEvent(new PopStateEvent('popstate')), true)\",\"as\":\"_\"}"; }
 # pick : the sample file into the screen's file input, as a person choosing it would
 B64=$(base64 < "$SAMPLE" | tr -d '\n')

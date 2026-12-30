@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { parseEurToCents, useFeesService, type Charge } from '@library/services/feesService';
+import { useFamilyFeesService, type ClubRefundRow } from '@library/services/familyFeesService';
 import { useMembersService, type MemberRow } from '@library/services/membersService';
 import {
     LINE_STATUSES, NOT_FEE_TYPES, useStatementsService, type LineStatus, type NotFeeType, type StatementDetail, type StatementLine,
@@ -25,7 +26,9 @@ import { LINE_STATUS_KEY, LineStatusBadge, MATCH_KEY, NOT_FEE_KEY, StatementsNav
  *               IGNORE (a reason)
  *   matched     UNDO (a reason: the payment and what it paid are reversed; the line is only suggested from then on)
  *   not a fee / ignored   REOPEN
- *   outgoing    kept for the treasury (task 22)
+ *   outgoing    kept for the treasury (task 22); task 77: LINKED TO A PREPARED BANK REFUND by hand when the import could not tell which
+ *   family      (task 77) a family slip's reference: the split per child shown BEFORE it is accepted (oldest due first; more = a credit of
+ *               the member picked); an exact family amount is paid with no click
  * "Ponovno upari" matches the open lines again; the file as the bank gave it is a download. Every action is audited by
  * the API, which decides each one again.
  */
@@ -43,6 +46,10 @@ export const StatementScreen: React.FC = () => {
     const [note, setNote] = useState<string | null>(null);
     const [filter, setFilter] = useState<Filter>('all');
     const [open, setOpen] = useState<number | null>(null);
+    // task 77: the club's prepared bank refunds, for an outgoing line the import could not link by itself
+    const fam = useFamilyFeesService();
+    const { club } = useClub();
+    const [refunds, setRefunds] = useState<ClubRefundRow[]>([]);
 
     const load = useCallback(async () => {
         if (!statementID) return;
@@ -50,8 +57,12 @@ export const StatementScreen: React.FC = () => {
         const r = await svc.get(statementID);
         setLoading(false);
         if (r.success && r.data) { setData(r.data); setError(null); } else { setData(null); setError(r.error ?? t('common.error')); }
+        if (r.success && r.data && club?.ClubID && r.data.lines.some((l) => l.Direction === 'out' && !l.RefundID)) {
+            const c = await fam.credits(club.ClubID);
+            setRefunds(c.success && c.data ? c.data.refunds.filter((x) => x.Method === 'bank' && x.Status === 'prepared') : []);
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [statementID]);
+    }, [statementID, club?.ClubID]);
     useEffect(() => { void load(); }, [load]);
 
     const s = data?.statement;
@@ -124,7 +135,7 @@ export const StatementScreen: React.FC = () => {
                                             </td>
                                             <td style={{ maxWidth: 340, whiteSpace: 'normal' }}><LineSummary line={l} /></td>
                                             <td style={{ whiteSpace: 'nowrap' }}>
-                                                <LineActions line={l} openID={open} setOpen={setOpen} onDone={done} onError={setError} />
+                                                <LineActions line={l} openID={open} setOpen={setOpen} onDone={done} onError={setError} refunds={refunds} />
                                             </td>
                                         </tr>
                                         {open === l.TransactionID ? (
@@ -160,10 +171,13 @@ const LineSummary: React.FC<{ line: StatementLine }> = ({ line: l }) => {
                 <div className="table__muted" style={{ whiteSpace: 'normal' }} data-testid={`statement-why-${id}`}>{t(WHY_KEY[l.Why] ?? 'statements.why.several')}</div>
             ) : null}
             {l.allocations.length > 0 ? (
-                <ul className="table__muted" style={{ margin: '4px 0 0', paddingLeft: 16 }}>
-                    {l.allocations.map((a) => <li key={`${a.Source}-${String(a.ChargeID)}`}>{allocationTitle(t, a)}: {money(a.AmountCents)}</li>)}
+                <ul className="table__muted" style={{ margin: '4px 0 0', paddingLeft: 16 }} data-testid={`statement-split-${id}`}>
+                    {l.allocations.map((a) => (
+                        <li key={`${a.Source}-${String(a.ChargeID)}`}>{a.MemberName ? `${a.MemberName} ${a.MemberSurname ?? ''}`.trim() + ' · ' : ''}{allocationTitle(t, a)}: {money(a.AmountCents)}</li>
+                    ))}
                 </ul>
             ) : null}
+            {l.RefundID ? <div className="table__muted" data-testid={`statement-refund-${id}`}>{t('statements.one.refundLinked')}</div> : null}
             {l.Status === 'suggested' && Number(l.SuggestCreditCents ?? 0) > 0 ? (
                 <div className="table__muted">{t('statements.one.credit', { amount: money(l.SuggestCreditCents) })}</div>
             ) : null}
@@ -180,11 +194,16 @@ const LineSummary: React.FC<{ line: StatementLine }> = ({ line: l }) => {
     );
 };
 
-const LineActions: React.FC<{ line: StatementLine; openID: number | null; setOpen: (id: number | null) => void; onDone: (text: string) => void; onError: (e: string) => void }> = ({
-    line: l, openID, setOpen, onDone,
-}) => {
+const LineActions: React.FC<{
+    line: StatementLine; openID: number | null; setOpen: (id: number | null) => void; onDone: (text: string) => void; onError: (e: string) => void; refunds: ClubRefundRow[];
+}> = ({ line: l, openID, setOpen, onDone, refunds }) => {
     const { t } = useTranslation('srv');
     const svc = useStatementsService();
+    const fam = useFamilyFeesService();
+    const family = l.MatchKind === 'family' && l.Status === 'suggested';
+    const [creditTo, setCreditTo] = useState(Number(l.SuggestCreditMemberID ?? 0));
+    const fits = l.Direction === 'out' && !l.RefundID && l.Status === 'outgoing' ? refunds.filter((r) => r.AmountCents === l.AmountCents) : [];
+    const [refundID, setRefundID] = useState(0);
     const [type, setType] = useState<NotFeeType>('donation');
     const [text, setText] = useState('');
     const id = String(l.TransactionID);
@@ -192,9 +211,34 @@ const LineActions: React.FC<{ line: StatementLine; openID: number | null; setOpe
     const reasonBlocked = text.trim().length < MIN_REASON ? t('fees.charge.reasonNeeded') : null;
     return (
         <>
-            {l.Status === 'suggested' ? (
+            {l.Status === 'suggested' && !family ? (
                 <ActionButton label={t('statements.action.accept')} look="btn" testid={`statement-accept-${id}`}
                     run={() => svc.accept(l.TransactionID)} onDone={() => onDone(t('statements.action.accepted'))} />
+            ) : null}
+            {family ? (
+                <>
+                    {(l.familyMembers ?? []).length > 1 && Number(l.SuggestCreditCents ?? 0) > 0 ? (
+                        <select className="input input--select" value={creditTo} aria-label={t('statements.family.creditTo')} data-testid={`statement-family-credit-${id}`}
+                            onChange={(e) => setCreditTo(Number(e.target.value))}>
+                            {(l.familyMembers ?? []).map((m) => <option key={m.MemberID} value={m.MemberID}>{t('statements.family.creditTo')}: {m.Name} {m.Surname}</option>)}
+                        </select>
+                    ) : null}
+                    {' '}<ActionButton label={t('statements.family.accept')} look="btn" testid={`statement-accept-family-${id}`}
+                        confirm={{ title: t('statements.family.acceptTitle', { amount: money(l.AmountCents) }), body: t('statements.family.acceptBody'), okLabel: t('statements.family.accept') }}
+                        run={() => fam.acceptFamily(l.TransactionID, creditTo || undefined)} onDone={() => onDone(t('statements.action.accepted'))} />
+                </>
+            ) : null}
+            {fits.length > 0 ? (
+                <>
+                    <select className="input input--select" value={refundID} aria-label={t('statements.refund.pick')} data-testid={`statement-refund-pick-${id}`}
+                        onChange={(e) => setRefundID(Number(e.target.value))}>
+                        <option value={0}>{t('statements.refund.pick')}</option>
+                        {fits.map((r) => <option key={r.RefundID} value={r.RefundID}>{r.Name} {r.Surname} · {r.PayeeName} · {money(r.AmountCents)}</option>)}
+                    </select>
+                    {' '}<ActionButton label={t('statements.refund.link')} look="ghost" testid={`statement-refund-link-${id}`} disabled={!refundID}
+                        disabledReason={!refundID ? t('statements.refund.pick') : undefined}
+                        run={() => fam.refundLink(refundID, l.TransactionID)} onDone={() => onDone(t('statements.refund.linked'))} />
+                </>
             ) : null}
             {decidable ? (
                 <> <button type="button" className="btn btn--ghost" data-testid={`statement-assign-${id}`} disabled={isReadOnly()}

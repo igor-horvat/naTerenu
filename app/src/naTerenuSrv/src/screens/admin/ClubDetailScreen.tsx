@@ -7,22 +7,22 @@ import { useHeaderTools } from '@/components/AppShell';
 import { ActionButton } from '@/components/ActionButton';
 import { Badge, EmptyState, Field, KV, Notice, Panel, Spinner, formatDate, formatDateTime } from '@/components/ui';
 import {
-    CONTRACT_KINDS, CONTRACT_STATUSES, PLAN_IDS, STATUS_STEPS, useClubsAdminService,
-    type AdminClubDetail, type AdminContract, type ContractInput, type ContractKind, type ContractStatus, type PlanID,
+    CONTRACT_KINDS, CONTRACT_STATUSES, STATUS_STEPS, useClubsAdminService,
+    type AdminClubDetail, type AdminContract, type ContractInput, type ContractKind, type ContractStatus,
 } from '@/services/clubsAdminService';
 import { isReadOnly } from '@/utils/readOnly';
-import { ChecklistPanel } from '@/screens/club/ChecklistPanel';
+import { ChecklistPanel } from '@/components/ChecklistPanel';
 import { ChatCountsPanel } from '@/screens/admin/ChatCountsPanel';
 import { ClubExitPanel } from '@/screens/admin/ClubExitPanel';
 import { SensitiveCountsPanel } from '@/screens/admin/SensitiveCountsPanel';
-import { StatusBadge, dayOf, personLabel } from '../club/clubUi';
+import { StatusBadge, dayOf, personLabel } from '@/components/clubParts';
 
 /**
  * One club for our admin (PLAN §2.5, §3.1 step 3; GET /clubs/admin/:id, audited as club.view -- never a member's data):
  *
  * - THE STATUS SWITCH: setup -> active, pause and resume, close. Each step behind a confirmation, closing behind the
  *   typed short name (closed is final), every one audited as `club.status` (the audit screen shows it).
- * - THE PLAN (free / Uprava) and what the club may use now (everything, while the beta is on).
+ * - THE PLAN (free / Uprava, with or without Tereni) and what the club may use now; changed in Pretplate (task 84), one click away.
  * - THE BOARD: the people with a board role and the pending invitations; another president or a board member by
  *   e-mail (a club that lost its president); a role taken away. Giving or taking a PRESIDENT's role asks the password.
  * - THE CONTRACT RECORD: the data processing agreement above all -- status, dates, who signed, the plan's terms, and
@@ -66,7 +66,7 @@ export const ClubDetailScreen: React.FC = () => {
     useEffect(() => { void reload(); }, [reload]);
 
     const club = data?.club ?? null;
-    useHeaderTools(club ? club.ShortName : t('menu.clubs'), [
+    useHeaderTools(club ? club.ShortName : t('staffMenu.clubs'), [
         { id: 'refresh', label: t('common.refresh'), icon: '⟳', onClick: () => { void reload(); }, disabled: loading },
     ], [loading, club?.ShortName, t], club ? `OIB ${club.Oib}` : undefined);
 
@@ -224,28 +224,12 @@ export const ClubDetailScreen: React.FC = () => {
                         {data?.EffectivePlanID ? t(`plans.id${String(data.EffectivePlanID)}`) : '—'}
                         {data?.EffectivePlanID && Number(data.EffectivePlanID) !== Number(club.PlanID) ? <> <Badge tone="primary">{t('clubSettings.status.beta')}</Badge></> : null}
                     </KV>
+                    <KV label={t('subscriptionsAdmin.courts')}>{Number(data?.EffectiveCourts ?? 0) === 1 ? t('common.yes') : t('common.no')}</KV>
                 </div>
-                {!closed ? (
-                    <div className="actionrow">
-                        {PLAN_IDS.filter((p) => p !== Number(club.PlanID)).map((p: PlanID) => (
-                            <ActionButton
-                                key={p}
-                                label={t('clubDetail.plan.switchTo', { plan: t(`plans.id${String(p)}`) })}
-                                look="ghost"
-                                confirm={{
-                                    title: t('clubDetail.plan.confirmTitle', { plan: t(`plans.id${String(p)}`) }),
-                                    body: t('clubDetail.plan.confirmBody', { club: club.ShortName }),
-                                }}
-                                reauth
-                                run={(_w, proof) => svc.clubPlan(clubID, p, proof)}
-                                onDone={() => { void reload(); }}
-                            />
-                        ))}
-                    </div>
-                ) : null}
+                <p><Link to={`/admin/subscriptions/${String(clubID)}`} data-testid="club-subscription">{t('clubDetail.plan.open')}</Link></p>
             </Panel>
 
-            {club.Status === 'requested' ? <Notice kind="info">{t('clubDetail.requestedNote')} <Link to="/admin/club-requests">{t('menu.clubRequests')}</Link></Notice> : null}
+            {club.Status === 'requested' ? <Notice kind="info">{t('clubDetail.requestedNote')} <Link to="/admin/club-requests">{t('staffMenu.clubRequests')}</Link></Notice> : null}
             <ChecklistPanel
                 clubName={club.ShortName}
                 reloadKey={`${String(clubID)}-${club.Status}-${String(data?.contracts.length ?? 0)}-${String(checkKey)}`}

@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { NativeModules, Platform } from 'react-native';
 
 import { IConfig } from './configEnv.interface';
-import { APP_WEB_PORT, SITE_PORT, SRV_PORT, localApiBaseUrl, localUrl } from './localApi';
+import { APP_WEB_PORT, KLUB_PORT, SITE_PORT, localApiBaseUrl, localUrl } from './localApi';
 
 // The local API runs on the Mac at port 5190; where it is, as this build sees it (the page's host on the
 // web, Metro's host on a phone, ...) is environment/localApi.ts (pure, tested since task 35). Read the
@@ -30,7 +30,7 @@ export const configEnvCode: IConfig = {
     web: {
         siteUrl: localUrl(API_BASE_URL, SITE_PORT),
         appUrl: localUrl(API_BASE_URL, APP_WEB_PORT),
-        srvUrl: localUrl(API_BASE_URL, SRV_PORT),
+        srvUrl: localUrl(API_BASE_URL, KLUB_PORT),
     },
 
     notifications: {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BrandMark } from '@/components/BrandMark';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { klubLink } from '@/links';
 
 // The landing's sections the nav jumps to. Written as `/#id` rather than `#id` so the links
 // still work from the legal pages, where the target section is on another route.
@@ -41,6 +42,10 @@ export const SiteHeader: React.FC = () => {
                             {t(`web.nav.${id}`)}
                         </Link>
                     ))}
+                    {/* The clubs' console (klub.naterenu.app; dev links to dev: config.klubUrl). Never our admin's. */}
+                    <a className="sitenav__link sitenav__link--klub" href={klubLink()} data-testid="site-klub-login">
+                        {t('web.nav.klubLogin')}
+                    </a>
                 </nav>
 
                 <div className="sitehead__tools">

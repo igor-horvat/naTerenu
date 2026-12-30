@@ -21,7 +21,8 @@ export const BG_STATUS_KEY: Record<BackgroundStatus, string> = {
 };
 const TONE: Record<string, 'success' | 'warning' | 'danger'> = { ok: 'success', warn: 'warning', bad: 'danger' };
 export const WHY_KEY: Record<string, string> = {
-    coach: 'srv:background.why.coach', team_manager: 'srv:background.why.team_manager', added: 'srv:background.why.added', former: 'srv:background.why.former',
+    coach: 'srv:background.why.coach', team_manager: 'srv:background.why.team_manager', added: 'srv:background.why.added',
+    volunteer: 'srv:background.why.volunteer', former: 'srv:background.why.former',
 };
 export const ADDED_KIND_KEY: Record<string, string> = {
     volunteer: 'srv:background.kind.volunteer', driver: 'srv:background.kind.driver', board: 'srv:background.kind.board', other: 'srv:background.kind.other',

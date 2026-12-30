@@ -49,7 +49,7 @@ MyProc:BEGIN
     IF myfound = 0 OR (mypres = 0 AND mysec = 0 AND NOT (mycoach = 1 AND mycoachid = _UserID)) THEN
         SELECT 118096 AS exit_code; LEAVE MyProc;
     END IF;
-    CALL `ClubWriteCheck`(myclub, mycode);
+    CALL `ClubFeatureWriteCheck`(myclub, 'lessons', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

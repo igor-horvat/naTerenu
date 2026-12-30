@@ -56,6 +56,9 @@ MyProc:BEGIN
     IF CHAR_LENGTH(myreason) < 3 THEN
         SELECT 117612 AS exit_code; LEAVE MyProc;
     END IF;
+    IF mykind IN ('refund', 'transfer_out', 'transfer_in') THEN
+        SELECT 117613 AS exit_code; LEAVE MyProc;   -- task 77: a refund is cancelled as a refund; a transfer stands
+    END IF;
     IF IFNULL(_Action, '') = 'cancel' THEN
         IF mychargestatus NOT IN ('open', 'partly', 'paid') THEN
             SELECT 117613 AS exit_code; LEAVE MyProc;

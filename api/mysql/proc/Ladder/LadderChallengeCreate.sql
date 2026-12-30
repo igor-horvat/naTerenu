@@ -49,7 +49,7 @@ MyProc:BEGIN
     IF mylevel NOT IN ('own', 'full') OR mymemberclub <> myclub THEN
         SELECT 118106 AS exit_code; LEAVE MyProc;
     END IF;
-    CALL `ClubWriteCheck`(myclub, mycode);
+    CALL `ClubFeatureWriteCheck`(myclub, 'ladder', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

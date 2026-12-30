@@ -35,29 +35,31 @@ first release may be the web build alone, with the store apps after the pilot.
 Do `PUBLISHNEWcode.md` steps 1–7 (version, changelogs, checks with the rehearsal, phone, git).
 TestFlight and Play get the same version and the same changelogs.
 
-## 2. The server: API first, then the console, the site and the web app
+## 2. The server: API first, then the two consoles, the site and the web app
 
 Na Terenu Dev talks to `api.dev.naterenu.app`. The API goes to the server **before** the build, or
-the new app fails on the new calls. One command ships all four archives to the dev home (the API,
-the console, the site, the web app):
+the new app fails on the new calls. One command ships all five archives to the dev home (the API,
+our admin's console, the clubs' console, the site, the web app):
 
 ```bash
 cd ~/_mycode/naTerenu/api
 pnpm test && bash bin/CheckErrorCodes.sh && bash bin/CheckS3UrlColumns.sh && bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh && bash bin/CheckSensitiveProcs.sh
-bash bin/exportVersionToAWSgen.sh              # -> ~/naTerenu_dev/exports: api_, srv_, web_, appweb_ archives
+bash bin/exportVersionToAWSgen.sh              # -> ~/naTerenu_dev/exports: api_, srv_, klub_, web_, appweb_ archives
 ```
 
 Then on the server: `api/ORDERTODO.md` (prepare, secrets, a transform before the procedures,
-procedures, run, then the console, the site and the web app). **A new legal version** (privacy,
+procedures, run, then both consoles -- `deploySrvVersion.sh` for ours, `deploySrvVersion.sh --klub` for the clubs' --, the
+site and the web app). **A new legal version** (privacy,
 terms, cookies or the DPA summary changed): the site first, then the API's legal versions, or the
 app asks people to accept a text the site does not show yet (`app/bin/CheckLegalVersions.sh`). The
 first time: `api/docs/RUNBOOK-environments.md` (DNS, SES, the buckets, the field-encryption key,
-vhosts, certificates, the homes).
+vhosts, certificates, the homes); klub's hosts on the running box, once, before the release that ships them: its §4b.
 
 Check: `https://api.dev.naterenu.app/api/v1/check/health`
 (`{"ok":true,"db":"ok","jobs":"ok","daily":"ok"}`), `https://dev.naterenu.app/` (the site) and a
 club's `https://dev.naterenu.app/k/<slug>`, `https://app.dev.naterenu.app/k/<slug>/upis` (the web
-app opens the club's form); sign in at `https://admin.dev.naterenu.app`.
+app opens the club's form); a club's board signs in at `https://klub.dev.naterenu.app` ("Prijava za upravu kluba" on
+the site goes there), our admin at `https://admin.dev.naterenu.app`.
 
 ## 3. Build and send
 

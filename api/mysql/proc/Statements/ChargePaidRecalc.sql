@@ -22,7 +22,7 @@ MyProc:BEGIN
     IF mykind = '' THEN
         LEAVE MyProc;
     END IF;
-    IF mykind = 'opening_credit' THEN
+    IF mykind IN ('opening_credit', 'transfer_in') THEN
         SET mypaid = IFNULL((SELECT SUM(a.`AmountCents`) FROM `PaymentAllocations` a WHERE a.`CreditChargeID` = _ChargeID AND a.`Status` = 'active'), 0);
         UPDATE `Charges` SET `PaidCents` = mypaid WHERE `ChargeID` = _ChargeID;
         LEAVE MyProc;

@@ -9,8 +9,8 @@
 #                the roster's RSVP icon;
 #   the console  KALENDAR: the club's month, an occurrence's answers, the month PER PLACE.
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask16ui.sh
-#     (needs app/src/naTerenuApp `npm run build:web` and app/src/naTerenuSrv `npm run build:code` first)
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask16ui.sh
+#     (needs app/src/naTerenuApp `npm run build:web` and app/src/naTerenuSrv `npm run build:klub:code` first)
 #
 # * The CODE PROFILE ONLY, MAIL_SEND=0. Accounts e2e16u-<run>-*@example.com, the club "E16U <run>". Shots in /tmp/nt16/shots.
 # ---------------------------------------------------------------------------
@@ -47,7 +47,7 @@ uidOf(){ Q -N -e "SELECT UserID FROM Users WHERE Email='$(E $1)'"; }
 PW='Proba2026x'
 E(){ echo "e2e16u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt16/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y); TODAY=$(date +%Y-%m-%d)
 
@@ -68,9 +68,9 @@ cs(){ echo "{\"click\":\"$1\"}"; }
 spa(){ echo "{\"eval\":\"(history.pushState({}, '', '$1'), window.dispatchEvent(new PopStateEvent('popstate')), true)\",\"as\":\"_\"}"; }
 # a React-controlled <select>: the native setter, then a bubbling change
 sel(){ echo "{\"eval\":\"(() => { const s = document.querySelector('$(T $1)'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '$2'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()\",\"as\":\"_\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
-for u in "$APP" "$SRV"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 
 echo "== run $RUN  (today $TODAY)"
 echo "== 0. an active club (U11, U13, a field), a coach, the secretary; Luka (his mother), Ema (her mother, her grandmother as a helper); a weekly U11 series"

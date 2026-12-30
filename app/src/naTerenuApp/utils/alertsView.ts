@@ -71,6 +71,23 @@ export const ALERT_TYPE_KEY: Readonly<Record<NotificationItem['Type'], string>> 
     tournament_match: 'app:alerts.typeTournamentMatch',
     tournament_result: 'app:alerts.typeTournamentResult',
     tournament_disputed: 'app:alerts.typeTournamentDisputed',
+    instalment_asked: 'app:alerts.typeInstalmentAsked',
+    instalment_decided: 'app:alerts.typeInstalmentDecided',
+    match_called: 'app:alerts.typeMatchCalled',
+    match_result: 'app:alerts.typeMatchResult',
+    vote_called: 'app:alerts.typeVoteCalled',
+    vote_cancelled: 'app:alerts.typeVoteCancelled',
+    vote_objection: 'app:alerts.typeVoteObjection',
+    vote_objection_decided: 'app:alerts.typeVoteObjectionDecided',
+    vote_reminder: 'app:alerts.typeVoteReminder',
+    vote_result: 'app:alerts.typeVoteResult',
+    session_round: 'app:alerts.typeSessionRound',
+    volunteer_signup: 'app:alerts.typeVolunteerSignup',
+    volunteer_decided: 'app:alerts.typeVolunteerDecided',
+    volunteer_hours: 'app:alerts.typeVolunteerHours',
+    volunteer_confirmation: 'app:alerts.typeVolunteerConfirmation',
+    volunteer_report: 'app:alerts.typeVolunteerReport',
+    volunteer_cancelled: 'app:alerts.typeVolunteerCancelled',
 };
 
 /** A kind's words, "Obavijest" for one this app does not know yet. */

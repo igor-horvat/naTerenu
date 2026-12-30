@@ -9,6 +9,7 @@ import { KlubBar } from '../../components/KlubBar';
 import { MedicalDot } from '../../components/MedicalDot';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { SwipeBackWrapper } from '../../components/SwipeBackWrapper';
@@ -107,6 +108,7 @@ export default function KlubMedicalScreen({ onClose, onOpenMember, onOpenWhatIs,
         <View style={styles.container}>
             <Page header={<>{header(onClose)}<KlubBar /></>} refreshing={refreshing}
                 onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }}>
+                <ReadOnlyNote feature="medical" />
                 {loading && !data ? <ActivityIndicator style={styles.loading} /> : null}
                 {error ? <Row title={error} line={t('schedule.retry')} wrap onPress={() => { setError(null); void load(); }} testID="klub-medical-error" /> : null}
                 {answer ? <PageAnswer value={answer.value} line={answer.line} testID="klub-medical-counts" /> : null}

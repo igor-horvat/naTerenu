@@ -9,8 +9,8 @@
 #   the console  EVIDENCIJA DOLAZAKA: the numbers, a sheet with its change log, the secretary's CORRECTION of an 8-day-old
 #                sheet (logged as such), the Excel per group.
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask17ui.sh
-#     (needs app/src/naTerenuApp `npm run build:web` and app/src/naTerenuSrv `npm run build:code` first)
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask17ui.sh
+#     (needs app/src/naTerenuApp `npm run build:web` and app/src/naTerenuSrv `npm run build:klub:code` first)
 #
 # * The CODE PROFILE ONLY, MAIL_SEND=0. Accounts e2e17u-<run>-*@example.com, the club "E17U <run>". Shots in /tmp/nt17/shots.
 # ---------------------------------------------------------------------------
@@ -48,7 +48,7 @@ uidOf(){ Q -N -e "SELECT UserID FROM Users WHERE Email='$(E $1)'"; }
 PW='Proba2026x'
 E(){ echo "e2e17u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt17/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y); TODAY=$(date +%Y-%m-%d)
 
@@ -73,12 +73,12 @@ net(){ echo "{\"network\":\"$1\"}"; }
 # wait until an element's text matches (a regexp), or it is gone ("" = gone); answers true / false as $3
 until_(){ echo "{\"eval\":\"new Promise(r => { const t0 = Date.now(); const ok = () => { const el = document.querySelector('$(T $1)'); return '$2' === '' ? !el : !!el && new RegExp('$2').test(el.textContent); }; const i = setInterval(() => { if (ok() || Date.now() - t0 > ${4:-40000}) { clearInterval(i); r(ok()); } }, 250); })\",\"as\":\"$3\"}"; }
 sel(){ echo "{\"eval\":\"(() => { const s = document.querySelector('$(T $1)'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '$2'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()\",\"as\":\"_\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
 statusOf(){ Q -N -e "SELECT IFNULL(GROUP_CONCAT(CONCAT(Status, IF(Reason <> '', CONCAT(':', Reason), ''))), '-') FROM Attendance WHERE EventID=$1 AND OccurDate='$2' AND MemberID=$3"; }
 changesOf(){ Q -N -e "SELECT COUNT(*) FROM AttendanceChanges ch JOIN Attendance a ON a.AttendanceID=ch.AttendanceID WHERE a.EventID=$1 AND a.OccurDate='$2'"; }
 putsSince(){ tail -n +"$(($1+1))" "$LOG" | grep -c "router PUT events/:id/attendance"; }
-for u in "$APP" "$SRV"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 
 echo "== run $RUN  (today $TODAY)"
 echo "== 0. an active club (U11 with Luka, Ema, Petar; U13 with Marko), the coach of U11, the secretary; a daily U11 training"

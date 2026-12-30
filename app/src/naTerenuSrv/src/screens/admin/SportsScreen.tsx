@@ -54,7 +54,7 @@ export const SportsScreen: React.FC = () => {
     }, []);
     useEffect(() => { void load(); }, [load]);
 
-    useHeaderTools(t('menu.sports'), [
+    useHeaderTools(t('staffMenu.sports'), [
         { id: 'new', label: t('sports.add'), icon: '＋', primary: true, onClick: () => { setNote(null); setForm({ ...EMPTY }); } },
         { id: 'refresh', label: t('common.refresh'), icon: '⟳', onClick: () => { void load(); }, disabled: loading },
     ], [loading, t]);

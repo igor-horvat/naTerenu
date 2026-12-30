@@ -10,6 +10,7 @@ import { Choice } from '../../components/Choice';
 import { Facts } from '../../components/Facts';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { SwipeBackWrapper } from '../../components/SwipeBackWrapper';
@@ -301,6 +302,7 @@ export default function LessonsScreen({ onClose, onOpenLesson, onOpenWhatIs, onO
         <View style={styles.container}>
             <Page header={header(onClose)} refreshing={false} onRefresh={() => void load()} testID="lessons-page"
                 bottom={canBook ? <BottomButton label={t('lessons.book')} onPress={start} testID="lessons-book" /> : null}>
+                <ReadOnlyNote feature="lessons" />
                 {!options && !loadError ? <ActivityIndicator style={styles.loading} /> : null}
                 {loadError ? <Row title={loadError} line={t('schedule.retry')} wrap onPress={() => void load()} testID="lessons-load-error" /> : null}
                 {options ? (

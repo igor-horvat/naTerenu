@@ -85,7 +85,7 @@ MyProc:BEGIN
         SELECT 118062 AS exit_code; LEAVE MyProc;
     END IF;
     SET mysource = IF(mylevel IN ('own', 'full') AND mymemberclub = _ClubID, 'member', 'staff');
-    CALL `ClubWriteCheck`(_ClubID, mycode);
+    CALL `ClubFeatureWriteCheck`(_ClubID, 'booking', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

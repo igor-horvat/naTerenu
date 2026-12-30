@@ -77,6 +77,8 @@ export const menuScreen = (item: MenuItemDef): NavScreen => item.screen;
 export const MOJE_MENU: MenuItemDef[] = [
     { key: 'children', path: '/djeca', icon: '🧒', labelKey: 'app:menu.children', descKey: 'app:menu.desc.children', screen: { screen: 'children' } },
     { key: 'clubs', path: '/klubovi', icon: '🏟️', labelKey: 'app:menu.clubs',    descKey: 'app:menu.desc.clubs',    screen: { screen: 'clubs' } },
+    // task 78, PLAN §4.23: the membership card -- mine and my children's, the code the coach scans, the printed card
+    { key: 'card', path: '/iskaznica', icon: '🪪', labelKey: 'app:menu.card', descKey: 'app:menu.desc.card', screen: { screen: 'cards' } },
     { key: 'clubRequest', path: '/prijava-kluba', icon: '📝', labelKey: 'app:menu.clubRequest', descKey: 'app:menu.desc.clubRequest', screen: { screen: 'clubRequest' } },
     // task 70, PLAN §4.18: book a court (only while a club of mine has the feature `booking` on: a racket sport's)
     { key: 'bookCourt', path: '/rezervacija', icon: '🎾', labelKey: 'app:menu.bookCourt', descKey: 'app:menu.desc.bookCourt', screen: { screen: 'bookCourt' }, feature: 'booking' },
@@ -96,6 +98,10 @@ export const MOJE_MENU: MenuItemDef[] = [
     { key: 'concern', path: '/zabrinutost', icon: '🛟', labelKey: 'app:menu.concern', descKey: 'app:menu.desc.concern', screen: { screen: 'concern' } },
     // task 24, PLAN §4.15 "Members read the published decisions": the clubs' registers of decisions as far as I may read them
     { key: 'decisions', path: '/odluke', icon: '📜', labelKey: 'app:menu.decisions', descKey: 'app:menu.desc.decisions', screen: { screen: 'decisions' } },
+    // task 80, PLAN §4.25: the club votes called for me and my children -- the right to vote or why not, an objection, a minor's consent
+    { key: 'votes', path: '/glasanja', icon: '🗳️', labelKey: 'app:menu.votes', descKey: 'app:menu.desc.votes', screen: { screen: 'votes' } },
+    // task 83, PLAN §4.28: volunteering -- the clubs' actions, signing up me or my child, the hours to confirm, the confirmation
+    { key: 'volunteering', path: '/volontiranje', icon: '🤝', labelKey: 'app:menu.volunteering', descKey: 'app:menu.desc.volunteering', screen: { screen: 'volunteering' } },
     // task 21, PLAN §4.13 step 4: my own criminal-record certificate (a coach, a volunteer) and who looked at it
     { key: 'background', path: '/posebno-uvjerenje', icon: '📄', labelKey: 'app:menu.background', descKey: 'app:menu.desc.background', screen: { screen: 'backgroundMine' } },
 ];
@@ -123,6 +129,8 @@ export const KLUB_MENU: MenuItemDef[] = [
     { key: 'kLadders', path: '/klub/rang-liste', icon: '🪜', labelKey: 'app:klubMenu.ladders', descKey: 'app:klubMenu.desc.ladders', screen: { screen: 'klubLadder' }, roles: ['president', 'secretary', 'coach'], feature: 'ladder' },
     // task 74, PLAN §4.21: the day's order of play per court, results from the court side (the feature `tournaments`; the rest is the console's)
     { key: 'kTournaments', path: '/klub/turniri', icon: '🏆', labelKey: 'app:klubMenu.tournaments', descKey: 'app:klubMenu.desc.tournaments', screen: { screen: 'klubTournaments' }, roles: ['president', 'secretary', 'coach'], feature: 'tournaments' },
+    // task 79, PLAN §4.24: the club's matches and a team's season (the feature `matches`: team clubs; the import and the CSV are the console's)
+    { key: 'kMatches', path: '/klub/utakmice', icon: '⚽', labelKey: 'app:klubMenu.matches', descKey: 'app:klubMenu.desc.matches', screen: { screen: 'klubMatches' }, roles: ['president', 'secretary', 'coach', 'team_manager'], feature: 'matches' },
     { key: 'kRoster', path: '/klub/popis', icon: '👥', labelKey: 'app:klubMenu.roster',     descKey: 'app:klubMenu.desc.roster',     screen: { screen: 'klubGroups' }, roles: TEAM },
     { key: 'kMembers', path: '/klub/clanovi', icon: '🔎', labelKey: 'app:klubMenu.members',    descKey: 'app:klubMenu.desc.members',    screen: { screen: 'klubMembers' }, roles: BOARD },
     { key: 'kSignups', path: '/klub/upisi', icon: '📝', labelKey: 'app:klubMenu.signups',    descKey: 'app:klubMenu.desc.signups',    screen: { screen: 'klubSignups' }, roles: OFFICE },

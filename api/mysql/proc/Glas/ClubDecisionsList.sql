@@ -14,7 +14,7 @@ MyProc:BEGIN
     -- In the register's order (year, number). Each row says what it replaces ("ispravlja / stavlja izvan snage 3/2026") and what
     -- replaced it ("zamijenjena odlukom 9/2026") -- both worked out from the newer row: no row is ever changed. A reader sees the
     -- number of a board-only decision a published one names, never its title.
-    -- _ForExport 1: the board only (117978), ClubPlanCheck 2 (Uprava; free while beta_all_free), the full texts and the club's header.
+    -- _ForExport 1: the board only (117978), in every plan (task 84: what a club entered it can always export), the full texts and the club's header.
     -- Sets: access { Board, CanEnter, ClubName, ClubStatus }, years [{ Year, Count }], decisions, club? (export).
     DECLARE mycode INT DEFAULT 0;
     DECLARE myboard, myenter TINYINT UNSIGNED DEFAULT 0;
@@ -27,10 +27,6 @@ MyProc:BEGIN
     IF IFNULL(_ForExport, 0) = 1 THEN
         IF myboard = 0 THEN
             SELECT 117978 AS exit_code; LEAVE MyProc;
-        END IF;
-        CALL `ClubPlanCheck`(_ClubID, 2, mycode);
-        IF mycode <> 0 THEN
-            SELECT mycode AS exit_code; LEAVE MyProc;
         END IF;
     END IF;
     SELECT 'access' AS _set, myboard AS `Board`, myenter AS `CanEnter`, c.`ShortName` AS `ClubName`, c.`Status` AS `ClubStatus`

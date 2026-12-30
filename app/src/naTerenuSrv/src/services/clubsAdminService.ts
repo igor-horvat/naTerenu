@@ -13,8 +13,9 @@ import type { ClubClosure, ClubExportRow } from '@library/services/clubExitServi
 /**
  * Clubs in the console for OUR ADMIN (api/src/modules/core/clubs/clubsAdmin.controller.ts; PLAN §2.5, §3.1 step 3):
  * the routes under /clubs/admin (Users.Role 0, checked again in every proc, all audited), plus the two browser-only
- * pieces the club screens need: uploading a file (the logo, a contract's PDF) and showing a private image or PDF (the
- * API streams it after its check; an <img> can't send the token, so it comes as a blob).
+ * pieces its screens need: uploading a file (a contract's PDF, the RNO register) and showing a private PDF (the API
+ * streams it after its check; an <img> can't send the token, so it comes as a blob). OUR BUILD ONLY (task 75): no
+ * screen of the clubs' build imports it (the logo is services/clubLogoService.ts).
  */
 
 /**
@@ -34,10 +35,6 @@ export type ContractKind = 'dpa' | 'terms' | 'other';
 export type ContractStatus = 'draft' | 'signed' | 'ended';
 export const CONTRACT_KINDS: readonly ContractKind[] = ['dpa', 'terms', 'other'];
 export const CONTRACT_STATUSES: readonly ContractStatus[] = ['draft', 'signed', 'ended'];
-
-/** ClubPlans: 1 free, 2 uprava. */
-export const PLAN_IDS = [1, 2] as const;
-export type PlanID = (typeof PLAN_IDS)[number];
 
 export interface AdminClubRow {
     ClubID: number;
@@ -187,6 +184,8 @@ export interface AdminClubDetail {
     invites: ClubPendingInvite[];
     contracts: AdminContract[];
     EffectivePlanID: number | null;
+    /** Task 84: 1 = the club may use Tereni now. */
+    EffectiveCourts?: number | null;
     /** Task 69: the club's sections with their sports, and the features its sports offer. */
     sections?: AdminClubSection[];
     features?: ClubFeatureRow[];
@@ -284,9 +283,6 @@ export const useClubsAdminService = () => {
     /** Audited (club.status). Every switch needs the step-up proof (task 32). */
     const clubStatus = (clubID: number, Status: ClubStatus, reauthProof?: string): Promise<ApiResponse<{ ClubID: number; Status: ClubStatus; OldStatus: ClubStatus }>> =>
         api.put(`/api/v1/clubs/admin/${clubID}/status`, { Status }, reauthHeaders(reauthProof));
-    /** The plan: behind the step-up proof (task 32). */
-    const clubPlan = (clubID: number, PlanID: PlanID, reauthProof?: string): Promise<ApiResponse<{ ClubID: number; PlanID: number }>> =>
-        api.put(`/api/v1/clubs/admin/${clubID}/plan`, { PlanID }, reauthHeaders(reauthProof));
     /** A role by e-mail from the console. A president's, a treasurer's and a secretary's need the step-up proof (task 32). */
     const roleInvite = (clubID: number, body: RoleInviteInput, reauthProof?: string): Promise<ApiResponse<RoleInviteResult>> =>
         api.post(`/api/v1/clubs/admin/${clubID}/roles/invite`, body, reauthHeaders(reauthProof));
@@ -361,9 +357,8 @@ export const useClubsAdminService = () => {
     /** The signed PDF of a contract (our admin). */
     const contractFileUpload = (contractID: number, file: File) => uploadFile(`/api/v1/clubs/admin/contracts/${contractID}/file`, file);
     const contractFileUrl = (contractID: number) => fetchBlobUrl(`/api/v1/clubs/admin/contracts/${contractID}/file`);
-    /** The club's logo (the president uploads; anybody with a role in the club sees it). */
-    const logoUpload = (clubID: number, file: File) => uploadFile(`/api/v1/clubs/${clubID}/logo`, file);
-    const logoUrl = (clubID: number) => fetchBlobUrl(`/api/v1/clubs/${clubID}/logo`);
+    // The club's logo is the board's: services/clubLogoService.ts (task 75: this file is our admin's only, and the clubs'
+    // build carries none of it).
 
     // ---- our admin: the club's exit (task 26) -- the closing request and the exports (never the file), confirming a closing behind the
     // step-up once its export is ready, and the READ-ONLY support view (every opening audited; no health, criminal-record data, chat
@@ -375,8 +370,8 @@ export const useClubsAdminService = () => {
 
     return {
         clubExit, clubCloseConfirm, clubSupport,
-        clubs, clubCreate, clubDetail, clubStatus, clubPlan, roleInvite, roleRemove, inviteRevoke,
-        contractCreate, contractUpdate, contractFileUpload, contractFileUrl, logoUpload, logoUrl,
+        clubs, clubCreate, clubDetail, clubStatus, roleInvite, roleRemove, inviteRevoke,
+        contractCreate, contractUpdate, contractFileUpload, contractFileUrl,
         clubChecklist, rnoStatus, rnoDryRun, rnoApply, requests, request, requestApprove, requestRefuse,
         sports, sportSave,
     };

@@ -15,6 +15,7 @@ CREATE PROCEDURE `PaymentMake`(
     IN  _Allocations   JSON,             -- [{ "ChargeID": n, "AmountCents": n }]; [] = none picked
     IN  _ByUserID      INT UNSIGNED,
     IN  _ByName        VARCHAR(101),
+    IN  _GroupID       INT UNSIGNED,     -- task 77: the PaymentGroups row (NULL / 0 = a payment of its own): no confirmation number of its own
     OUT _PaymentID     INT UNSIGNED,
     OUT _Code          INT               -- 0 | 117641 the charges / amounts do not fit | 117618 the amount
 )
@@ -55,13 +56,13 @@ MyProc:BEGIN
     IF mycount <> myok OR mycount <> mydistinct OR mysum > _AmountCents THEN
         SET _Code = 117641; LEAVE MyProc;
     END IF;
-    IF _Method = 'cash' THEN
+    IF _Method = 'cash' AND IFNULL(_GroupID, 0) = 0 THEN
         SET myyear = YEAR(_PaidOn);
         CALL `CashNumberNext`(_ClubID, myyear, 'confirmation', myno);
     END IF;
-    INSERT INTO `Payments` (`ClubID`, `MemberID`, `Method`, `AmountCents`, `PaidOn`, `TransactionID`, `PayerName`, `Note`, `TakenByUserID`, `TakenByName`,
+    INSERT INTO `Payments` (`ClubID`, `MemberID`, `Method`, `AmountCents`, `PaidOn`, `TransactionID`, `GroupID`, `PayerName`, `Note`, `TakenByUserID`, `TakenByName`,
             `ConfirmationYear`, `ConfirmationNo`, `CreatedByUserID`, `CreatedByName`)
-        VALUES (_ClubID, _MemberID, _Method, _AmountCents, _PaidOn, NULLIF(_TransactionID, 0), LEFT(IFNULL(_PayerName, ''), 140), LEFT(IFNULL(_Note, ''), 300),
+        VALUES (_ClubID, _MemberID, _Method, _AmountCents, _PaidOn, NULLIF(_TransactionID, 0), NULLIF(_GroupID, 0), LEFT(IFNULL(_PayerName, ''), 140), LEFT(IFNULL(_Note, ''), 300),
             _TakenByUserID, IFNULL(_TakenByName, ''), myyear, myno, _ByUserID, IFNULL(_ByName, ''));
     SET _PaymentID = LAST_INSERT_ID();
     INSERT INTO `PaymentAllocations` (`ClubID`, `MemberID`, `PaymentID`, `ChargeID`, `AmountCents`, `Auto`, `ByUserID`, `ByName`)

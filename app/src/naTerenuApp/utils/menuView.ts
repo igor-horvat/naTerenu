@@ -28,11 +28,11 @@ export const menuItems = (mode: AppMode, roles: readonly ClubRole[], shown: (m: 
 export const ACCOUNT_TILE_KEY = 'profile';
 
 /** "Moje": the first-level rows, top to bottom, and the paperwork under Više (§2). */
-export const MOJE_FIRST: readonly string[] = ['children', 'clubs', 'bookCourt', 'lessons', 'ladder', 'tournaments', 'fees', 'alerts', 'help', 'settings', 'concern'];
-export const MOJE_MORE: readonly string[] = ['consents', 'decisions', 'background', 'clubRequest'];
+export const MOJE_FIRST: readonly string[] = ['children', 'clubs', 'card', 'bookCourt', 'lessons', 'ladder', 'tournaments', 'fees', 'alerts', 'help', 'settings', 'concern'];
+export const MOJE_MORE: readonly string[] = ['consents', 'decisions', 'votes', 'volunteering', 'background', 'clubRequest'];
 /** "Klub": the team's week first, then the office's, the coach's own, the account's and the concern; the paperwork under Više. */
 export const KLUB_FIRST: readonly string[] = [
-    'kEvents', 'kAttendance', 'kLessons', 'kCourts', 'kLadders', 'kTournaments', 'kRoster', 'kAnnounce', 'kPolls', 'kSignups', 'kMembers', 'kCoachProfile', 'alerts', 'help', 'settings', 'kConcern',
+    'kEvents', 'kAttendance', 'kLessons', 'kCourts', 'kLadders', 'kTournaments', 'kMatches', 'kRoster', 'kAnnounce', 'kPolls', 'kSignups', 'kMembers', 'kCoachProfile', 'alerts', 'help', 'settings', 'kConcern',
 ];
 export const KLUB_MORE: readonly string[] = ['kDebtors', 'kCash', 'kMedical', 'kDuties', 'kDecisions', 'kSafeguarding'];
 

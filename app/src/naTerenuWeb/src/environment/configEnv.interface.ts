@@ -28,4 +28,9 @@ export interface IConfig {
     appWebUrl: string;
     /** This site's own address, no trailing slash: canonical links, the sitemap (vite.config.ts reads the prod one). */
     siteUrl: string;
+    /**
+     * The clubs' console (PLAN §1.5, the API's `hosts.klub`; tasks 75, 76): the landing's "Prijava za upravu kluba" in the
+     * header and the footer. No trailing slash. The site never links our admin's console (admin.*): it is ours only.
+     */
+    klubUrl: string;
 }

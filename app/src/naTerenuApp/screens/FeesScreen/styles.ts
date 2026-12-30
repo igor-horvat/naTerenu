@@ -27,4 +27,11 @@ export const makeStyles = (c: AppColors) => StyleSheet.create({
     right: { alignItems: 'flex-end' },
     // A cancelled charge or an undone payment: struck, and its line says so in words.
     struck: { textDecorationLine: 'line-through', color: c.textSecondary },
+    // Task 77, Plaćanje na rate: a page's one question ("Na koliko rata?", "Poruka klubu"), the typed note, a failed send's line.
+    question: { fontSize: FONTS.question, lineHeight: 28, fontWeight: '800', color: c.textHeading, marginTop: spacing.sm, marginHorizontal: spacing.xs },
+    input: {
+        alignSelf: 'stretch', fontSize: FONTS.body, color: c.textPrimary, backgroundColor: c.surface, borderRadius: CORNERS.small,
+        borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderStrong, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, textAlignVertical: 'top',
+    },
+    note: { fontSize: FONTS.second, lineHeight: 20, fontWeight: '600', marginHorizontal: spacing.xs },
 });

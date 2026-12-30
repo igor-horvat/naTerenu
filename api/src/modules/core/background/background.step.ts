@@ -43,7 +43,8 @@ export class BackgroundStep implements OnModuleInit {
             run: async ({ requestID, day }) => {
                 const ret = await this.svc.remindersRun(requestID, day);
                 this.notify.fanOut(requestID, ret);
-                const srv = this.config.get<IEnvConfigFixLinks>('fixLinks')?.srvLink ?? '';
+                // The clubs' console (task 75): every mail here goes to a board (the president, the secretary).
+                const klub = this.config.get<IEnvConfigFixLinks>('fixLinks')?.klubLink ?? '';
                 let mails = 0;
                 for (const m of pickSet(ret['data'], 'mails')) {
                     const lang = mailLangOf(m['LangID']);
@@ -53,7 +54,7 @@ export class BackgroundStep implements OnModuleInit {
                         const html = giveMeMailTemplateBackground({
                             kind: k, clubName: cellText(m['ClubName']), missing: Number(m['Missing'] ?? 0), expired: Number(m['Expired'] ?? 0),
                             due: Number(m['Due'] ?? 0), pending: Number(m['Pending'] ?? 0), steps: Number(m['Steps'] ?? 0), warnings: Number(m['Warnings'] ?? 0),
-                            forDate: cellText(m['ForDate']), link: `${srv}${k === 'coaches' ? '/club/board/coaches' : '/club/board/background'}`,
+                            forDate: cellText(m['ForDate']), link: `${klub}${k === 'coaches' ? '/club/board/coaches' : '/club/board/background'}`,
                         }, lang);
                         const subject = `${MAIL_SUBJECTS[k === 'coaches' ? 'coachWarnings' : 'backgroundReminder'][lang]} ${cellText(m['ClubName'])}`;
                         if (await this.mail.sendThatMail(requestID, cellText(m['Email']), subject.replace(/[\r\n]+/g, ' ').slice(0, 150),

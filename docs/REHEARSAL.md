@@ -7,7 +7,7 @@ PLAN §3 and §4 walked from start to end, as one story: a new club, **NK Proba*
    with the local API and **mail only logged**, and records each step's result (R0.1, R0.2 ...). It brings its own
    throwaway MySQL (port 3399; your local database and `api/uploads/` are not touched), loads the schema, the default
    data and the demo seed there, starts the API from `dist/` on 5190 (or `API_PORT`) with the jobs worker's timer off (the script runs
-   each job by hand, when the story needs it) and stops everything at the end. ~4 minutes:
+   each job by hand, when the story needs it) and stops everything at the end. ~20 minutes (R33 waits a minute for its vote to end):
 
    ```bash
    cd ~/_mycode/naTerenu/api
@@ -17,7 +17,7 @@ PLAN §3 and §4 walked from start to end, as one story: a new club, **NK Proba*
    Port 5190 must be free (stop `npm run start:dev`), or the run takes another one beside it: `API_PORT=5199 RECORD=1 bash
    bin/rehearsal.sh` (the code profile's `API_PORT`, task 30). `SKIP_BUILD=1` uses `dist/` as it is; `KEEP=1` keeps the work dir.
 2. **By hand, with the pilot club's board** — the Croatian script below ("Proba s upravom kluba"), on the **dev server**
-   (`app.dev.naterenu.app`, `admin.dev.naterenu.app`) or, before go-live, on prod with the club still in `setup`
+   (`app.dev.naterenu.app`, `klub.dev.naterenu.app` for the board, `admin.dev.naterenu.app` for our admin: task 75) or, before go-live, on prod with the club still in `setup`
    (nothing goes to a parent in `setup`, PLAN §1.4). The board repeats it in `setup` with its own data: that is the
    checklist's line "what the parents will get" and the last check before "go active" (PLAN §3.1 steps 10–11).
 
@@ -36,7 +36,8 @@ through the form (a phone browser, no app).
 
 ## Proba s upravom kluba (hrvatski)
 
-Svaki korak: **tko**, **gdje** (konzola = `admin.…`, aplikacija = mobitel ili `app.…` u pregledniku, web = `naterenu.app`),
+Svaki korak: **tko**, **gdje** (konzola = `klub.…` za upravu kluba, a `admin.…` za našeg administratora; aplikacija = mobitel ili
+`app.…` u pregledniku, web = `naterenu.app`),
 što napraviti i **što treba vidjeti**. Ako nešto izgleda drukčije, zapišite broj koraka (npr. R10.4) i što ste vidjeli.
 Brojevi koraka isti su kao u automatskoj probi, pa se rezultat može usporediti.
 
@@ -363,7 +364,252 @@ radnja koja se ne vraća pita još jednom na samoj stranici (**Odustani** · rad
 8. **Predsjednik**, konzola › disciplina › **PDF ždrijeba** (za oglasnu ploču): imena i kola. Javna stranica kluba ne pokazuje
    nijedno ime iz ždrijeba, a turnir nije otvorio nijedan razgovor.
 
-### R29 · Na kraju
+### R29 · Obitelj: zajednička uplatnica, rate, pretplata (§4.22)
+1. **Tajnik**, konzola › Članovi › Novi član: **Mia Proba** (U9) i njezin brat **Ivo Proba** (U11), kontakti mama Marta (plaća) i tata
+   Ante, s e-adresama › Pozivnice za oboje. **Mama** i **tata** (oboje već imaju račun) u aplikaciji potvrde svako dijete.
+   **Treba:** Luka, Mia i Ivo su jedna obitelj (zajednički platitelj je mama).
+2. **Blagajnik**, konzola › kartica člana › Novo terećenje: Trenarina za sljedeći mjesec za Luku, Miu i Ivu (35,00 € svako, svako sa
+   svojim pozivom na broj).
+3. **Mama**, aplikacija › Članarine › **Zajednička uplatnica** › Što plaćate zajedno? sva tri › **Napravi uplatnicu · 105,00 €**.
+   **Treba:** jedan iznos, jedan poziv na broj (`HR01 0-…`) i jedan barkod; svako zaduženje zadržava svoj poziv na broj. Barkod
+   pročita mobilno bankarstvo (u probi ga čita Appleov čitač). **Tata** ne može na svoju uplatnicu staviti Luku (nije njegov), ne
+   vidi maminu uplatnicu, a baka nema što platiti zajedno.
+4. Mama plati **80,00 €** (25,00 manje) s tim pozivom na broj. **Blagajnik**, konzola › Izvadci › uvoz izvatka. **Treba:** stavka je
+   predložena (ne plaća se sama): uz nju piše raspored po djeci, najstarije dospijeće prvo — Luka 35,00, Mia 35,00, Ivo 10,00 —
+   pa **Prihvati obiteljsku uplatu**. Mamina uplatnica sada kaže da se promijenila (Ivi ostaje 25,00). Isti izvadak uvezen još
+   jednom ne dodaje ništa.
+5. **Mama**, Članarine › Ivo › Više › **Plaćanje na rate** › Ivino zaduženje › Na koliko rata? 2 › Poruka klubu › **Pošaljite
+   zahtjev**. **Treba:** blagajnik i predsjednik dobiju obavijest; tata ne vidi mamin zahtjev, a njegov drugi zahtjev čeka prvi.
+6. **Blagajnik**, konzola › Članarine › **Zahtjevi za rate** › Ivo › kartica › **Plaćanje na rate** › **Podijeli po zahtjevu** ›
+   17,50 + 17,50 s datumima › **Podijeli na rate** (rate koje ne daju točan iznos ne mogu se spremiti). **Treba:** plaćenih 10,00
+   prelazi na prvu ratu; svaka rata ima svoj poziv na broj; mama dobije obavijest. Tata na treningu plati ostatak prve rate
+   gotovinom. Podsjetnici idu po ratama: kasni samo druga rata, nikad podijeljeno zaduženje.
+7. Ivo prestaje trenirati. **Blagajnik**, kartica › **Otkaži u pretplatu** s razlogom. **Treba:** obje rate su otkazane, a plaćenih
+   17,50 postaje Ivina pretplata. **Tajnik** označi da je Ivo otišao.
+8. **Blagajnik**, konzola › Članarine › **Pretplate**: Ivo je prvi (otišao je s pretplatom). Na kartici › **Povrat pretplate**:
+   10,00 gotovinom (**Isplati gotovinom**: isplatnica u Blagajni; više od pretplate se ne može) · **Prijenos pretplate bratu ili
+   sestri**: 2,50 Miji, pristala mama, telefonom, danas (samo zajednički platitelj može pristati; prijenos se bilježi) · ostatak
+   5,00 bankom (**Pripremi nalog**: podaci za nalog i barkod za internetsko bankarstvo kluba; aplikacija ne šalje novac).
+   **Treba:** kad u sljedećem izvatku stigne isplata 5,00 na mamin IBAN, povrat je plaćen sam od sebe, a u Blagajni je knjižen kao
+   povrat. Ivina pretplata je 0.
+9. **Blagajnik**: Mijina sljedeća Trenarina sama potroši njezinu pretplatu (2,50): ostaje 32,50. Aplikacija › Klub › član Mia ›
+   Naplati gotovinu › **Naplata za cijelu obitelj** (ili konzola, kartica): Mia i Luka, 70,00 €, pretplata ide Miji. **Treba:**
+   jedan unos u blagajni, jedan broj potvrde; potvrdu e-poštom dobije mama (plaća za oba djeteta), tata ne (plaća samo za Miu, a
+   potvrda imenuje i Luku). Tajnik ne naplaćuje.
+10. **Dva roditelja**: tata u aplikaciji vidi Mijina zaduženja plaćena i istu obiteljsku uplatu kao mama, ali nigdje maminu adresu,
+    njezin zahtjev za rate ni njezinu uplatnicu; obiteljsku potvrdu otvara mama, tata ne.
+
+### R30 · Članska iskaznica i dolazak skeniranjem (§4.23)
+1. **Mama**, aplikacija › Izbornik › **Članska iskaznica**. **Treba:** Lukina iskaznica s imenom, klubom, kategorijom, sezonom i QR
+   kodom; kod se mijenja svakih 30 sekundi, a ispod piše kad je iskaznica zadnji put osvježena. Otvorena još jednom, to je ista
+   iskaznica. **Baka** (pratnja) vidi istu iskaznicu, ali bez članskog broja i kategorije, i ne može ispisati karticu; **Stipe**
+   (Filipov tata) ne vidi ništa Lukino. Kod u sebi nema ime, OIB ni zdravstvene podatke: stranac koji ga skenira vidi niz slova.
+2. Mama uključi **način rada u zrakoplovu** i otvori iskaznicu. **Treba:** iskaznica se otvori, piše „Nema veze: iskaznica je s ovog
+   telefona” i kad je osvježena.
+3. **Mama**, iskaznica › Više › **Ispiši iskaznicu** › Ispiši (za dijete bez mobitela). **Treba:** PDF s karticom: „Luka P.”, klub,
+   grupa i kod — ne prezime, ne adresa, ne datum rođenja. Ispisana još jednom (prva izgubljena): **Iskaznica 2**, a prva je poništena.
+4. **Trener** (Toni), aplikacija › Danas › današnji trening U11 › evidencija › **Skeniraj iskaznice**. Usmjeri kameru na maminu
+   iskaznicu, pa na ispisanu karticu, jednu za drugom, bez dodira. **Treba:** za svaku veliko „Upisan” ili „ne” uz vibraciju; dolazak
+   je na evidenciji kao da ga je dodirnuo. Članarina se ne izgovara i ne boji odgovor: trener vidi samo malu riječ ispod imena, kao
+   i na popisu grupe; ništa zdravstveno osim točke kakvu evidencija već ima. **Iva** (trenerica U9) nema popis iskaznica za U11, a
+   blagajnik ne vidi evidenciju. Tajnica na istom popisu vidi samo „duguje / ne duguje”.
+5. **Trener**: snimka zaslona mamine iskaznice stara tri minute — „Kod je istekao”; poništena prva kartica — „Iskaznica je
+   poništena”; iskaznica drugog kluba — „Nije na ovom popisu”; kod s promijenjenim slovom — „Kod nije ispravan”. Iskaznica
+   otvorena bez signala (korak 2) — „Upisan”, uz oznaku „iskaznica bez signala”.
+6. **Trener bez signala**: način rada u zrakoplovu, skenira Luku, pa se signal vrati. **Treba:** dolazak se pošalje jednom; na
+   evidenciji uz Luku piše „skenirano · iskaznica bez signala”.
+7. **Dva trenera, jedno dijete**: tajnica (s mrežom) označi Luku kao „kasni”; trener je prije toga bez signala označio „nije
+   došao”, a njegova oznaka stigne poslije njezine. **Treba:** vrijedi kasnija oznaka (kasni, tajnica); u **Promjenama evidencije**
+   su obje — njezina promjena i trenerova oznaka „nije primijenjeno, vrijedi kasnija oznaka”, s oba imena. Trenerov mobitel koji
+   istu oznaku pošalje još dvaput ne dodaje ništa.
+8. **Mama** izgubi mobitel: iskaznica › Više › **Nova iskaznica na mobitelu** › Napravi novu. **Treba:** nova iskaznica se pojavi
+   pri sljedećem osvježavanju; trenerov sljedeći popis staru prima kao „Iskaznica je poništena”.
+9. **Predsjednik**, konzola › Članovi › Luka › **Članska iskaznica**: sve Lukine iskaznice, tko ih je izdao i poništio i zašto —
+   nikad kod ni ključ. Trener tu povijest ne vidi. Mamin izvoz podataka navodi iskaznice koje je izdala ili poništila, bez koda.
+
+### R31 · Utakmica momčadi: sastav, postava, zapisnik uživo, statistika (§4.24)
+1. **Trener** (Toni), aplikacija › Danas › **Novi termin**: utakmica U11 večeras protiv **NK Gost**, okupljanje 45 minuta prije,
+   odgovori uključeni. Termin › **Utakmica** › **Podaci o utakmici**: Gost, natjecanje „Liga U11”, 2 × 25 min. **Treba:** pločica
+   Utakmica postoji samo u klubu s momčadskim sportom (TK Primjer je nema); blagajnik vidi utakmicu, ali ne bira sastav.
+2. **Trener** › **Sastav** prije ijednog odgovora: nitko se ne može odabrati („nije odgovorio Dolazim”). **Mama** i Filipov roditelj
+   odgovore **Dolazim**. **Treba:** Luka se može odabrati; Filip, kojem je liječnička istekla, stoji s „nema liječničke: ne može
+   igrati” i ne može u sastav. Pogled na svjedodžbe na toj stranici upisan je u evidenciju uvida (predsjednik ga vidi u konzoli).
+3. **Trener** › Spremi sastav (Luka) › **Pošalji poziv**. **Treba:** mama i baka dobiju obavijest „Poziv na utakmicu” s vremenom
+   okupljanja (npr. „okupljanje 22:15”); tko nema aplikaciju, dobije e-poruku. Isti poziv poslan još jednom ne šalje ništa novo.
+4. **Trener** › **Postava**: Luka u postavi, mjesto i broj dresa; „Kad igrači vide postavu?” › Odmah — odbijeno dok postava nije
+   potpuna (početnih igrača koliko sport traži i jedan vratar); › **Kad ja odlučim** — sprema se. **Treba:** mama vidi sastav, ali ne
+   i mjesta ni brojeve dok ih trener ne pokaže.
+5. **Trener** › **Zapisnik uživo** (od dana utakmice): **Počni: 1. poluvrijeme**, **Gol** › Luka, **Gol protivnika**. **Treba:**
+   mamina aplikacija odmah pokazuje 1:1 (Gost – Proba U11, jer igramo kao gost). Trener uključi način rada u zrakoplovu, upiše još
+   nešto, pa se signal vrati: upisi se pošalju sami, jednom; isti paket poslan dvaput ne mijenja ništa. Tajnica pokuša upisati
+   nešto dok zapisnik vodi trener: odbijeno („zapisnik već vodi druga osoba”), osim ako ga preuzme.
+6. **Fikin otac** (KOD, iz drugog dijela kluba) otvori istu utakmicu: vidi da je pao gol, ali **ne ime strijelca** — Luka je mlađi od
+   12 godina (dobna granica kluba). Mama Lukin gol vidi s imenom.
+7. **Trener** › **Poništi zadnji upis** (gol protivnika) › **Kraj utakmice**. **Treba:** rezultat 0:1 za NK Proba, mama i baka dobiju
+   „Rezultat utakmice”. Trener › **Podijeli izvještaj**: „NK Gost – NK Proba U11 0:1”, Liga U11, „Strijelci se ne objavljuju za mlađe
+   od 12 godina.”, a Luka je u nastupima imenom samo uz privolu za objavu imena, inače brojem dresa.
+8. **Trener**, aplikacija u načinu „Klub” › Izbornik › **Utakmice** › **Sezona momčadi**: jedna pobjeda, Luka 1 nastup i 1 gol;
+   popis strijelaca prazan (mlađi od 12). Mama tu statistiku ne može otvoriti. **Tablica sezone (CSV)** u konzoli: „Prezime;Ime;Nastupi”
+   i Lukin redak.
+9. **Tajnik**, konzola › **Utakmice** › **Uvoz rasporeda**: CSV s retkom „31.02.” — provjera pokaže pogrešan datum u retku 4 i ništa
+   ne napravi; ispravljen — dvije nove utakmice (NK Sjever doma, NK Jug u gostima); isti CSV još jednom — „već postoje: 2”.
+10. **Predsjednik**, konzola › Utakmice › **Dobna granica**: 10 se ne može (granica se može samo povisiti), 14 se sprema; trener je ne
+    može mijenjati. Mamin izvoz podataka navodi Lukine sastave i upise u zapisnik.
+
+### R32 · Glasanja: pravila iz statuta, popis birača, prigovor (§4.25)
+1. **Tajnica**, konzola › Članovi: nova članica **Ema Proba** (14 ili 15 godina), majka Marta kao kontakt; pismo s kodom, a **mama**
+   kodom poveže Emu u aplikaciji (Moja djeca).
+2. **Predsjednica**, konzola › **Glasanja** › **Statut** › Upiši pravila iz statuta: tko glasa (aktivni i izvršni članovi, čl. 12),
+   uvjet članarine (čl. 13), maloljetnici od 14 uz pisanu privolu roditelja (čl. 14), tajno glasanje (čl. 21); skupština (čl. 18,
+   kvorum čl. 19, **elektroničko glasanje čl. 20**) i upravni odbor (čl. 25, bez elektroničkog glasanja); vrste odluka s člancima, a
+   članarina i „Ostalo” bez članka. **Treba:** pravilo koje nešto dopušta bez broja članka se ne sprema; trener i tajnica ne mogu
+   upisivati pravila; vrsta bez članka svuda piše „prijedlog aplikacije” s izvorom; glasanje se ne može raspisati prije potvrde.
+3. **Predsjednica** pokuša sama potvrditi: odbijeno („Pravila potvrđuje drugi član uprave”). **Blagajnik**, konzola › Glasanja ›
+   Statut › **Potvrdi**. **Tajnica** › Članovi tijela: upravni odbor (Zdravko).
+4. **Predsjednica**, konzola › Glasanja › **Raspiši glasanje**: „Godišnja skupština”, Godišnje izvješće, početak za 14 dana ›
+   **Pregled**. **Treba:** na vrhu „Obvezujuće glasanje: statut kluba (čl. 20) predviđa elektroničko glasanje skupštine.”; popis kakav
+   bi se zamrznuo danas: Zdravko ima pravo glasa, Luka „Mlađi od 14 godina”, Ema „Maloljetan: nema pisane privole roditelja”;
+   pregled ništa ne upisuje. › **Raspiši**: glasanje **1/<godina>**, popis zamrznut s današnjim danom. Mama dobije jednu obavijest
+   (Ema i Luka), baka (pratnja) nijednu.
+5. **Tajnica** upiše novog člana (Nikola). **Treba:** na zamrznutom popisu ga nema.
+6. **Mama**, aplikacija › ☰ › Više › **Glasanja**: Ema „Nema pravo glasa: nema pisane privole roditelja”; glasa Ema sama, nikad
+   roditelj u njezino ime (statut to ne predviđa). Za Luku nema privole (mlađi od 14). › **Privola za glasanje** › **Pristajem**
+   (nacrt teksta). **Treba:** privola je upisana kao i ostale privole, ali zamrznuti popis se ne mijenja: Ema i dalje nema pravo.
+7. **Mama** › glasanje › **Prigovor na popis** › Ema › tekst › Pošalji. **Treba:** uprava (predsjednica, tajnica) dobije obavijest;
+   baka (pratnja) ne može dati prigovor i ne vidi nijedno glasanje.
+8. **Tajnica**, konzola › Glasanja › 1/<godina> › Prigovori › **Prihvati** uz obrazloženje (blagajnik ne može odlučivati).
+   **Treba:** Emin red ispravljen, ispravka u zapisniku s razlogom, prigovorom i ulogom; mama dobije obavijest i vidi „Ima pravo
+   glasa”.
+9. **Predsjednica** › **Popis birača (PDF)**: „POPIS BIRAČA 1/<godina>”, obavijest prva.
+10. **Tajnica** › Raspiši glasanje › vrsta **Ostalo** (upravni odbor) › Pregled. **Treba:** „Savjetovanje, nije odluka kluba: statut
+    kluba ne predviđa elektroničko glasanje upravnog odbora.”; na popisu samo članovi odbora. Otkazivanje traži razlog.
+
+### R33 · Obvezujuće glasanje: listić, tajnost, lanac, rezultat (§4.26)
+1. **Tajnica**, konzola › Članovi: četiri odrasla člana (Tomo, Stipe, Ante, Sanja), pismo s kodom svakome; svatko u aplikaciji
+   kodom poveže svoj zapis („to sam ja”).
+2. **Predsjednica**, Statut › nova verzija: skupština se saziva **najmanje 8 dana unaprijed (čl. 19)**; rok bez članka se ne sprema.
+   **Tajnica** › Potvrdi.
+3. **Predsjednica** › Raspiši glasanje › **Izbor osoba** › Pregled. **Treba:** tajno glasanje po statutu, rok 8 dana (čl. 19),
+   najraniji početak. Početak za 3 dana: odbijeno (rok iz statuta); kraj prije početka: odbijeno; izbor 3 mjesta s jednim
+   kandidatom: odbijeno. Početak za 9 dana, kraj dan poslije, dva prijedloga — **Upravni odbor: dva člana** (Petra, Tomo, Stipe) i
+   **Izvješće o radu** (za / protiv / suzdržan) › **Raspiši**: glasanje **2/<godina>**, popis zamrznut s četvoricom.
+4. Prije početka: Tomo ne može glasati, lanac se ne može provjeriti (ni uprava). **Tajnica** na stranici glasanja doda datoteku
+   (popis kandidata, PDF) s otiskom.
+5. *(Proba pomiče sat glasanja u bazi: početak sada, kraj za minutu — upravo ono što bi administrator poslužitelja mogao prije kraja,
+   vidi PLAN §4.26 „Granice”.)* Glasanje se otvara: tekstovi i datoteka zaključani jednim otiskom; datoteka se više ne može dodati.
+6. **Tomo**, aplikacija › Glasanja › 2/<godina> › **Glasaj**: jedan prijedlog po ekranu (Petra i Tomo; Za) › „Poslati glas?” ›
+   **Pošalji glas**. **Treba:** potvrda (npr. `AB12-CD34-EF56`) koja ne kaže što je odabrao; drugi dodir odbijen; nitko ne glasa
+   za tuđi zapis. **Stipe**: tri kandidata za dva mjesta — listić odbijen; zatim Petra, Protiv.
+7. Dok traje: **nitko** ne vidi odaziv ni djelomični rezultat — ni uprava, ni član (Tomo vidi samo svoju potvrdu).
+8. **Predsjednica** › **Podsjeti one koji nisu glasali** (blagajnik ne može). **Treba:** obavijest dobiju samo Ante i Sanja, a ne
+   piše tko je i kako glasao; drugi podsjetnik unutar 6 sati odbijen.
+9. **Tajnica**: Sanja istupi iz kluba. **Treba:** Sanja više ne može glasati, a na zamrznutom popisu ostaje. **Ante**: suzdržan za
+   odbor, Za izvješće.
+10. **Treba (tajnost):** nigdje nema veze osobe i tajnog odabira — nema imenovanih odgovora, kutija nema stupac osobe ni vrijeme,
+    zapisi glasanja kažu tko je glasao, nikad što.
+11. Nakon kraja glas se ne prima. **Predsjednica** › glasanje 2/<godina>. **Treba:** glasalo 3 od <n> s pravom glasa; kvorum i
+    većina po zamrznutim pravilima, obje osnove (od onih koji su glasali, od svih s pravom); Petra 2, Tomo 1, Stipe 0; tko je glasao
+    (imena, bez odabira); Tomova potvrda na popisu prebrojanih (i u njegovoj aplikaciji, „glas predan”).
+12. **Predsjednica** › **Provjeri lanac zapisa**: „Lanac je cijel”. `node api/bin/CheckVoteChain.js <id>`: čisto; promijenjen red u
+    kutiji (protiv u za) — skripta ga nađe (zatvaranje se više ne slaže s kutijom); vraćen — opet čisto.
+13. **Predsjednica** › **Upiši u knjigu odluka** (blagajnik ne može): odluka sa sljedećim brojem godine, s otiskom zadnjeg zapisa
+    glasanja; drugi upis odbijen.
+
+### R34 · Sjednica skupštine: prisutnost, glasanje u dvorani, punomoć, zapisnik (§4.27)
+1. **Tajnica**, konzola › Članovi: još dvije odrasle članice – **Vesna** (vlastiti račun, kodom poveže svoj zapis) i **Dragica**
+   (bez mobitela i bez računa).
+2. **Predsjednica**, Statut › nova verzija: skupština smije zasjedati **i na daljinu (čl. 22)**, punomoći **najviše jedna po osobi
+   (čl. 24)**, neriješeno = **ponovljeno glasanje (čl. 23)**, bez kvoruma **čeka 30 minuta, zatim trećina (čl. 19)**. Na daljinu
+   bez članka se ne sprema. **Tajnica** › Potvrdi.
+3. **Predsjednica** › Glasanja › **Sazovi sjednicu** › Pregled. **Treba:** na daljinu i punomoći po statutu, neriješeno ponovljeno,
+   čekanje, rok 8 dana. Dnevni red: 1. izvješće predsjednice (bez glasanja), 2. **financijsko izvješće** (za / protiv / suzdržan),
+   3. **izbor predsjednika** (tajno, Petra ili Stipe, osoba ovlaštena za zastupanje), 4. **izmjena statuta, čl. 12**. Početak za 3
+   dana: odbijeno (rok); na daljinu bez poveznice: odbijeno; izbor 3 mjesta s dvoje kandidata: odbijeno. Početak za 9 dana, redovna
+   skupština, s poveznicom › **Sazovi**: sjednica **3/<godina>**, popis zamrznut, pozivnice Tomi i Vesni (baka kao pratnja ne).
+4. **Tomo**, aplikacija › Glasanja: redak „sjednica”; na stranici najprije „Glasanje na sjednici: odluku donosi skupština …”,
+   dnevni red s četiri točke. **Pridruži se na daljinu** prije otvaranja: odbijeno (sjednica još nije otvorena).
+5. **Predsjednica** › **Predsjedatelj, zapisničar i ovjerovitelji**: Tomo dvaput (predsjedatelj i ovjerovitelj) – odbijeno (četiri
+   različite osobe); Tomo ih sam ne može imenovati. Predsjedatelj **Tomo**, zapisničar **Stipe**, ovjerovitelji **Ante** i gost
+   „Gost Ovjerovitelj” › Spremi.
+6. *(Proba pomiče početak sjednice na sada.)* Prije početka se ne otvara; **blagajnik** je ne može otvoriti (nije za stolom);
+   **Tomo** (predsjedatelj) › **Otvori sjednicu**: otisak dnevnog reda.
+7. **Prisutni**: Stipe pokaže **Člansku iskaznicu** na mobitelu – kod upisan u konzolu (istekli ili tuđi kod odbijen); Tomo ručno;
+   ostali s pravom glasa u dvorani **na papiru** (Dragica i ostali bez aplikacije); **Ante** se iz aplikacije pridruži **na
+   daljinu**.
+8. **Punomoć**: Vesna (nije došla) → Stipe; bez potpisanog papira odbijeno; s PDF-om upisana; druga punomoć za Vesnu odbijena.
+   **Treba:** kvorum uživo – svih <n> s pravom glasa: u dvorani, jedan na daljinu, Vesna po punomoći; kvorum postoji.
+9. **Tomo** › točka 2 › **Otvori glasanje** (3 minute) – o izvješću (točka 1) se ne glasa; blagajnik ne otvara; dok je jedno
+   otvoreno, drugo se ne otvara. **Treba:** obavijest dobiju Tomo, Stipe i Ante, Vesna ne (zastupana je); u Stipinoj aplikaciji dva
+   glasa za predati (svoj i Vesnin).
+10. **Glasaj** na mobitelima: Tomo, Ante (na daljinu), Stipe za sebe i za Vesnu (protiv). Vesna sa svog mobitela ne može (zastupana);
+    drugi glas za nju odbijen. **Papir**: tajnica upiše prvi listić – čeka drugi unos; ista osoba ponovno – odbijeno; zapisničar
+    pročita drugačije – odbijeno; predsjedatelj upiše isto – glas se broji; ostali listići isto, po dvoje. Blagajnik ne upisuje.
+    **Papir je gotov**. **Treba:** točka 2 usvojena (svi za osim Vesninog protiv).
+11. **Točka 3, tajno**: s mobitela Petra 2, Stipe 2, a papir **samo kao zbroj**: listić po listić odbijeno;
+    pogrešan zbroj odbijen; zbroj unese jedna osoba, druga isti potvrdi. **Treba:** u bazi nema imenovanih odgovora; **neriješeno** →
+    po statutu **Ponovi glasanje o izjednačenima** (Petra, Stipe; drugi kandidat odbijen): glasanje 2, svi za Petru – izabrana.
+12. **Vesna**, aplikacija › sjednica › Punomoći › **Povuci punomoć** (tuđa punomoć se ne može povući) → „Punomoć je povučena.”, pa
+    **Pridruži se na daljinu**. **Treba:** na daljinu dvoje, po punomoći nitko.
+13. **Točka 4** (izmjena statuta): Vesna glasa sama; završiti sjednicu dok je glasanje otvoreno – odbijeno; papir, Papir je gotov.
+    **Treba:** usvojeno.
+14. Zapisnik prije kraja – odbijen. **Tomo** › **Završi sjednicu**. **Stipe** (zapisničar) › **Zapisnik**: nacrt aplikacije
+    (ZAPISNIK, mjesto, na daljinu, predsjedatelj, zapisničar, ovjerovitelji, prisutni, točke s rezultatima); dopiše „Primjedbi na
+    zapisnik nije bilo.” › **Spremi zapisnik** › **Zapisnik (PDF)**: spremljeni tekst i „Prilog: popis prisutnih”, bez NACRT.
+15. Zaključati bez skena – odbijeno. **Stipe** › **Priloži sken** potpisanog zapisnika; Stipe ga ne zaključava (samo predsjednica ili
+    tajnica). **Predsjednica** › **Zaključaj zapisnik**. **Treba:** popis **Što se predaje uredu koji vodi registar udruga** –
+    zapisnik redovne skupštine (bez roka), promjena statuta i osoba ovlaštenih za zastupanje (rok 60 dana, čl. 27 Zakona o
+    udrugama); zapisnik se više ne mijenja. **Označi kao predano** (današnji dan).
+16. `node api/bin/CheckVoteChain.js` za sjednicu i sva četiri glasanja: čisto. Tomova aplikacija: sjednica „završeno”.
+17. **Druga sjednica** (izvanredna, jedna točka o članarini; *proba pomiče početak na sada*): otvorena, a prisutnih premalo –
+    glasanje odbijeno (nema kvoruma). **Čekaj sniženi kvorum** (drugi put odbijeno); *(proba pomiče čekanje 31 minutu unatrag)* i
+    trećine još nema – glasanje odbijeno. **Odgodi sjednicu** s razlogom; u Tominoj aplikaciji „odgođeno”. **Sazovi ponovljenu
+    sjednicu** – za završenu sjednicu odbijeno, za odgođenu sazvana (ponovljena od nje).
+
+### R35 · Volonteri: akcija, dob, privola, ugovor, sati, troškovi, potvrda, izvješće (§4.28)
+1. **Trener**, konzola: Volonteri nisu njegovi (samo uprava). **Tajnica**, konzola › **Volonteri › Nova akcija**: „Čišćenje
+   tribina”, od prije 3 dana do za 10 dana, 09:00–13:00, potrebno 5 osoba, voditelj **Toni**, fizička usluga › **Stvori akciju**. Druga
+   akcija „Pomoć na treninzima U9”: **dugotrajno** i **s djecom**, 17:00–18:30, bez voditelja (vodi uprava).
+2. **Tajnica** upiše **Maria** (16), Lukina brata, s maminim kontaktom; **mama** ga poveže kodom iz pisma.
+3. **Mama**, aplikacija › ☰ › Više › **Volontiranje**: obje akcije; za Maria najprije **Privola za volontiranje** (tekst za
+   pročitati). Baka (pratnja) nikoga ne može prijaviti osim sebe.
+4. **Mama** › Čišćenje tribina › **Prijavi se** › Za koga? Mario – bez privole odbijeno (čl. 12(1)); **Pristajem** › prijavljen.
+   **Treba:** Toni dobije obavijest o prijavi. Luka (mlađi od 15) ni s privolom: samo odgoj za volontiranje (čl. 13(1)).
+5. **Mama** za sebe na akciju s djecom: aplikacija pita datum rođenja i spol (klub ih ne zna), pa **Da, želim pisani ugovor**.
+6. **Blagajnik** ne prihvaća ljude. **Toni**, aplikacija › akcija › Mario › **Prihvati**; na njegovoj stranici samo imena, bez
+   datuma rođenja, privole i provjere. **Tajnica** › mama › Prihvati: **odbijeno** (rad s djecom traži uredno posebno uvjerenje,
+   jedna neutralna rečenica). **Predsjednica** upiše maminu provjeru (lozinka), pa tajnica prihvati.
+7. **Ugovor**: kod mame razlozi „dugotrajno, s djecom, volonter ga je zatražio” (čl. 26(3)); **Preuzmi ugovor (PDF)** – UGOVOR O
+   VOLONTIRANJU s klubom i akcijom; **Učitaj potpisani ugovor** › Spremi: sken uz volonterku (otisak i dan).
+8. **Sati**: Toni za dan koji tek dolazi – odbijeno; za danas 09:00–12:00 › mama dobije obavijest › **Točno**. Potvrđeni sati se
+   više ne mijenjaju. Tajnica mami upiše 17:00–18:30 › mama **Nije točno** („Ostala sam do 19 sati …”) › tajnica ispravi na
+   17:00–19:00 › mama **Točno**.
+9. **Trošak**: mamina karta za autobus 12,00 € – tajnica ne isplaćuje; **blagajnik** › Volonteri › mama › **Isplati trošak iz
+   blagajne**: prijevoz, 12,00, broj karte › isplatnica, vrsta „Naknada troškova volontera”, nikad nagrada.
+10. **Mama** › **Trebam potvrdu** (drugi put odbijeno); **tajnica** › Zahtjevi za potvrdu › **Izdaj potvrdu**: 2 sata › mama › **Potvrda (PDF)**: POTVRDA O
+    VOLONTIRANJU; tata je ne može otvoriti.
+11. **Tajnica** › Volonteri › **Godišnje izvješće** <godina>: 2 osobe (M 1, Ž 1; 15–17 i 31–45), 1 dugotrajno, 5 sati, 1 potvrda,
+    prijevoz 12,00; **CSV** za prepisivanje. Trener ga ne otvara. *(Proba pokreće dnevni korak „volunteers” kao 1. ožujka sljedeće
+    godine.)* **Treba:** tajnica dobije podsjetnik na izvješće do 31. ožujka, jednom; aplikacija izvješće ne šalje.
+
+### R36 · Pretplata kluba: besplatno razdoblje, uplata, kašnjenje (§4.29)
+**Samo naš administrator, i samo na probnoj bazi:** uvodno razdoblje isključuje se za sve klubove odjednom. S upravom pilot-kluba prođite samo korak 1.
+1. **Predsjednik** i **blagajnik**, konzola kluba › **Paket kluba**. **Treba:** „besplatno”, do kojeg dana, i popis što je u kojem dijelu;
+   ništa nije samo za čitanje; „Uplatnica još nije dostupna”. **Tajnik** i **trener**: te stranice nemaju, a roditelj u aplikaciji ne vidi ništa o tome.
+2. **Naš administrator**, konzola › **Pretplate**. **Treba:** NK Proba je „besplatno” od aktivacije (R7) još 60 dana, „Uvodno razdoblje je uključeno”.
+   **Cijene i postavke** › **Naplata počinje** na raniji dan (traži lozinku).
+3. Klub › **Dogovor s klubom**: paket Uprava, „Besplatno do” za 10 dana. **Treba:** „uskoro istječe”, idući iznos 19,00 € (do 100 članova).
+   Pilot bez datuma se ne sprema.
+4. „Besplatno do” prije 20 dana. **Treba:** „kasni”; **Za račune** ima to razdoblje i **Preuzmi CSV** s OIB-om kluba. Blagajnik i dalje upisuje
+   u Blagajnu, a nikome ne stiže e-pošta: uvodno razdoblje je uključeno.
+5. **Kraj uvodnog razdoblja**: isključivanje se odbija jer klub nije obaviješten. Zapiše se da mu je javljeno prije 31 dan na sastanku → isključi se.
+6. **Blagajnik**: novi unos u Blagajnu se odbija („samo za čitanje”), a stanje i Blagajnička knjiga (PDF) rade. **Tajnik**: nema novog liječničkog
+   datuma, ali **popis članova se izvozi** i novi član se upiše. Predsjednik vidi posebna uvjerenja, trener i dalje ne.
+7. Dnevni korak šalje jednu poruku predsjedniku i blagajniku nakon isteka, samo jednom; na mobitel ne stiže ništa.
+8. Naš IBAN upisan u postavke: blagajnik na Paketu kluba ima uplatnicu od 19,00 € s barkodom i PDF.
+9. **Upiši uplatu**: isti čas blagajnik opet upisuje. Drugi dodir ne upisuje drugu uplatu. **Poništi** traži razlog, i klub opet „kasni”; upiše se prava uplata.
+10. **Uključi uvodno razdoblje** i vrati postavke kako su bile.
+
+### R37 · Na kraju
 1. **Trener** (Toni), aplikacija u načinu „Klub”, i dalje prijavljen od R5. **Predsjednik**, konzola › Uloge: **Ukloni ulogu**
    uz trenera. **Treba:** trenerova aplikacija **odmah** više ne otvara klub (vraća se u „Moje”), bez odjave i bez ponovne
    prijave; trener ostaje prijavljen.
@@ -378,16 +624,16 @@ The automated run's results, written by `RECORD=1 bash api/bin/rehearsal.sh` (be
 by hand). A failed step is fixed in the code or listed in `docs/GO-LIVE.md` with its reason.
 
 <!-- REHEARSAL-RESULTS:START -->
-Last run: **2026-12-22 03:00** (Zagreb), version 0.0.1, DB version 26, a fresh naTerenu_code with the demo seed, 233 s: **339 passed, 0 failed**.
+Last run: **2026-12-28 11:25** (Zagreb), version 0.0.2, DB version 34, a fresh naTerenu_code with the demo seed, 1395 s: **745 passed, 0 failed**.
 
 | Step | Result | What was checked |
 |---|---|---|
 | **R0** | | **Prije početka: baza, API, provjera zdravlja** |
 | R0.1 | ok | GET /check answers: the database answers; the jobs worker is off here (JOBS=0), so ok is false |
 | R0.2 | ok | GET /check/health is 503 with the timer off -- the uptime check would mail |
-| R0.3 | ok | GET /health (public, no token): ok, the code profile, version 0.0.1 (read from package.json at runtime), the database up at DB version 26 -- those six fields and no one's name or address |
-| R0.4 | ok | the API's documentation (Swagger, open on the laptop only) names the same version, 0.0.1 |
-| R0.5 | ok | a fresh naTerenu_code at DB version 26, the demo seed loaded |
+| R0.3 | ok | GET /health (public, no token): ok, the code profile, version 0.0.2 (read from package.json at runtime), the database up at DB version 34 -- those six fields and no one's name or address |
+| R0.4 | ok | the API's documentation (Swagger, open on the laptop only) names the same version, 0.0.2 |
+| R0.5 | ok | a fresh naTerenu_code at DB version 34, the demo seed loaded |
 | R0.6 | ok | the time-zone tables answer (event times are Zagreb's wall clock) |
 | R0.7 | ok | our admin signs in (the demo seed's account) |
 | R0.8 | ok | our admin turns maintenance ON (behind the password) |
@@ -426,7 +672,7 @@ Last run: **2026-12-22 03:00** (Zagreb), version 0.0.1, DB version 26, a fresh n
 | R3.2 | ok | the IBAN needs the password again (the step-up, 46901) |
 | R3.3 | ok | with it: the default account (the slips' IBAN), opening 1.000,00 on 1 January |
 | R3.4 | ok | the sport from the request is the club's section (Nogomet, a team sport: the Pravilnik's class IIC, 12 months) |
-| R3.5 | ok | a football club is offered no extra module (Postavke kluba › Moduli is empty) |
+| R3.5 | ok | a football club is offered the team's matches only (Postavke kluba › Moduli: Utakmice, task 79), no racket module |
 | R3.6 | ok | one active section per sport (117028) |
 | R3.7 | ok | a module its sports do not offer cannot be switched (118036) |
 | R3.8 | ok | the sport with its medical class: 12 months (editable, 1 to 24) |
@@ -494,7 +740,7 @@ Last run: **2026-12-22 03:00** (Zagreb), version 0.0.1, DB version 26, a fresh n
 | R9.9 | ok | five rows now, the newest says no |
 | **R10** | | **Članarina, obračun, uplatnice (§4.3, §4.4)** |
 | R10.1 | ok | the secretary does not make fee plans (117002) |
-| R10.2 | ok | the treasurer: Trenarina U9/U11, 35,00 monthly, due on the 15th, income type training |
+| R10.2 | ok | the treasurer: Trenarina U9/U11, 35,00 monthly, due on day 25 of the month, income type training |
 | R10.3 | ok | a 20 % sibling discount for Filip |
 | R10.4 | ok | the charge run's draft for this month |
 | R10.5 | ok | the draft lists U11 with Filip's discount (28,00) |
@@ -741,14 +987,428 @@ Last run: **2026-12-22 03:00** (Zagreb), version 0.0.1, DB version 26, a fresh n
 | R28.23 | ok | Ždrijeb (PDF) for the notice board opens, with the names |
 | R28.24 | ok | the club's public page names no player of the draw (the names are the members' only) |
 | R28.25 | ok | NO CONVERSATION WAS MADE by the tournament (PLAN §4.9 rule 1) |
-| **R29** | | **Na kraju** |
-| R29.1 | ok | Toni, still signed in on his phone since R5, opens the club as its coach |
-| R29.2 | ok | the president takes his coach's role away (Uloge › Ukloni) |
-| R29.3 | ok | AT ONCE the same token gets nothing of the club (117001), with no renewal and no sign-out |
-| R29.4 | ok | ... and his account stays signed in (the role went, not the person) |
-| R29.5 | ok | no procedure error was logged (Log4Procedures empty) |
-| R29.6 | ok | no mail was really sent (the code profile only logs them) |
-| R29.7 | ok | no request body in the API log: not one password, chat text or typed note of this run |
-| R29.8 | ok | the contact-details check (every member-facing GET as nine demo personas) passes on this fresh database |
-| R29.9 | ok | every table of the fresh database is a row of docs/DATA-rights.md |
+| **R29** | | **Obitelj: zajednička uplatnica, rate, pretplata (§4.22)** |
+| R29.1 | ok | the secretary types in Mia Proba (U9) with her mother's and father's contacts |
+| R29.2 | ok | ... and her brother Ivo (U11) |
+| R29.3 | ok | the invitations: both parents of both children queued |
+| R29.4 | ok | Marta and Ante already have accounts: each confirms both children in the app (four guardian links) |
+| R29.5 | ok | the club sees one family: Mia's brothers Luka and Ivo (a common payer: the mother; the father erased in R22 is no payer of Luka's) |
+| R29.6 | ok | next month's Trenarina for the three: 35,00 each, open, each with its own HR01 reference |
+| R29.7 | ok | Članarine › Zajednička uplatnica: the mother's open charges of the three, in one club |
+| R29.8 | ok | the grandmother (pratnja, no payer) gets nothing to put on one |
+| R29.9 | ok | the father may not put Luka on his (118162: not his to pay) |
+| R29.10 | ok | THE MOTHER'S ONE SLIP: 105,00, one reference, one barcode; the three charges keep their own references |
+| R29.11 | ok | the family slip as a HUB-3A PDF |
+| R29.12 | ok | its PDF417 read back by macOS's own reader: HRVHUB30 ... 105,00 ... HR01 0-202612-100006 |
+| R29.13 | ok | the father does not see the mother's slip (118163) |
+| R29.14 | ok | 80,00 on the family reference (25,00 short): SUGGESTED, not paid by itself; the balances add up |
+| R29.15 | ok | THE TREASURER SEES THE SPLIT before confirming: oldest due first (Luka 35,00, Mia 35,00, Ivo 10,00), each child by name |
+| R29.16 | ok | the secretary does not confirm money (117002) |
+| R29.17 | ok | Prihvati: one payment group, a payment per child |
+| R29.18 | ok | Luka's and Mia's paid, Ivo's partly (10,00 of 35,00) |
+| R29.19 | ok | ... three payments in one group |
+| R29.20 | ok | the mother's slip now SAYS SO: changed (what is left is Ivo's own slip) |
+| R29.21 | ok | THE SAME FILE AGAIN adds nothing |
+| R29.22 | ok | ... no payment more than the three |
+| R29.23 | ok | Ivo's rest may be asked in instalments (Plaćanje na rate) |
+| R29.24 | ok | the mother asks for two instalments, with a note |
+| R29.25 | ok | the father's second request waits for the first (118169) |
+| R29.26 | ok | the treasurer and the president are told (instalment_asked); nobody else |
+| R29.27 | ok | the father does not see the mother's request (her words are hers) |
+| R29.28 | ok | the mother sees hers: open |
+| R29.29 | ok | the console's Rate: the request, its charge and the mother's name |
+| R29.30 | ok | parts that miss the charge by a cent are refused (118168: they add up to the cent) |
+| R29.31 | ok | the treasurer splits it into 17,50 + 17,50 with their days: the request approved, each part its own reference |
+| R29.32 | ok | what was paid (10,00) lands on the first part; the charge itself is cancelled, the request approved, the mother told |
+| R29.33 | ok | the father pays the first part's rest in cash at training |
+| R29.34 | ok | the first instalment is paid, the second open |
+| R29.35 | ok | REMINDERS FOLLOW THE INSTALMENTS: a week after the second part's day only it is due, never the split charge |
+| R29.36 | ok | A CHARGE CANCELLED AFTER AN INSTALMENT WAS PAID: the parts go, what was paid (17,50) becomes Ivo's credit |
+| R29.37 | ok | both parts cancelled, Ivo's credit 17,50 |
+| R29.38 | ok | the secretary marks Ivo as left |
+| R29.39 | ok | Preplate: a member who left with a credit is listed first |
+| R29.40 | ok | more than the credit is refused (118174) |
+| R29.41 | ok | 10,00 PAID BACK IN CASH: an isplatnica with its number, 7,50 left |
+| R29.42 | ok | ... a treasury entry out of the cash box, of type refund |
+| R29.43 | ok | Prebaci bratu ili sestri: Mia, and the payers who may agree (the mother, the father) |
+| R29.44 | ok | only a payer of both may agree (118178: Filip's father is not) |
+| R29.45 | ok | 2,50 MOVED TO MIA WITH THE MOTHER'S AGREEMENT (by phone, today) |
+| R29.46 | ok | logged with who agreed, how and when, and audited; Ivo 5,00 left, Mia 2,50 |
+| R29.47 | ok | the rest BY BANK: prepared -- the order's data and its barcode for the club's own banking (the app sends no money) |
+| R29.48 | ok | the next statement: the outgoing 5,00 to the mother's IBAN |
+| R29.49 | ok | IT PAYS THE PREPARED REFUND BY ITSELF (same amount, same IBAN), booked in Blagajna as a refund; Ivo's credit 0 |
+| R29.50 | ok | Mia's next Trenarina USES HER CREDIT (2,50): 32,50 left to pay |
+| R29.51 | ok | the secretary does not take cash (117002) |
+| R29.52 | ok | FAMILY CASH: 70,00 for Mia and Luka in ONE entry with ONE confirmation's number; the 2,50 over is Mia's credit |
+| R29.53 | ok | one uplatnica in the cash box for the group; both charges paid; Mia's credit 2,50 |
+| R29.54 | ok | the confirmation mailed to whoever pays for EVERY child on it: the mother (Luka and Mia); not the father, who pays for Mia only (it names Luka) |
+| R29.55 | ok | the group's confirmation as a PDF |
+| R29.56 | ok | TWO PARENTS: the father sees Mia's charges paid and the family cash payment the mother sees |
+| R29.57 | ok | ... and no address of the mother's anywhere in it |
+| R29.58 | ok | the mother (a payer of both children) opens the group's confirmation |
+| R29.59 | ok | the father pays for Mia only: Luka's half is not his to read (118183) |
+| **R30** | | **Članska iskaznica i dolazak skeniranjem (§4.23)** |
+| R30.1 | ok | the mother opens Članska iskaznica: Luka's card with its key (the phone makes the code itself) |
+| R30.2 | ok | opened again: the same card (made once) |
+| R30.3 | ok | the grandmother (pratnja) holds the same card, without the member number or the category |
+| R30.4 | ok | ... and prints none (118187) |
+| R30.5 | ok | another child's parent: nothing of Luka's card (118186) |
+| R30.6 | ok | THE CODE holds no name, no OIB, no health data, no link: NT1A.<the card's random ref>.<the 30-s window>.N.<a MAC> |
+| R30.7 | ok | for a child without a phone the mother prints a card: Iskaznica 1 |
+| R30.8 | ok | its PDF: "Luka P.", the club, the group -- not the surname, the address, the birth date |
+| R30.9 | ok | printed again (the first one lost): Iskaznica 2 |
+| R30.10 | ok | ... and Iskaznica 1 is cancelled by it, the reason kept |
+| R30.11 | ok | the coach adds an extra U11 training today |
+| R30.12 | ok | the coach's CHECK-IN LIST for today's U11 training: Luka's app card and Iskaznica 2 with their keys, Iskaznica 1 among the cancelled |
+| R30.13 | ok | ... the fee as a coach sees it on his roster: the state only, no amount, nothing medical |
+| R30.14 | ok | the secretary's list: "owes or not" only, as on her roster |
+| R30.15 | ok | Iva (U9's coach) gets no list of U11's (117721) |
+| R30.16 | ok | nor does the treasurer: the sheet is not hers (117721) |
+| R30.17 | ok | ON THE COACH'S PHONE, WITH NO SIGNAL: the mother's code now is accepted |
+| R30.18 | ok | ... the card opened from her phone's copy (no signal there either) is accepted WITH THE MARK |
+| R30.19 | ok | ... a screenshot of 3 minutes ago is not (expired) |
+| R30.20 | ok | ... Iskaznica 2 (printed, its code fixed) is accepted |
+| R30.21 | ok | ... Iskaznica 1 is cancelled |
+| R30.22 | ok | ... a stranger's card (another club's) is unknown, a changed letter forged |
+| R30.23 | ok | the coach's scan, sent when the signal came back: Luka present |
+| R30.24 | ok | ... on the sheet as a scan of a card shown with no signal |
+| R30.25 | ok | the sheet says it too (Via, ScanMark) -- and an older app simply ignores the two fields |
+| R30.26 | ok | TWO COACHES, ONE CHILD: the secretary, online, marks Luka late |
+| R30.27 | ok | ... Toni's earlier tap (absent, made offline) arrives after hers: it does not win |
+| R30.28 | ok | THE LATER ONE WINS: Luka stays late, by the secretary |
+| R30.29 | ok | ... AND BOTH ARE IN THE LOG: her change (Toni's scan replaced) and his lost tap (whose mark stood, since when) |
+| R30.30 | ok | his phone sends the same batch twice more (no answer came): nothing more in the log |
+| R30.31 | ok | Promjene evidencije shows the lost tap with both names |
+| R30.32 | ok | the mother's phone is lost: Nova iskaznica na mobitelu cancels the app card |
+| R30.33 | ok | the next opening makes a new one (a new key) |
+| R30.34 | ok | the coach's next list: the old phone's code reads "cancelled" |
+| R30.35 | ok | the president's console: Luka's cards with who made and cancelled each, why -- never a key or a ref |
+| R30.36 | ok | a coach has no card history (118186) |
+| R30.37 | ok | the mother's own export lists the four cards she made (one also cancelled) -- no key, no code |
+| **R31** | | **Utakmica momčadi: sastav, postava, zapisnik uživo, statistika (§4.24)** |
+| R31.1 | ok | the coach puts tonight's U11 match at NK Gost in the calendar, okupljanje 45 minutes before |
+| R31.2 | ok | Termin › Utakmica: a football match (two halves), the coach picks, the U11's list to pick from |
+| R31.3 | ok | the treasurer (a club role) sees the match, but picks nobody: no list to pick from |
+| R31.4 | ok | the erased father's old token (R22) opens nothing |
+| R31.5 | ok | away, Liga U11, two halves of 25 minutes |
+| R31.6 | ok | Luka has not said "Dolazim" yet: not in the squad (118194) |
+| R31.7 | ok | the mother: "Dolazim" for Luka |
+| R31.8 | ok | Filip's father: "Dolazim" for Filip |
+| R31.9 | ok | FILIP HAS NO VALID CERTIFICATE: football blocks him from the squad (118195) |
+| R31.10 | ok | ... and that look at the certificates is in the sensitive-data log (context squad) |
+| R31.11 | ok | the squad: Luka (his certificate runs out soon, but is valid today) |
+| R31.12 | ok | Pošalji poziv: Luka's adults told (by mail too, where they have no phone with the app) |
+| R31.13 | ok | THE CALL with the gathering time: the mother and the grandmother (pratnja), once each -- the father erased his account in R22 |
+| R31.14 | ok | sent again: nobody new to tell (118209) |
+| R31.15 | ok | shown now, the lineup must be whole (five starters and a goalkeeper: 118201) |
+| R31.16 | ok | kept to the coach until he shows it: Luka, forward, no. 9, captain |
+| R31.17 | ok | the mother sees Luka in the squad, not the lineup yet |
+| R31.18 | ok | THE COACH TAPS: kick-off, Luka's goal in the 7th minute, theirs in the 9th: 1:1 |
+| R31.19 | ok | the same batch again (no answer came back to his phone): nothing counted twice |
+| R31.20 | ok | ONE PERSON TAPS: the secretary's tap is refused while Toni scores it |
+| R31.21 | ok | FILIP'S FATHER (on the list) sees the score live, NOT WHO SCORED: Luka is under 12 |
+| R31.22 | ok | Luka's mother sees his goal |
+| R31.23 | ok | Poništi: theirs was offside, 1:0; Kraj utakmice |
+| R31.24 | ok | THE END told the squad's families once (Luka's mother and grandmother; not the coach who tapped it) |
+| R31.25 | ok | Podijeli izvještaj: the score, the competition -- and NO SCORER NAMED UNDER 12 |
+| R31.26 | ok | ... who played by name only with the parents' consent (results_names), else the shirt number: "#9" |
+| R31.27 | ok | the coach's season (Utakmice › Sezona): 1 won, Luka one match, one goal -- by surname, no ranking of the young |
+| R31.28 | ok | a parent has no season table (118212) |
+| R31.29 | ok | ... and as a CSV for Excel (; and the BOM): Proba;Luka;1;… |
+| R31.30 | ok | the season's fixtures from a CSV, checked first: a 31st of February named on its line, nothing made |
+| R31.31 | ok | ... corrected and made: two matches in the calendar |
+| R31.32 | ok | they are the U11's matches with their opponents, from the CSV |
+| R31.33 | ok | the same file again: both duplicates, nothing made |
+| R31.34 | ok | the age limit is the board's, not the coach's (118212) |
+| R31.35 | ok | ... and only stricter than 12 (42254) |
+| R31.36 | ok | the president makes it 14 |
+| R31.37 | ok | the mother's own export: Luka's squad and his goal |
+| **R32** | | **Glasanja: pravila iz statuta, popis birača, prigovor (§4.25)** |
+| R32.1 | ok | Ema Proba, Luka's sister (2011, so 14 or 15), typed in as a member |
+| R32.2 | ok | the mother claims her with the letter's code: Ema's guardian |
+| R32.3 | ok | Glasanja are the board's: the coach is refused (118225) |
+| R32.4 | ok | the secretary does not type the statute's rules: the president does (118222) |
+| R32.5 | ok | a rule that allows something needs its article (minors' votes without one: 42256) |
+| R32.6 | ok | the president types them: voters čl. 12, the fee čl. 13, minors 14+ čl. 14, the assembly votes electronically (čl. 20), the board does not |
+| R32.7 | ok | no vote before the rules are confirmed (118227) |
+| R32.8 | ok | the president cannot confirm what she typed (118223) |
+| R32.9 | ok | the treasurer confirms them: version 1 is the club's rules |
+| R32.10 | ok | Statut: the kinds the president left without an article read as the app's proposal, with its source |
+| R32.11 | ok | the secretary enters the board's members: Zdravko (a member of the club) |
+| R32.12 | ok | Pregled for the annual report: the assembly, binding (the statute's čl. 20), the roll with every reason -- writes nothing |
+| R32.13 | ok | ... nothing written by the preview |
+| R32.14 | ok | RASPIŠI: vote 1/2026, binding, opening in 14 days, the roll frozen today |
+| R32.15 | ok | THE CALL told Ema's and Luka's mother once (the guardian of minors on the roll), the grandmother (pratnja) never |
+| R32.16 | ok | a new adult member typed in after the call |
+| R32.17 | ok | THE ROLL IS FROZEN: the new member is not on it, its day is the call's |
+| R32.18 | ok | Glasanja in the mother's app: Ema "nema pravo glasa": no parent's written consent; Ema votes herself, never the parent (the statute says nothing of it) |
+| R32.19 | ok | no consent form for Luka: under 14 (118241) |
+| R32.20 | ok | Privola za glasanje: the mother's written consent for Ema (a consent row, like the others) |
+| R32.21 | ok | ... kept as the plan's other consents: append-only, with the text's version |
+| R32.22 | ok | ... but a consent after the call does not change the frozen roll: Ema still has no right |
+| R32.23 | ok | the grandmother (pratnja) cannot object (118236) |
+| R32.24 | ok | Prigovor na popis: the mother objects for Ema, before the vote opens |
+| R32.25 | ok | ... the board is told (the president and the secretary) |
+| R32.26 | ok | the treasurer does not decide objections: the president or the secretary (118226) |
+| R32.27 | ok | the secretary accepts it: Ema's row is corrected in the same call |
+| R32.28 | ok | THE CORRECTION IS IN THE LOG with its reason, the objection and who made it |
+| R32.29 | ok | ... and the mother is told |
+| R32.30 | ok | "Ima pravo glasa": Ema now has the right |
+| R32.31 | ok | the grandmother (pratnja) sees no vote: pratnja does not vote and is not told |
+| R32.32 | ok | ... nor this one (118231) |
+| R32.33 | ok | the roll as a PDF: POPIS BIRAČA 1/2026, the notice first |
+| R32.34 | ok | a board's vote ('Ostalo'): the statute gives the board no electronic voting -- ONLY A CONSULTATION, never called a decision; its roll is the board |
+| R32.35 | ok | cancelling needs a reason (42264) |
+| **R33** | | **Obvezujuće glasanje: listić, tajnost, lanac, rezultat (§4.26)** |
+| R33.1 | ok | four adult members with their own accounts (Tomo, Stipe, Ante, Sanja): each claimed their record, 'this is me' |
+| R33.2 | ok | a notice period needs its article too (42256) |
+| R33.3 | ok | the statute's second version: the assembly is called at least 8 days ahead (čl. 19) |
+| R33.4 | ok | the secretary confirms it |
+| R33.5 | ok | Pregled of an election: SECRET by the statute, the notice 8 days (čl. 19), the earliest start, no small-group warning |
+| R33.6 | ok | a call 3 days ahead: the statute's 8 days' notice (118246) |
+| R33.7 | ok | an end before the start (118247) |
+| R33.8 | ok | an election of 3 seats with one candidate (118248) |
+| R33.9 | ok | RASPIŠI: vote 2/2026, 9 days ahead, the end a day later, two proposals, secret |
+| R33.10 | ok | the call as the board sees it: called, the texts, the candidates in their order; THE ROLL FROZEN with the four on it |
+| R33.11 | ok | THE CHAIN STARTS with the call: one event, its fingerprint over 64 zeros |
+| R33.12 | ok | no ballot before the start (118249) |
+| R33.13 | ok | ... and no chain check before the end, not even for the board (118259) |
+| R33.14 | ok | the secretary adds the candidates' list (a PDF) before the opening, with its fingerprint |
+| R33.15 | ok | THE VOTE OPENS (its clock runs first): the texts and the file locked by one fingerprint; no turnout, no result |
+| R33.16 | ok | ... the fingerprint is the opened event's content (texts, options, files, roll) |
+| R33.17 | ok | a file after the opening is refused: a mistake means cancelling and calling again (118257) |
+| R33.18 | ok | TOMO VOTES (Glasaj › one proposal per screen › Pošalji glas): his receipt, never what he chose |
+| R33.19 | ok | a second tap is refused: one ballot per member (118251) |
+| R33.20 | ok | nobody votes for somebody else's record (118231) |
+| R33.21 | ok | three candidates for two seats: the ballot is refused as a whole (118254) |
+| R33.22 | ok | Stipe votes |
+| R33.23 | ok | WHILE IT IS OPEN NOBODY SEES A COUNT: not the board |
+| R33.24 | ok | ... nor a member: Tomo sees his own receipt only |
+| R33.25 | ok | the treasurer does not send the reminder (118226) |
+| R33.26 | ok | Podsjeti: the president reminds those who have not voted |
+| R33.27 | ok | THE REMINDER went to Ante and Sanja only, not to Tomo or Stipe who voted |
+| R33.28 | ok | ... and it names nobody and counts nothing: the vote, the club, its end |
+| R33.29 | ok | a second reminder within 6 hours is refused (118260) |
+| R33.30 | ok | Sanja leaves the club during the vote |
+| R33.31 | ok | ... and can no longer vote (118255); the frozen roll keeps her |
+| R33.32 | ok | Ante votes: suzdržan on the board, za the report |
+| R33.33 | ok | THE SECRET: no named answer of this vote anywhere (VoteBallots), the box has no person column and no time |
+| R33.34 | ok | ... and the chain's cast events say who voted, never what |
+| R33.35 | ok | after the end nothing is taken (118250) |
+| R33.36 | ok | COUNTED BY THE FROZEN RULES: 3 of 7 voted, the quorum (more than half) NOT met, both bases (of those who voted, of all with the right) |
+| R33.37 | ok | ... the election: Petra 2, Tomo 1, Stipe 0 (one suzdržan); the report adopted exactly where the quorum is |
+| R33.38 | ok | ... who voted (three names, never what: the vote is secret), and the receipts counted |
+| R33.39 | ok | Tomo's app: the result, his receipt on the counted list |
+| R33.40 | ok | Glasanja's row: ended, his vote sent |
+| R33.41 | ok | PROVJERI LANAC: every event has the fingerprint of the one before, Tomo's cast's hash is on it |
+| R33.42 | ok | bin/CheckVoteChain.js checks the vote from start to end: clean |
+| R33.43 | ok | A CHANGED ROW IN THE BOX (against made for, by SQL): the script finds it -- the close no longer matches the box |
+| R33.44 | ok | ... put back: clean again |
+| R33.45 | ok | the register is the president's or the secretary's (118226) |
+| R33.46 | ok | UPIŠI U KNJIGU ODLUKA: the next number of the year, a decision (the statute's clause) |
+| R33.47 | ok | ... its text carries the close's fingerprint (the anchor a later rewrite of the chain cannot match) |
+| R33.48 | ok | ... once (118262) |
+| **R34** | | **Sjednica skupštine: prisutnost, glasanje u dvorani, punomoć, zapisnik (§4.27)** |
+| R34.1 | ok | two more adult members before the call: Vesna (her own account, 'this is me') and Dragica (no phone, no account) |
+| R34.2 | ok | a session online needs the statute's article too (42256) |
+| R34.3 | ok | the statute's third version: the assembly may meet online (čl. 22), proxies one per person (čl. 24), a tie repeated (čl. 23), a 30-minute wait, then a third (čl. 19) |
+| R34.4 | ok | the secretary confirms it |
+| R34.5 | ok | Pregled of an assembly's session: online and proxies by the statute, a tie repeated, the wait, 8 days' notice, the roll it would freeze |
+| R34.6 | ok | a session 3 days ahead: the statute's 8 days' notice (118246) |
+| R34.7 | ok | online without the meeting's link (118271) |
+| R34.8 | ok | an election of 3 seats with two candidates (118293) |
+| R34.9 | ok | SAZOVI SJEDNICU: the regular assembly in 9 days, four items, online too; THE ROLL FROZEN today |
+| R34.10 | ok | THE INVITATION: Tomo and Vesna told (the right to vote, an account), the grandmother (pratnja) not |
+| R34.11 | ok | Glasanja in Tomo's app: the session's row, with his right to vote |
+| R34.12 | ok | the session's page: called, the agenda of four, Tomo on the roll, no round yet |
+| R34.13 | ok | ... its notice first: the assembly decides at its session, those present vote on their phones or on paper |
+| R34.14 | ok | Pridruži se na daljinu before the chair opens it (118268) |
+| R34.15 | ok | the chair, the recorder and the two verifiers are four different persons (118292) |
+| R34.16 | ok | a member does not name them (118267) |
+| R34.17 | ok | the president names the officers: Tomo chairs, Stipe records, Ante and a guest verify |
+| R34.18 | ok | the chair cannot open it before its start (118269) |
+| R34.19 | ok | the treasurer is not the desk (118266) |
+| R34.20 | ok | OTVORI SJEDNICU: Tomo, the chair, opens it from his phone; the agenda locked by its fingerprint |
+| R34.21 | ok | a card's code with a letter changed is no card of this session (118296) |
+| R34.22 | ok | AT THE DOOR: Stipe shows Članska iskaznica, the secretary's console reads it -- in the room |
+| R34.23 | ok | Tomo marked by hand at the desk |
+| R34.24 | ok | the others with the right to vote marked by hand, ON PAPER (no phone): 4, Dragica among them |
+| R34.25 | ok | PRIDRUŽI SE NA DALJINU: Ante, from his phone, online |
+| R34.26 | ok | a proxy needs its signed paper (118286) |
+| R34.27 | ok | PUNOMOĆ: Vesna (away) gives Stipe her proxy, the signed paper kept |
+| R34.28 | ok | ... one proxy per member (118285) |
+| R34.29 | ok | THE QUORUM, LIVE: all 8 counted -- 6 in the room (4 on paper), Ante online, Vesna by proxy; met |
+| R34.30 | ok | a report is not voted on (118275) |
+| R34.31 | ok | the treasurer does not open a vote (118266) |
+| R34.32 | ok | OTVORI GLASANJE o točki 2 (the financial report) for 3 minutes: the voters frozen -- those present and the proxy |
+| R34.33 | ok | one vote at a time (118273) |
+| R34.34 | ok | 'Glasanje otvoreno' on the phones of the three present with the app (Stipe also for Vesna), never to Vesna, who is represented |
+| R34.35 | ok | Stipe's app: the vote open, two ballots for him to give (his own, Vesna's by proxy) |
+| R34.36 | ok | Vesna, away and represented, votes only through her holder (118277) |
+| R34.37 | ok | GLASAJ on the phones: Tomo, Ante (online), Stipe for himself and for Vesna (against, as her paper says): a receipt each |
+| R34.38 | ok | ... Vesna's ballot cast BY PROXY in her name, once |
+| R34.39 | ok | ... a second one for her is refused: one vote per member per item (118251) |
+| R34.40 | ok | the treasurer does not type paper ballots (118231) |
+| R34.41 | ok | PAPIR: the secretary types the first paper ballot -- it waits for a second person |
+| R34.42 | ok | ... not by the same person (118279) |
+| R34.43 | ok | ... the recorder reads it otherwise: refused, the paper is looked at again (118280) |
+| R34.44 | ok | ... the chair types the same: the paper ballot counts |
+| R34.45 | ok | the other paper ballots, each typed by two people |
+| R34.46 | ok | ... 4 cast ON PAPER, each in its voter's name |
+| R34.47 | ok | PAPIR JE GOTOV: every phone has voted and the paper is in -- counted at once |
+| R34.48 | ok | TOČKA 2 USVOJENA: 8 ballots (phones, paper, the proxy), for 7, against 1, by the statute's majority |
+| R34.49 | ok | OTVORI GLASANJE o točki 3: the election of the president, SECRET by the statute |
+| R34.50 | ok | a secret vote takes no single paper ballot at the desk: only the box's totals (118278) |
+| R34.51 | ok | the phones vote, the proxy too (nobody sees how until the count) |
+| R34.52 | ok | the box's totals that do not add up are refused (118281) |
+| R34.53 | ok | PAPIR (tajno): the secretary counts the box -- 4 ballot(s): Petra 2, Stipe 2, 0 abstained; it waits for a second count |
+| R34.54 | ok | ... the chair counts it again, blind, and types the same: confirmed |
+| R34.55 | ok | the paper is in: counted |
+| R34.56 | ok | THE SECRET: no named ballot of this vote anywhere |
+| R34.57 | ok | A TIE, 4 : 4: not adopted -- the statute (čl. 23) repeats the vote of the two |
+| R34.58 | ok | the repeated vote only of the two who tied (118276) |
+| R34.59 | ok | PONOVI GLASANJE: round 2 of item 3, the two candidates |
+| R34.60 | ok | round 2 on the phones |
+| R34.61 | ok | the box counted twice: all 4 for Petra |
+| R34.62 | ok | PETRA IS ELECTED in round 2 (7 of 8): item 3 adopted |
+| R34.63 | ok | Vesna's app: her proxy to Stipe, active |
+| R34.64 | ok | nobody else withdraws it (118287) |
+| R34.65 | ok | POVUCI PUNOMOĆ: Vesna withdraws it herself, before item 4 opens |
+| R34.66 | ok | ... and joins online herself |
+| R34.67 | ok | OTVORI GLASANJE o točki 4 (the statute's change: two thirds of all): no proxy any more, Vesna online |
+| R34.68 | ok | Stipe holds no proxy any more (118231) |
+| R34.69 | ok | four phones, Vesna's her own |
+| R34.70 | ok | the session does not end while a vote is open (118273) |
+| R34.71 | ok | the paper typed twice, in: counted |
+| R34.72 | ok | TOČKA 4 USVOJENA: all 8 for -- two thirds of everyone with the right to vote |
+| R34.73 | ok | the minutes come after the end (118289) |
+| R34.74 | ok | ZAVRŠI SJEDNICU: the chair closes it |
+| R34.75 | ok | the recorder opens THE APP'S DRAFT of the minutes: the time and place, the officers, those present in numbers, each item with its text and result |
+| R34.76 | ok | he edits it and saves it |
+| R34.77 | ok | ZAPISNIK (PDF): the saved text, then the list of those present as its attachment; no NACRT |
+| R34.78 | ok | no lock before the signed scan is kept (118290) |
+| R34.79 | ok | signed by hand (the chair, the recorder, the verifiers), the scan kept with its fingerprint |
+| R34.80 | ok | the recorder does not lock it: the president or the secretary (118266) |
+| R34.81 | ok | ZAKLJUČAJ: locked; FOR THE COUNTY OFFICE a list -- the regular assembly's minutes (čl. 19), the new president and the statute's change within 60 days (čl. 27) |
+| R34.82 | ok | after the lock nothing changes (118289) |
+| R34.83 | ok | Predano: the president marks the statute's request handed in (the app sends nothing) |
+| R34.84 | ok | bin/CheckVoteChain.js: the session's chain and its four votes' chains are clean |
+| R34.85 | ok | Tomo's app at the end: ended, four votes, none open |
+| R34.86 | ok | an extraordinary session called: one item, the fee |
+| R34.87 | ok | the president opens it at its time |
+| R34.88 | ok | nobody came: no quorum, no vote (118274) |
+| R34.89 | ok | PRIČEKAJ: the statute's 30 minutes begin (čl. 19) |
+| R34.90 | ok | ... once (118288) |
+| R34.91 | ok | (the wait moved back 31 minutes by SQL) not even a third: still no vote (118274) |
+| R34.92 | ok | ODGODI: postponed, with its reason |
+| R34.93 | ok | Tomo's Glasanja: the session postponed |
+| R34.94 | ok | only a postponed session is repeated (118297) |
+| R34.95 | ok | SAZOVI PONOVLJENU SJEDNICU: called again, naming the postponed one |
+| R34.96 | ok | ... the repeat points at it |
+| **R35** | | **Volonteri: akcija, dob, privola, ugovor, sati, troškovi, potvrda, izvješće (§4.28)** |
+| R35.1 | ok | Volonteri are the board's: the coach does not make an action (118301) |
+| R35.2 | ok | NOVA AKCIJA: the secretary's 'Čišćenje tribina', 5 people, Toni leads it |
+| R35.3 | ok | a second one, long-term, WITH CHILDREN (the board leads it) |
+| R35.4 | ok | Mario Proba, Luka's brother (16), typed in as a member |
+| R35.5 | ok | the mother claims him with the letter's code |
+| R35.6 | ok | the mother's ☰ › Više › Volontiranje: both actions, Mario with the consent's text to read (a minor), herself as an account |
+| R35.7 | ok | the grandmother (pratnja) has nobody to sign up but herself |
+| R35.8 | ok | PRIJAVI SE for Mario (16) without the parent's written consent: refused (118311, čl. 12(1)) |
+| R35.9 | ok | PRIVOLA ZA VOLONTIRANJE: the mother's Pristajem, a consent row |
+| R35.10 | ok | ... kept in MemberConsents (purpose volunteering, its version) |
+| R35.11 | ok | ... and Mario is signed up |
+| R35.12 | ok | Toni, the action's leader, is told (volunteer_signup) |
+| R35.13 | ok | Luka (under 15), even with the consent: only an educational action (118314, čl. 13(1)) |
+| R35.14 | ok | the mother for herself: the club does not know her birth date, so the app asks it -- without it, refused (118310) |
+| R35.15 | ok | ... with them and 'Želim pisani ugovor': signed up for the action with children |
+| R35.16 | ok | the treasurer does not accept people (118301) |
+| R35.17 | ok | PRIHVATI: Toni, the leader, accepts Mario |
+| R35.18 | ok | the leader's page: his volunteer's name, never a birth date, a consent or a check |
+| R35.19 | ok | WITH CHILDREN: the mother is not accepted without a clear criminal-record check -- one neutral refusal (118307) |
+| R35.20 | ok | the president records the mother's posebno uvjerenje (dates and "uredno") |
+| R35.21 | ok | ... then the secretary accepts her |
+| R35.22 | ok | the contract's reasons: long-term, with children, she asked (čl. 26(3)) |
+| R35.23 | ok | UGOVOR O VOLONTIRANJU to sign, with the club and the action |
+| R35.24 | ok | the signed copy kept with the volunteer |
+| R35.25 | ok | ... its fingerprint and day |
+| R35.26 | ok | hours for a day still to come: refused (118322) |
+| R35.27 | ok | UPIŠI SATE: Toni enters Mario's 09:00-12:00 |
+| R35.28 | ok | the mother, Mario's guardian, is asked to confirm (volunteer_hours) |
+| R35.29 | ok | TOČNO: confirmed in the app |
+| R35.30 | ok | a confirmed entry never changes (118325) |
+| R35.31 | ok | NIJE TOČNO: the mother disputes her 17:00-18:30 with a reason |
+| R35.32 | ok | the secretary corrects it: entered again |
+| R35.33 | ok | ... and she confirms 17:00-19:00 |
+| R35.34 | ok | a cost is paid back from Blagajna by the treasurer or the president, not the secretary (117002) |
+| R35.35 | ok | TROŠAK: her bus ticket (12,00) paid back from the cash box -- an isplatnica |
+| R35.36 | ok | ... a Blagajna expense of type 'volunteer' against the ticket, never a reward |
+| R35.37 | ok | TREBAM POTVRDU: the mother asks for her confirmation |
+| R35.38 | ok | ... once (118332) |
+| R35.39 | ok | the secretary issues it: her 2 confirmed hours |
+| R35.40 | ok | POTVRDA O VOLONTIRANJU as a PDF in her app |
+| R35.41 | ok | ... nobody else's (the grandmother: 403) |
+| R35.42 | ok | the yearly report is the board's (118301) |
+| R35.43 | ok | GODIŠNJE IZVJEŠĆE 2026: 2 people (M 1, Ž 1; 15-17 and 31-45), 1 long-term, 5 hours, 1 confirmation, travel 12,00 |
+| R35.44 | ok | ... as CSV to copy from: 'Ukupan broj volontera;2', 'Ukupan broj sati volontiranja;5' |
+| R35.45 | ok | the daily step 'volunteers' as of 1 March 2027 runs |
+| R35.46 | ok | THE REMINDER to the secretary: the report for 2026 is due by 31 March (the app never sends it) |
+| R35.47 | ok | ... once (the next day adds nothing) |
+| **R36** | | **Pretplata kluba: besplatno razdoblje, uplata, kašnjenje (§4.29)** |
+| R36.1 | ok | NAŠA KONZOLA › PRETPLATE: NK Proba is free since it went active (R7), the free beta is on, the price list is there |
+| R36.2 | ok | our page is our admin's: the president gets a 403 |
+| R36.3 | ok | KONZOLA KLUBA › PAKET KLUBA: the president sees it: free, nothing read-only, no slip |
+| R36.4 | ok | ... and the treasurer |
+| R36.5 | ok | a coach gets a 403 (117002) |
+| R36.6 | ok | ... the secretary too (117002) |
+| R36.7 | ok | ... and a parent (117001) |
+| R36.8 | ok | the settings need the password (46901) |
+| R36.9 | ok | charging begins earlier on this throwaway database (the real day stays 1 September 2027) |
+| R36.10 | ok | a pilot always has an end (117406) |
+| R36.11 | ok | NK Proba takes Uprava, monthly, free for 10 more days: DUE SOON, by the price list 19,00 up to 100 members |
+| R36.12 | ok | the free days ended 20 days ago and nothing is paid: LATE |
+| R36.13 | ok | ZA RAČUNE: its late period is there, with the club's data |
+| R36.14 | ok | ... and as CSV for the program that makes the invoices |
+| R36.15 | ok | WITH THE FREE BETA ON a late club still works as before: the treasurer enters a bill |
+| R36.16 | ok | the daily step 'subscriptions' runs |
+| R36.17 | ok | ... and mails nobody while the beta is on |
+| R36.18 | ok | THE SWITCH: refused while a club that would lose something was not told (117405) |
+| R36.19 | ok | TKO BI ŠTO IZGUBIO: NK Proba, Uprava; not told |
+| R36.20 | ok | told less than 30 days before does not count (117407) |
+| R36.21 | ok | it was told 31 days ago at a meeting: written down |
+| R36.22 | ok | now the switch goes off |
+| R36.23 | ok | PAKET KLUBA says it: Uprava is read-only |
+| R36.24 | ok | the clients know what is read-only (a list of features, no reason and no price) |
+| R36.25 | ok | UPRAVA IS READ-ONLY: no new entry in Blagajna (117401) |
+| R36.26 | ok | ... no new medical date (117401) |
+| R36.27 | ok | ... everything is seen: the cash box |
+| R36.28 | ok | ... and exported: the cash book |
+| R36.29 | ok | ... the criminal-record checks, by their own rule |
+| R36.30 | ok | ... which stays: a coach gets a 403 |
+| R36.31 | ok | THE MEMBERS LIST THE LAW ASKS FOR exports |
+| R36.32 | ok | THE FREE CORE WORKS ON: a new member |
+| R36.33 | ok | one mail after the date, to the president and the treasurer |
+| R36.34 | ok | ... once |
+| R36.35 | ok | ... and nothing of it on the phone (no notification) |
+| R36.36 | ok | our account is typed in |
+| R36.37 | ok | the treasurer now has a slip with a barcode, 19,00 |
+| R36.38 | ok | ... and as a PDF |
+| R36.39 | ok | UPLATA: our staff see it on the account and record it: PAID or due soon, read-only no more |
+| R36.40 | ok | a second tap records nothing (117409) |
+| R36.41 | ok | the same minute the treasurer enters the bill |
+| R36.42 | ok | a payment is not cancelled without a reason (42296) |
+| R36.43 | ok | PONIŠTI with a reason: late again; the payment stays in the list |
+| R36.44 | ok | the right one recorded |
+| R36.45 | ok | the free beta is on again |
+| R36.46 | ok | and the settings as they were |
+| R36.47 | ok | every change is in our audit, with who |
+| **R37** | | **Na kraju** |
+| R37.1 | ok | Toni, still signed in on his phone since R5, opens the club as its coach |
+| R37.2 | ok | the president takes his coach's role away (Uloge › Ukloni) |
+| R37.3 | ok | AT ONCE the same token gets nothing of the club (117001), with no renewal and no sign-out |
+| R37.4 | ok | ... and his account stays signed in (the role went, not the person) |
+| R37.5 | ok | no procedure error was logged (Log4Procedures empty) |
+| R37.6 | ok | no mail was really sent (the code profile only logs them) |
+| R37.7 | ok | no request body in the API log: not one password, chat text or typed note of this run |
+| R37.8 | ok | the contact-details check (every member-facing GET as nine demo personas) passes on this fresh database |
+| R37.9 | ok | every table of the fresh database is a row of docs/DATA-rights.md |
 <!-- REHEARSAL-RESULTS:END -->

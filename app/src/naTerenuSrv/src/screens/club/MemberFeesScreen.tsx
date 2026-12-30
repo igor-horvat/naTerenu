@@ -12,6 +12,7 @@ import { isReadOnly } from '@/utils/readOnly';
 import { FeeChargeActions } from './FeeChargeActions';
 import { MemberPaymentsPanel } from './MemberPaymentsPanel';
 import { MemberDunningPanel } from './MemberDunningPanel';
+import { MemberFamilyFeesPanel } from './MemberFamilyFeesPanel';
 import {
     ChargeStatusBadge, FeeStateBadge, FeesNav, RULE_KIND_KEY, RULE_REASON_KEY, chargeTitle, fromTo, ledgerTitle, money, referenceText, ruleText,
 } from './feesUi';
@@ -23,7 +24,8 @@ import { formatDay, fullName, today } from './membersUi';
  * every charge with what may be done to it; the member's DISCOUNTS, EXEMPTIONS and "another plan" (each with a reason,
  * ended and never edited); AN OPENING BALANCE by hand; and ONE CHARGE BY HAND (also the second half of "cancel and
  * issue again"); task 14: THE PAYMENTS with undo and the cash confirmation, the member's CREDIT, and CASH FOR A FEE
- * (MemberPaymentsPanel). The API sends this card only to those two roles: anybody else sees what arrived ("owes / doesn't").
+ * (MemberPaymentsPanel); task 77: instalments, cancel to credit, the credit paid back or moved to a sibling, cash for the whole family
+ * (MemberFamilyFeesPanel). The API sends this card only to those two roles: anybody else sees what arrived ("owes / doesn't").
  */
 export const MemberFeesScreen: React.FC = () => {
     const { t } = useTranslation('srv');
@@ -193,6 +195,8 @@ export const MemberFeesScreen: React.FC = () => {
 
                     <MemberPaymentsPanel memberID={memberID} payments={data.payments ?? []} charges={data.charges ?? []} creditCents={Number(data.state.CreditCents ?? 0)}
                         onChanged={() => { void load(); }} />
+
+                    <MemberFamilyFeesPanel memberID={memberID} data={data} onChanged={(text) => done(text)} />
 
                     <MemberDunningPanel memberID={memberID} data={data} onChanged={() => { void load(); }} />
 

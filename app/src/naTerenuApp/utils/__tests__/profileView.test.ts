@@ -168,7 +168,8 @@ describe('Profil: the page (A 322–327)', () => {
 describe('Profil: Prijavljeni uređaji (A 326)', () => {
     it('a device\'s name and line as the old card', () => {
         assert.equal(deviceName(session(1, 0, { DeviceInfo: 'iPhone 15' }), tr), 'iPhone 15');
-        assert.equal(deviceName(session(1, 0, { AppName: 'srv' }), tr), 'Administratorska konzola');
+        // Either console (task 75: admin and klub are two builds, both AppName 'srv'): "Konzola", not "Administratorska konzola".
+        assert.equal(deviceName(session(1, 0, { AppName: 'srv' }), tr), 'Konzola');
         assert.equal(deviceName(session(1, 0, { AppName: 'web' }), tr), 'Web stranica');
         assert.equal(deviceName(session(1, 0), tr), 'Mobitel');
         assert.equal(deviceLine(session(1, 1), () => 'x', tr), 'Ovaj uređaj');

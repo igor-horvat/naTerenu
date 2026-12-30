@@ -45,7 +45,7 @@ MyProc:BEGIN
     END IF;
     -- a player's side (the first side's for a guardian of both); the referee only when acting for neither
     SET myside = IF(mysides & 1, 1, IF(mysides & 2, 2, 0));
-    CALL `ClubWriteCheck`(myclub, mycode);
+    CALL `ClubFeatureWriteCheck`(myclub, 'tournaments', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

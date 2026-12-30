@@ -207,6 +207,7 @@ describe('Naplata u gotovini: the screen\'s source', () => {
 
     it('AppContent hands it Što je ovo? and the help', () => {
         const app = code('App.tsx');
-        assert.match(app, /<KlubCashScreen memberID=\{s\.memberID\} onClose=\{popScreen\} onOpenWhatIs=\{screenProps\.onOpenWhatIs\} onOpenHelp=\{onOpenHelp\} \/>/);
+        // task 77: and Naplata za cijelu obitelj (its row on the page)
+        assert.match(app, /<KlubCashScreen memberID=\{s\.memberID\} onClose=\{popScreen\} onOpenFamily=\{\(memberID\) => pushScreen\(\{ screen: 'klubCashFamily', memberID \}\)\}\s+onOpenWhatIs=\{screenProps\.onOpenWhatIs\} onOpenHelp=\{onOpenHelp\} \/>/);
     });
 });

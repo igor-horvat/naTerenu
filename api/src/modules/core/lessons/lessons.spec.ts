@@ -140,17 +140,17 @@ describe('the procs say the same (mysql/proc/Lessons/)', () => {
         for (const name of ['ClubLessonCoachSet', 'ClubLessonSettingsSave', 'LessonTypeSave', 'LessonSlotsOpen']) {
             const sql = proc(name);
             const role = sql.indexOf('SELECT 117002 AS exit_code');
-            const write = sql.indexOf('CALL `ClubWriteCheck`(_ClubID, mycode);');
+            const write = sql.search(/CALL `Club(?:Feature)?WriteCheck`\(/);
             const feature = sql.indexOf("CALL `ClubFeatureCheck`(_ClubID, 'lessons', mycode);");
             expect({ name, ok: role > 0 && write > role && feature > write }).toEqual({ name, ok: true });
         }
         for (const name of ['LessonBook', 'LessonCancel', 'LessonMark', 'LessonSlotRemove', 'LessonPackCancel']) {
             const sql = proc(name);
-            expect({ name, write: sql.includes('CALL `ClubWriteCheck`(myclub, mycode);') }).toEqual({ name, write: true });
-            expect({ name, before: sql.indexOf('CALL `ClubWriteCheck`') < sql.indexOf('START TRANSACTION') }).toEqual({ name, before: true });
+            expect({ name, write: /CALL `Club(?:Feature)?WriteCheck`\(/.test(sql) }).toEqual({ name, write: true });
+            expect({ name, before: sql.search(/CALL `Club(?:Feature)?WriteCheck`\(/) < sql.indexOf('START TRANSACTION') }).toEqual({ name, before: true });
         }
         const book = proc('LessonBook');
-        expect(book.indexOf("CALL `ClubSendCheck`(myclub, 'parents', mycode);")).toBeGreaterThan(book.indexOf('CALL `ClubWriteCheck`(myclub, mycode);'));
+        expect(book.indexOf("CALL `ClubSendCheck`(myclub, 'parents', mycode);")).toBeGreaterThan(book.search(/CALL `Club(?:Feature)?WriteCheck`\(/));
         expect(proc('LessonCancel')).toContain("CALL `ClubSendCheck`(myclub, 'parents', mysend);");
         // never as a helper: own or full only (MemberAccessCheck), the staff for any member
         expect(book).toMatch(/IF myfor = 0 OR \(mystaff = 0 AND \(mylevel NOT IN \('own', 'full'\) OR mymemberclub <> myclub\)\) THEN\s+SELECT 118103/);
@@ -231,7 +231,8 @@ describe('the procs say the same (mysql/proc/Lessons/)', () => {
         // the table's list starts with the transform's (a later task appends: task 73's ladder_* types)
         expect(enumOf(read('mysql/tables/29_Notifications.sql'), 'Type').startsWith(enumOf(tr, 'Type'))).toBe(true);
         expect(enumOf(tr, 'Type')).toContain("'lesson_booked','lesson_cancelled'");
-        expect(enumOf(tr, 'Context')).toBe(enumOf(read('mysql/tables/286_SensitiveAccessLog.sql'), 'Context'));
+        // the table's list starts with the transform's (a later task appends: task 79's 'squad')
+        expect(enumOf(read('mysql/tables/286_SensitiveAccessLog.sql'), 'Context').startsWith(enumOf(tr, 'Context'))).toBe(true);
         expect(enumOf(tr, 'Context')).toContain("'lesson'");
         expect(tr).toMatch(/INSERT INTO `VersionDB` \(`Version`\) SELECT 24 FROM DUAL WHERE NOT EXISTS/);
         expect(Number(read('mysql/currentDBversion.txt').trim())).toBeGreaterThanOrEqual(24);

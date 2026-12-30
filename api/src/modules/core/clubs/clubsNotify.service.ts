@@ -78,6 +78,31 @@ const PUSH_TEXT: Record<string, { title: string; body: (m: string) => string }> 
     tournament_match:       { title: 'Na Terenu', body: (m) => m },
     tournament_result:      { title: 'Na Terenu', body: (m) => m },
     tournament_disputed:    { title: 'Na Terenu', body: (m) => m },
+    // task 77: a payer asked to pay a charge in instalments (to the treasurers and presidents), the club's answer (to the asker)
+    instalment_asked:       { title: 'Na Terenu', body: (m) => m },
+    instalment_decided:     { title: 'Na Terenu', body: (m) => m },
+    // task 79: a team match's call (or a change of its squad) to the players' adults, its result once it is finished
+    match_called:           { title: 'Na Terenu', body: (m) => m },
+    match_result:           { title: 'Na Terenu', body: (m) => m },
+    // task 80: a vote called (to the roll's accounts and the guardians of its minors: a consultation says so FIRST), cancelled, an
+    // objection to the roll (to the president and the secretaries), its decision (to the objector): the proc's sentence
+    vote_called:            { title: 'Na Terenu', body: (m) => m },
+    vote_cancelled:         { title: 'Na Terenu', body: (m) => m },
+    vote_reminder:          { title: 'Na Terenu', body: (m) => m },
+    vote_result:            { title: 'Na Terenu', body: (m) => m },
+    vote_objection:         { title: 'Na Terenu', body: (m) => m },
+    vote_objection_decided: { title: 'Na Terenu', body: (m) => m },
+    // task 82: a round of a session opened (to those who may vote in it by phone: present, online, a proxy's holder); RefID = the round
+    session_round:          { title: 'Na Terenu', body: (m) => m },
+    // task 83, volunteers: a sign-up (to the leader and the secretaries; RefID = the action), the board's answer (the volunteer or the
+    // child's guardians), hours to confirm or disputed (RefID = the action), a confirmation asked / issued (RefID = it), the yearly
+    // report's reminder (RefID = the club), an action cancelled
+    volunteer_signup:       { title: 'Na Terenu', body: (m) => m },
+    volunteer_decided:      { title: 'Na Terenu', body: (m) => m },
+    volunteer_hours:        { title: 'Na Terenu', body: (m) => m },
+    volunteer_confirmation: { title: 'Na Terenu', body: (m) => m },
+    volunteer_report:       { title: 'Na Terenu', body: (m) => m },
+    volunteer_cancelled:    { title: 'Na Terenu', body: (m) => m },
 };
 
 /** A mail subject is one line, whatever somebody typed as a club's name. */
@@ -184,7 +209,7 @@ export class ClubsNotifyService {
         try {
             if (decision === 'approved') {
                 const html = giveMeMailTemplateClubRequestApproved(
-                    { clubName, role: cellText(row['Role']), srvUrl: this.config.get<IEnvConfigFixLinks>('fixLinks')!.srvLink }, lang);
+                    { clubName, role: cellText(row['Role']), klubUrl: this.config.get<IEnvConfigFixLinks>('fixLinks')!.klubLink }, lang);
                 await this.mail.sendThatMail(requestID, email, `${MAIL_SUBJECTS['clubRequestApproved'][lang]} ${oneLine(clubName)}`,
                     htmlMailToTextMail(html), html, undefined, 'club_request_approved');
             } else {

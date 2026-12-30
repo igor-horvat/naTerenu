@@ -49,7 +49,7 @@ MyProc:BEGIN
     IF mystaff = 0 THEN
         SELECT 117002 AS exit_code; LEAVE MyProc;
     END IF;
-    CALL `ClubWriteCheck`(myclub, mycode);
+    CALL `ClubFeatureWriteCheck`(myclub, 'courtPrices', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

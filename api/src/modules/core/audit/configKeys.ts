@@ -21,7 +21,7 @@ import { APP_NAMES, STORE_APP_NAMES, compareVersions, parseIsoInstant } from '..
  * (task 32: tempoLab's mechanism, as weAndMe's task 37 and eventDrawMe's task 20): tempoLab also has `flag` ('0' / '1'),
  * `count` (a whole number, 0-99999) and `usd` (up to 2 decimals) for its assistant's settings. Na Terenu's on/off
  * switches (maintenance, the free beta `beta_all_free`) are PUT /admin/flags, not here, and it has no counted or priced
- * key in AppConfig (a club's plan is ClubPlans, PUT /clubs/admin/:id/plan, behind the step-up). A new key of such a
+ * key in AppConfig (a club's plan, the price list and the `subscription_*` keys have their own routes behind the step-up, /clubs/admin/subscriptions, task 84). A new key of such a
  * kind brings its kind and its check from tempoLab's configKeys.ts.
  */
 type Kind = 'version' | 'date' | 'url' | 'instant';

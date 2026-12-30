@@ -174,12 +174,12 @@ describe('the procs say the same (mysql/proc/CourtPrices/)', () => {
         for (const name of ['ClubCourtPriceRuleSave', 'ClubCourtPriceRuleDelete', 'ClubCourtPriceSettingsSave', 'ClubCourtChargesRun']) {
             const sql = proc(name);
             const role = sql.indexOf('IF mypres = 0 AND mytreas = 0 THEN');
-            const write = sql.indexOf('CALL `ClubWriteCheck`(_ClubID, mycode);');
+            const write = sql.search(/CALL `Club(?:Feature)?WriteCheck`\(/);
             const feature = sql.indexOf("CALL `ClubFeatureCheck`(_ClubID, 'courtPrices', mycode);");
             expect({ name, ok: role > 0 && write > role && feature > write }).toEqual({ name, ok: true });
         }
         const ns = proc('BookingNoShowSet');
-        expect(ns.indexOf('IF mystaff = 0 THEN')).toBeLessThan(ns.indexOf('CALL `ClubWriteCheck`(myclub, mycode);'));
+        expect(ns.indexOf('IF mystaff = 0 THEN')).toBeLessThan(ns.search(/CALL `Club(?:Feature)?WriteCheck`\(/));
         const cancel = courtProc('BookingCancel');
         expect(cancel).toContain('SET mywaive = IF(mystaff = 1 AND IFNULL(_Waive, 0) = 1, 1, 0);');
         expect(cancel).toContain("IF(mylaterule = 'none', 0, IF(mylaterule = 'half', (myprice + 1) DIV 2, myprice))");

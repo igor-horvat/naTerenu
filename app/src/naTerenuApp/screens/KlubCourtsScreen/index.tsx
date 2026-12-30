@@ -13,6 +13,7 @@ import { KlubBar } from '../../components/KlubBar';
 import { MoreGroup } from '../../components/MoreGroup';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { SwipeBackWrapper } from '../../components/SwipeBackWrapper';
@@ -154,6 +155,7 @@ export default function KlubCourtsScreen({ onClose, onOpenBooking, onOpenBookCou
                 refreshing={false} onRefresh={() => void load()}
                 bottom={data ? <BottomButton label={t('booking.bookFor')} onPress={() => onOpenBookCourt({ clubID, day: dayISO })} testID="klub-courts-book" /> : null}
                 testID="klub-courts-page">
+                <ReadOnlyNote feature="booking" />
                 {dayISO ? <DateStep byDay value={dayISO} onChange={(v) => { if (v) setDayISO(v); }} today={today} testID="klub-courts-day" /> : null}
                 {!data && !loadError ? <ActivityIndicator style={styles.loading} /> : null}
                 {loadError ? <Row title={loadError} line={t('schedule.retry')} wrap onPress={() => void load()} testID="klub-courts-load-error" /> : null}

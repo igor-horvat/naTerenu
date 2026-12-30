@@ -41,17 +41,18 @@ if [ -d "$web" ]; then
 fi
 # The consent purposes of a club's members (task 11): the API holds the texts and their versions
 # (common/legal/consentTexts.ts), the library only the list. The two lists must be the same, every
-# purpose must have a version that is a date, and a text in both languages.
+# purpose must have a version that is a date, and a text in both languages. Task 80 added the vote's
+# consent (VOTE_PURPOSES: minor_vote), task 83 volunteering's (VOLUNTEER_PURPOSES: volunteering), checked the same way.
 ctexts="$here/../../api/src/common/legal/consentTexts.ts"
 clib="$here/../src/library/legal/consentPurposes.ts"
 if [ -f "$ctexts" ] && [ -f "$clib" ]; then
     list() { grep -E "^export const $1 = \[" "$2" | sed -E "s/.*\[(.*)\].*/\1/" | tr -d " '"; }
-    for name in CONSENT_PURPOSES REQUIRED_PURPOSES; do
+    for name in CONSENT_PURPOSES REQUIRED_PURPOSES VOTE_PURPOSES VOLUNTEER_PURPOSES; do
         a=$(list "$name" "$ctexts"); l=$(list "$name" "$clib")
         if [ -z "$a" ] || [ "$a" != "$l" ]; then echo "FAIL - $name: api '$a' <> library '$l'"; fail=1
         else echo "OK   - $name: $a (api = library)"; fi
     done
-    for purpose in notice $(list CONSENT_PURPOSES "$ctexts" | tr ',' ' '); do
+    for purpose in notice $(list CONSENT_PURPOSES "$ctexts" | tr ',' ' ') $(list VOTE_PURPOSES "$ctexts" | tr ',' ' ') $(list VOLUNTEER_PURPOSES "$ctexts" | tr ',' ' '); do
         v=$(sed -n '/^export const CONSENT_VERSIONS/,/^};/p' "$ctexts" | grep -E "^\s*$purpose: '" | sed -E "s/.*'([^']*)'.*/\1/")
         n=$(sed -n '/^const TEXTS/,/^};/p' "$ctexts" | grep -cE "^    $purpose: \{")
         langs=$(sed -n "/^    $purpose: {/,/^    },/p" "$ctexts" | grep -cE "^        (hr|en): \{")

@@ -275,7 +275,7 @@ export const MembersScreen: React.FC = () => {
                             </button>
                         ) : null}
                         {canEdit ? (
-                            <Link to="/club/members/import" className="btn btn--ghost" data-testid="members-import">{t('import.button')}</Link>
+                            <Link to="/club/members/import" className="btn btn--ghost" data-testid="members-import">{t('membersImport.button')}</Link>
                         ) : null}
                         {keeper ? (
                             <Link to="/club/members/invites" className="btn btn--ghost" data-testid="members-claim-invites">{t('claims.invitesButton')}</Link>

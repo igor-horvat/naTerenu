@@ -53,7 +53,7 @@ MyProc:BEGIN
     IF CHAR_LENGTH(mynote) < 3 THEN
         SELECT 118121 AS exit_code; LEAVE MyProc;
     END IF;
-    CALL `ClubWriteCheck`(myclub, mycode);
+    CALL `ClubFeatureWriteCheck`(myclub, 'ladder', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

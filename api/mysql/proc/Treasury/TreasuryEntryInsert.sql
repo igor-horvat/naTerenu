@@ -10,7 +10,7 @@ CREATE PROCEDURE `TreasuryEntryInsert`(
     IN  _AmountCents     BIGINT,          -- > 0; a storno's is negative
     IN  _Type            VARCHAR(20),
     IN  _Status          VARCHAR(10),     -- booked | suggested
-    IN  _Source          VARCHAR(10),     -- hand | payment | bank_line
+    IN  _Source          VARCHAR(10),     -- hand | payment | bank_line | refund (task 77)
     IN  _Description     VARCHAR(300),
     IN  _PartnerName     VARCHAR(140),
     IN  _PartnerOibEnc   VARCHAR(200),
@@ -67,7 +67,7 @@ MyProc:BEGIN
             `PartnerName`, `PartnerOibEnc`, `PartnerOibHash`, `DocumentNo`, `MemberID`, `PaymentID`, `TransactionID`,
             `CashDocKind`, `CashDocYear`, `CashDocNo`, `StornoOfEntryID`, `CreatedByUserID`, `CreatedByName`)
         VALUES (_ClubID, _AccountID, IF(_Kind = 'transfer', NULLIF(_ToAccountID, 0), NULL), myday, _Kind, _AmountCents, IF(_Kind = 'transfer', '', LEFT(IFNULL(_Type, ''), 20)),
-            IF(_Status = 'suggested', 'suggested', 'booked'), IF(_Source IN ('hand', 'payment', 'bank_line'), _Source, 'hand'),
+            IF(_Status = 'suggested', 'suggested', 'booked'), IF(_Source IN ('hand', 'payment', 'bank_line', 'refund'), _Source, 'hand'),
             LEFT(TRIM(IFNULL(_Description, '')), 300), LEFT(TRIM(IFNULL(_PartnerName, '')), 140), NULLIF(_PartnerOibEnc, ''), NULLIF(_PartnerOibHash, ''),
             LEFT(TRIM(IFNULL(_DocumentNo, '')), 60), NULLIF(_MemberID, 0), NULLIF(_PaymentID, 0), NULLIF(_TransactionID, 0),
             mydockind, myyear, myno, NULLIF(_StornoOfEntryID, 0), NULLIF(_ByUserID, 0), LEFT(IFNULL(_ByName, ''), 101));

@@ -420,17 +420,17 @@ describe('THE REGISTER AS PDF AND EXCEL (Uprava)', () => {
         expect(String(rows[4][7])).toContain('Plaća se do 15.');
         expect(String(rows[4][8])).toContain('ZAMIJENJENA ODLUKOM 2/2026');
     });
-    it('only the board exports, an (Uprava) feature', () => {
+    it('only the board exports, in every plan (task 84)', () => {
         const sql = procOf('Glas', 'ClubDecisionsList');
         expect(sql).toContain('SELECT 117978 AS exit_code');
-        expect(sql).toContain('CALL `ClubPlanCheck`(_ClubID, 2, mycode)');
+        expect(sql).not.toMatch(/CALL `Club(PlanCheck|FeatureWriteCheck)`/);
     });
 });
 
 describe('every Glas proc that writes asks the status guard', () => {
     it('ClubWriteCheck in each writer (PollWriteCheck asks it through the announcements\' check when asking)', () => {
         for (const p of glasProcs().filter((x) => ['ClubDecisionCreate', 'DecisionFileAdd', 'PollAnswerSet', 'PollClose'].includes(x.name))) {
-            expect({ p: p.name, c: p.sql.includes('CALL `ClubWriteCheck`') }).toEqual({ p: p.name, c: true });
+            expect({ p: p.name, c: /CALL `Club(Feature)?WriteCheck`/.test(p.sql) }).toEqual({ p: p.name, c: true });
         }
     });
 });

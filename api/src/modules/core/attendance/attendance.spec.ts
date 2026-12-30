@@ -7,7 +7,7 @@ import { validateSync } from 'class-validator';
 
 import { FORBIDDEN_EXIT_CODES } from '../../../common/database/exitStatus';
 import {
-    COACH_EDIT_DAYS, MAX_MARKS, type Mark, type SheetAccessInput, type SheetRow, addDays, applyMarks, attendancePercent, cellLetter, countRows,
+    COACH_EDIT_DAYS, MAX_MARKS, type LoggedChange, type Mark, type SheetAccessInput, type SheetRow, addDays, applyMarks, attendancePercent, cellLetter, countRows,
     markOutcome, memberAttendanceView, normTappedAt, sheetAccess, statsScope,
 } from './attendanceRules';
 import { attendanceGrid } from './attendanceExport';
@@ -114,18 +114,48 @@ describe('THE CHANGE LOG: every change after the first save, and nothing else; a
         const r2 = applyMarks(sheet, { marks: [{ key: 'm:2', Status: 'excused', Reason: 'Bolesna, temperatura', TappedAt: t(3) }], now: t(5) });
         expect(r2.changes).toEqual([{ key: 'm:2', OldStatus: 'excused', NewStatus: 'excused', OldReason: 'Bolesna', NewReason: 'Bolesna, temperatura', TappedAt: t(3) }]);
     });
-    it('AttendanceMarkApply logs ONLY in its "changed" branch, after "stale" and "same" -- in markOutcome\'s order', () => {
+    it('AttendanceMarkApply logs in its "changed" branch and (task 78) a LOST tap in "stale", once -- never in "new" or "same"', () => {
         const sql = att('AttendanceMarkApply');
         const iNew = sql.indexOf("SET _Result = 'new'");
         const iStale = sql.indexOf('ELSEIF _TappedAt < mymarked THEN');
         const iSame = sql.indexOf('ELSEIF myold = _Status AND myoldreason = myreason THEN');
-        const iLog = sql.indexOf('INSERT INTO `AttendanceChanges`');
+        const logs = [...sql.matchAll(/INSERT INTO `AttendanceChanges`/g)].map((m) => m.index ?? -1);
         expect(iNew).toBeGreaterThan(-1);
         expect(iStale).toBeGreaterThan(iNew);
         expect(iSame).toBeGreaterThan(iStale);
-        expect(iLog).toBeGreaterThan(iSame);
-        expect(sql.split('INSERT INTO `AttendanceChanges`').length).toBe(2);
+        expect(logs.length).toBe(2);
+        // the lost row: inside "stale", only when it said something else and NOT ALREADY LOGGED (a resend finds it)
+        expect(logs[0]).toBeGreaterThan(iStale);
+        expect(logs[0]).toBeLessThan(iSame);
+        const stale = sql.slice(iStale, iSame);
+        expect(stale).toMatch(/IF NOT \(myold = _Status AND myoldreason = myreason\) AND NOT EXISTS \(/);
+        expect(stale).toMatch(/\(x\.`TappedAt` = _TappedAt AND x\.`NewStatus` = _Status AND x\.`NewReason` = myreason\)\s+OR \(x\.`PrevMarkedAt` = _TappedAt AND x\.`OldStatus` = _Status AND x\.`OldReason` = myreason\)/);
+        expect(stale).toContain("'lost'");
+        expect(stale).not.toMatch(/UPDATE `Attendance`/);
+        // the change: after "same"
+        expect(logs[1]).toBeGreaterThan(iSame);
+        expect(sql.slice(logs[1])).toContain("'changed'");
         expect(sql).not.toMatch(/START TRANSACTION|COMMIT/);
+    });
+    it('TWO COACHES, ONE CHILD (task 78): the later tap wins, the earlier one is logged as lost ONCE (a resend adds nothing)', () => {
+        const sheet = new Map<string, SheetRow>();
+        const log: LoggedChange[] = [];
+        // Iva (online) taps Luka present at :10; Toni's phone was offline and tapped him absent at :05
+        applyMarks(sheet, { marks: [{ key: 'm:2', Status: 'present', TappedAt: t(10) }], now: t(11), log });
+        const r = applyMarks(sheet, { marks: [{ key: 'm:2', Status: 'absent', TappedAt: t(5) }], now: t(12), log });
+        expect(r.outcomes).toEqual(['stale']);
+        expect(r.changes).toEqual([]);
+        expect(r.lost).toEqual([{ key: 'm:2', OldStatus: 'present', NewStatus: 'absent', OldReason: '', NewReason: '', TappedAt: t(5), PrevMarkedAt: t(10) }]);
+        expect(sheet.get('m:2')?.Status).toBe('present');
+        const again = applyMarks(sheet, { marks: [{ key: 'm:2', Status: 'absent', TappedAt: t(5) }], now: t(13), log });
+        expect(again.outcomes).toEqual(['stale']);
+        expect(again.lost).toEqual([]);
+        // an older tap that AGREES is not lost
+        expect(applyMarks(sheet, { marks: [{ key: 'm:2', Status: 'present', TappedAt: t(4) }], now: t(14), log }).lost).toEqual([]);
+        // the other way round: the offline tap is the LATER one -> it wins, logged as a change
+        const r2 = applyMarks(sheet, { marks: [{ key: 'm:2', Status: 'late', TappedAt: t(15) }], now: t(16), log });
+        expect(r2.outcomes).toEqual(['changed']);
+        expect(r2.changes).toEqual([{ key: 'm:2', OldStatus: 'present', NewStatus: 'late', OldReason: '', NewReason: '', TappedAt: t(15) }]);
     });
     it('THE ONE WRITER: no proc but AttendanceMarkApply logs a change; no proc deletes or rewrites a change or deletes a mark', () => {
         for (const p of allProcs()) {
@@ -134,7 +164,9 @@ describe('THE CHANGE LOG: every change after the first save, and nothing else; a
             // a change row is never updated (an erase clears ByUserID and, task 26, puts "Bivši korisnik" for ByName)
             const upd = [...p.sql.matchAll(/UPDATE\s+`AttendanceChanges`\s+SET\s+([^;]+);/g)].map((m) => m[1]);
             for (const u of upd) {
-                expect([`${p.name}: \`ByUserID\` = NULL WHERE \`ByUserID\` = _TargetUserID`, `${p.name}: \`ByName\` = myformer WHERE \`ByUserID\` = _TargetUserID`])
+                expect([`${p.name}: \`ByUserID\` = NULL WHERE \`ByUserID\` = _TargetUserID`, `${p.name}: \`ByName\` = myformer WHERE \`ByUserID\` = _TargetUserID`,
+                    // task 78: the replaced mark's holder on a change / lost row, the same way
+                    `${p.name}: \`PrevByUserID\` = NULL WHERE \`PrevByUserID\` = _TargetUserID`, `${p.name}: \`PrevByName\` = myformer WHERE \`PrevByUserID\` = _TargetUserID`])
                     .toContain(`${p.name}: ${u.trim()}`);
             }
         }

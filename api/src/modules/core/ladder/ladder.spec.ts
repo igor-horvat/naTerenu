@@ -228,13 +228,13 @@ describe('the procs say the same (mysql/proc/Ladder/, MatchResults/)', () => {
         for (const name of writers) {
             const sql = proc(name);
             const who = Math.min(...[sql.indexOf('SELECT 118109 AS exit_code'), sql.indexOf('SELECT 118116 AS exit_code'), sql.indexOf('SELECT 117002 AS exit_code')].filter((i) => i > 0));
-            const write = sql.search(/CALL `ClubWriteCheck`\((myclub|_ClubID), mycode\);/);
+            const write = sql.search(/CALL `Club(?:Feature)?WriteCheck`\((myclub|_ClubID), (?:'\w+', )?mycode\);/);
             const tx = sql.indexOf('START TRANSACTION');
             expect({ name, ok: who > 0 && write > who && (tx < 0 || write < tx) }).toEqual({ name, ok: true });
         }
         for (const name of ['LadderSave', 'LadderJoin', 'LadderChallengeCreate', 'LadderChallengeAnswer', 'LadderResultEnter']) {
             const sql = proc(name);
-            const write = sql.search(/CALL `ClubWriteCheck`/);
+            const write = sql.search(/CALL `Club(?:Feature)?WriteCheck`/);
             expect({ name, feature: sql.indexOf("'ladder', mycode);") > write }).toEqual({ name, feature: true });
         }
         for (const name of ['LadderJoin', 'LadderChallengeCreate', 'LadderChallengeAnswer', 'LadderResultEnter']) {

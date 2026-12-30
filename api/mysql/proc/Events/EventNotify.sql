@@ -22,6 +22,7 @@ MyProc:BEGIN
     --   cancelled   "Otkazano: Trening U11, pet 14.11. 17:00 (Teren pod vodom)" | series "Otkazano od pet 14.11. 17:00: …"
     --   changed     "Promjena: Trening U11, pet 14.11. 17:30, Gradski stadion"   | series "Promjena od pet 14.11. 17:30: …"
     --   restored    "Ipak se održava: Trening U11, pet 14.11. 17:00"
+    -- A TEAM MATCH (task 79): everyone called to it is told as well (TeamMatchPlayers 'called'), on the list or not any more.
     -- (calendarRules.ts whenText is the day's twin.) Called inside the caller's transaction, after its write.
     -- Selects 'alerts', 'mails', 'notice' (none when nobody is told).
     DECLARE mycode INT DEFAULT 0;
@@ -67,6 +68,19 @@ MyProc:BEGIN
             INNER JOIN `GroupCoaches` gc ON gc.`GroupID` = eg.`GroupID`
             INNER JOIN `ClubRoles` r ON r.`ClubRoleID` = gc.`ClubRoleID` AND r.`Active` = 1
             WHERE eg.`EventID` = _EventID;
+    -- task 79: everyone CALLED to the match of an affected occurrence (a player called and moved off the list since is told too)
+    INSERT IGNORE INTO `tmpEventNotify` (`UserID`)
+        SELECT p.`UserID` FROM `TeamMatches` tm
+            INNER JOIN `TeamMatchPlayers` tp ON tp.`TeamMatchID` = tm.`TeamMatchID` AND tp.`Status` = 'called'
+            INNER JOIN `ClubMembers` m ON m.`MemberID` = tp.`MemberID`
+            INNER JOIN `Persons` p ON p.`PersonID` = m.`PersonID` AND p.`UserID` IS NOT NULL
+            WHERE tm.`EventID` = _EventID AND tm.`OccurDate` IN (SELECT o.`OccurDate` FROM `tmpEventOcc` o);
+    INSERT IGNORE INTO `tmpEventNotify` (`UserID`)
+        SELECT g.`AdultUserID` FROM `TeamMatches` tm
+            INNER JOIN `TeamMatchPlayers` tp ON tp.`TeamMatchID` = tm.`TeamMatchID` AND tp.`Status` = 'called'
+            INNER JOIN `ClubMembers` m ON m.`MemberID` = tp.`MemberID`
+            INNER JOIN `Guardians` g ON g.`ChildPersonID` = m.`PersonID` AND g.`EndedAt` IS NULL
+            WHERE tm.`EventID` = _EventID AND tm.`OccurDate` IN (SELECT o.`OccurDate` FROM `tmpEventOcc` o);
     DELETE n FROM `tmpEventNotify` n
         LEFT JOIN `Users` u ON u.`UserID` = n.`UserID`
         WHERE n.`UserID` = IFNULL(_ActorUserID, 0) OR u.`UserID` IS NULL OR u.`DeletedAt` IS NOT NULL OR u.`Activity` <> 1;

@@ -270,6 +270,8 @@ img { max-width: 100%; display: block; }
     text-decoration: none;
 }
 .sitenav__link:hover { background: var(--c-header-surface); color: var(--c-header-text); }
+/* "Prijava za upravu kluba": the clubs' console, set apart from the page's own sections. */
+.sitenav__link--klub { color: var(--c-header-text); border: 1px solid var(--c-header-outline); margin-left: 6px; }
 
 .sitehead__tools { display: flex; align-items: center; gap: 8px; }
 
@@ -623,6 +625,7 @@ img { max-width: 100%; display: block; }
     }
     .sitenav[hidden] { display: none; }
     .sitenav__link { padding: 11px 12px; font-size: 15px; }
+    .sitenav__link--klub { margin-left: 0; margin-top: 6px; }
     .contact { padding: 22px; }
 }
 

@@ -296,7 +296,8 @@ req GET "/clubs/$A/roles" "$TAJ"; expect "the board sees the club's people" 200 
 PRES_ROLE=$(j '.roles[] | select(.Role == "president") | .ClubRoleID')
 req DELETE "/clubs/roles/$PRES_ROLE" "$PRES"; expectCode "the last president cannot leave (117015)" 406 117015
 req DELETE "/clubs/roles/$PRES_ROLE" "$TAJ"; expectCode "the secretary cannot remove the president (403, 117002)" 403 117002
-req GET "/clubs/$A/plan" "$TREN"; expect "the plan gate: a free club resolves as Uprava while the beta is on" 200 '.PlanKey == "free" and .EffectivePlanKey == "uprava" and .IsBeta == 1'
+req GET "/clubs/$A/plan" "$TREN"; expectCode "the plan is the president's and the treasurer's: a coach gets 403 (117002; task 84)" 403 117002
+req GET "/clubs/$A/plan" "$PRES"; expect "the plan gate: a free club resolves as Uprava while the beta is on" 200 '.PlanKey == "free" and .EffectivePlanKey == "uprava" and .IsBeta == 1'
 # an UNVERIFIED account: invited, and the role attaches when the address is verified
 signup "$(E blag)" "$PW" "Blaženka"; BL_VTOK=$(lastLink verify_email verifyemail)
 req POST "/clubs/$A/roles/invite" "$PRES" "{\"Email\":\"$(E blag)\",\"Role\":\"treasurer\",\"Password\":\"$PW\"}"; expect "an account that is NOT verified yet is invited, not added" 201 '.Result == "invited"'
@@ -338,7 +339,7 @@ STATUS=$(curl -s -o "$TMP/up.json" -w '%{http_code}' -X POST "$API/clubs/admin/c
 expectCode "a file that is not a PDF is refused (42027)" 406 42027
 STATUS=$(curl -s -o "$TMP/up.json" -w '%{http_code}' -X POST "$API/clubs/admin/contracts/$K/file" -H "Authorization: Bearer $ADM" -F "file=@$TMP/dpa.pdf;type=application/pdf"); BODY=$(cat "$TMP/up.json")
 expect "the signed PDF is stored (the disk in the code profile)" 201 '.Stored == 1'
-KEY=$($Q -N -e "SELECT FileS3Key FROM ClubContracts WHERE ContractID=$K"); [ -f "uploads/$KEY" ] && ok "under api/uploads/$KEY" || { BODY="$KEY"; no "file not on disk"; }
+KEY=$($Q -N -e "SELECT FileS3Key FROM ClubContracts WHERE ContractID=$K"); [ -f "${UPLOADS_DIR:-uploads}/$KEY" ] && ok "under api/uploads/$KEY" || { BODY="$KEY"; no "file not on disk"; }
 STATUS=$(curl -s -o "$TMP/down.pdf" -w '%{http_code}' "$API/clubs/admin/contracts/$K/file" -H "Authorization: Bearer $ADM"); BODY=$(head -c 8 "$TMP/down.pdf")
 [ "$STATUS" = 200 ] && cmp -s "$TMP/dpa.pdf" "$TMP/down.pdf" && ok "and comes back through the API" || no "contract download"
 STATUS=$(curl -s -o "$TMP/down2" -w '%{http_code}' "$API/clubs/admin/contracts/$K/file" -H "Authorization: Bearer $PRES"); BODY=$(head -c 100 "$TMP/down2")
@@ -350,8 +351,13 @@ req GET "/clubs/$A/plan" "$PRES"; expect "a paid plan is not 'beta'" 200 '.PlanK
 req PUT "/clubs/admin/$A/plan" "$ADM" "{\"PlanID\":1,\"Password\":\"$PW\"}"
 req GET /admin/flags "$ADM"; expect "the free beta is on" 200 '.betaAllFree == true'
 PROOF=$ADM_PROOF; req PUT /admin/flags "$ADM" '{"BetaAllFree":0}'; PROOF=""
-req GET "/clubs/$A/plan" "$PRES"; expect "switching the beta off brings the free plan straight back" 200 '.EffectivePlanKey == "free" and .IsBeta == 0'
-V=$($Q -N -e "CALL ClubPlanCheck($A, 2, @a); SELECT @a;"); [ "$V" = "117401" ] && ok "ClubPlanCheck refuses an Uprava feature then (117401)" || { STATUS=""; BODY="$V"; no "ClubPlanCheck"; }
+[ "$STATUS" = 200 ] && ok "with nobody to lose anything the free beta can be switched off (task 84)" || no "the beta off"
+req GET "/clubs/$A/plan" "$PRES"; expect "the club's free days still open everything (task 84)" 200 '.EffectivePlanKey == "uprava" and .EffectiveCourts == 1'
+START=$($Q -N -e "SELECT ConfigValue FROM AppConfig WHERE ConfigKey='subscription_starts_on'")
+$Q -e "UPDATE AppConfig SET ConfigValue='2026-01-01' WHERE ConfigKey='subscription_starts_on'; UPDATE ClubSubscriptions SET FreeUntil=NULL WHERE ClubID=$A;"
+req GET "/clubs/$A/plan" "$PRES"; expect "after them the free plan is what it has" 200 '.EffectivePlanKey == "free" and .IsBeta == 0 and .EffectiveCourts == 0'
+V=$($Q -N -e "CALL ClubPlanCheck($A, 'medical', @a); SELECT @a; CALL ClubPlanCheck($A, 'courts', @a); SELECT @a;" | tr '\n' ' '); [ "$V" = "117401 117403 " ] && ok "ClubPlanCheck refuses Uprava (117401) and Tereni (117403) then" || { STATUS=""; BODY="$V"; no "ClubPlanCheck"; }
+$Q -e "UPDATE AppConfig SET ConfigValue='$START' WHERE ConfigKey='subscription_starts_on'"
 req PUT /admin/flags "$ADM" '{"BetaAllFree":1}'; expect "and on again" 200 '.betaAllFree == true'
 req GET /admin/dashboard "$ADM"; expect "the console's dashboard counts clubs, children and links" 200 '.kpi.ClubsActive >= 1 and .kpi.ClubsClosed >= 1 and .kpi.Children >= 3 and .kpi.GuardianLinks >= 5'
 req GET "/user/admin/$(uidOf tata)" "$ADM"; expect "an account in the console: its club roles and its children" 200 '(.children | length) == 2 and (.clubs | length) == 0'

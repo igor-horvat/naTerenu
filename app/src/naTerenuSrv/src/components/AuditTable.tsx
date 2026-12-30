@@ -33,8 +33,8 @@ export const AUDIT_TARGET_TYPES = ['user', 'club', 'contract', 'invite', 'guardi
     'treasury_entry', 'treasury_file',
     // task 24
     'poll', 'decision', 'obligation',
-    // task 69
-    'sport'] as const;
+    // task 69; task 84: the price list, the settings and the notices
+    'sport', 'subscription'] as const;
 
 /**
  * Every Action the API writes (runAudited / @RequireReauth callers, 2026-11-11). The label key is
@@ -85,6 +85,8 @@ const KNOWN_ACTIONS: readonly string[] = [
     'club.export', 'club.export-download', 'club.close-ask', 'club.close-withdraw', 'club.close-confirm', 'club.exit-view', 'club.support-view',
     // task 69: a feature switched in Postavke kluba › Moduli (the president), a sport of the list added or changed (our admin)
     'club.feature', 'sport.save',
+    // task 84: Pretplate -- a club's agreement, a payment recorded and cancelled, the price list, the settings, clubs told about the switch
+    'subscription.save', 'subscription.payment', 'subscription.payment-cancel', 'subscription.prices', 'subscription.settings', 'subscription.notice',
     'rno.dry-run', 'rno.apply', 'club-request.view', 'club-request.approve', 'club-request.refuse',
     'contract.save', 'contract.file', 'contract.file-view',
     'guardian.view', 'guardian.remove',

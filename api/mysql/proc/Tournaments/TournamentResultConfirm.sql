@@ -36,7 +36,7 @@ MyProc:BEGIN
     IF myclub = 0 OR mysee = 0 OR (mysides = 0 AND myboard = 0) THEN
         SELECT 118147 AS exit_code; LEAVE MyProc;
     END IF;
-    CALL `ClubWriteCheck`(myclub, mycode);
+    CALL `ClubFeatureWriteCheck`(myclub, 'tournaments', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

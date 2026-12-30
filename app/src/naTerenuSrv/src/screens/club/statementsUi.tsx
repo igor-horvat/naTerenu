@@ -22,9 +22,12 @@ export const WHY_KEY: Record<SuggestWhy, string> = {
     amountDiffers: 'statements.why.amountDiffers', chargePaid: 'statements.why.chargePaid', chargeClosed: 'statements.why.chargeClosed',
     manualOnly: 'statements.why.manualOnly', wrongDigit: 'statements.why.wrongDigit', noCharge: 'statements.why.noCharge', hintIban: 'statements.why.hintIban',
     hintName: 'statements.why.hintName', nameInText: 'statements.why.nameInText', payerContact: 'statements.why.payerContact', several: 'statements.why.several',
+    // task 77: a family slip's reference with an amount that is not exact, or a charge on it changed since
+    familyShort: 'statements.why.familyShort', familyOver: 'statements.why.familyOver', familyChanged: 'statements.why.familyChanged',
 };
 export const MATCH_KEY: Record<string, string> = {
     exact: 'statements.match.exact', member: 'statements.match.member', hint: 'statements.match.hint', name: 'statements.match.name', manual: 'statements.match.manual',
+    family: 'statements.match.family',
 };
 export const NOT_FEE_KEY: Record<NotFeeType, string> = {
     ticket: 'statements.notFee.ticket', bar: 'statements.notFee.bar', rental: 'statements.notFee.rental', sponsorship: 'statements.notFee.sponsorship',

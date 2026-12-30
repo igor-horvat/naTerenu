@@ -25,9 +25,26 @@ export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
 /** Required to join, and only ever confirmed: the legal-basis notice (not a consent) and the club's rules. */
 export const REQUIRED_PURPOSES = ['notice', 'rules'] as const;
 export type RequiredPurpose = (typeof REQUIRED_PURPOSES)[number];
-/** Every value of MemberConsents.Purpose. */
+/** Every value of MemberConsents.Purpose a club's form and ☰ -> Privole sign (the vote's consent is signed on its own screen). */
 export const ALL_PURPOSES = [...REQUIRED_PURPOSES, ...CONSENT_PURPOSES] as const;
 export type AnyPurpose = (typeof ALL_PURPOSES)[number];
+/**
+ * THE VOTE'S CONSENT (task 80; PLAN §4.25 step 6): A PARENT'S WRITTEN CONSENT THAT A MEMBER AGED 14-17 VOTES in the club's bodies
+ * (Zakon o udrugama čl. 17(4): "pisana izjava o suglasnosti"). Not on the sign-up form and not in Privole's switches: a full
+ * guardian signs it in Moje › Glasanja, only for a club whose confirmed statute lets minors vote, only for a member aged 14-17
+ * (MemberConsentSet: 118241). Stored as the other consents are (MemberConsents, append-only, the version stamped here); the roll
+ * reads it through MemberConsentCheck when a vote is called.
+ */
+export const VOTE_PURPOSES = ['minor_vote'] as const;
+export type VotePurpose = (typeof VOTE_PURPOSES)[number];
+/**
+ * VOLUNTEERING'S CONSENT (task 83; PLAN §4.28 step 3, §9 question 35): THE LEGAL REPRESENTATIVE'S WRITTEN CONSENT TO A MINOR'S
+ * VOLUNTEERING (Zakon o volonterstvu NN 58/07, 22/13, 84/21: čl. 12(1) from 15 to 18, čl. 13(2) under 15). Signed by a full guardian
+ * in Moje › Volontiranje, only for a member under 18 (MemberConsentSet: 118309); the board may note a signed paper instead
+ * (Volunteers.PaperConsentOn). VolunteerAgeCheck reads it through MemberConsentCheck. A DRAFT until the lawyer's text.
+ */
+export const VOLUNTEER_PURPOSES = ['volunteering'] as const;
+export type VolunteerPurpose = (typeof VOLUNTEER_PURPOSES)[number];
 
 export const isConsentPurpose = (v: unknown): v is ConsentPurpose => typeof v === 'string' && (CONSENT_PURPOSES as readonly string[]).includes(v);
 export const isAnyPurpose = (v: unknown): v is AnyPurpose => typeof v === 'string' && (ALL_PURPOSES as readonly string[]).includes(v);
@@ -37,9 +54,9 @@ export const CONSENT_TEXTS_DRAFT = true;
 
 /**
  * The published version of each text we write: its date. 'rules' is not here (the club's own version).
- * 2026-11-12 (task 11): the first DRAFTS.
+ * 2026-11-12 (task 11): the first DRAFTS. 2026-12-27 (task 80): minor_vote, a DRAFT too; (task 83) volunteering, a DRAFT.
  */
-export const CONSENT_VERSIONS: Record<'notice' | ConsentPurpose, string> = {
+export const CONSENT_VERSIONS: Record<'notice' | ConsentPurpose | VotePurpose | VolunteerPurpose, string> = {
     notice: '2026-11-12',
     photos_internal: '2026-11-12',
     public_web: '2026-11-12',
@@ -47,6 +64,8 @@ export const CONSENT_VERSIONS: Record<'notice' | ConsentPurpose, string> = {
     live_stream: '2026-11-12',
     recording_archive: '2026-11-12',
     results_names: '2026-11-12',
+    minor_vote: '2026-12-27',
+    volunteering: '2026-12-27',
 };
 
 export type ConsentLang = 'hr' | 'en';
@@ -63,7 +82,7 @@ const REVOKE: Record<ConsentLang, string> = {
     en: 'You can withdraw this consent at any time in the app (Menu › Consents). The withdrawal applies from that moment and does not affect what was lawfully done before it. If you do not consent, or withdraw, the child does not lose the membership or the right to train and compete because of it.',
 };
 
-const TEXTS: Record<'notice' | ConsentPurpose, Record<ConsentLang, ConsentText>> = {
+const TEXTS: Record<'notice' | ConsentPurpose | VotePurpose | VolunteerPurpose, Record<ConsentLang, ConsentText>> = {
     notice: {
         hr: {
             title: 'Obavijest o obradi osobnih podataka člana',
@@ -196,6 +215,46 @@ const TEXTS: Record<'notice' | ConsentPurpose, Record<ConsentLang, ConsentText>>
             ],
         },
     },
+    minor_vote: {
+        hr: {
+            title: 'Pisana privola roditelja za glasanje maloljetnog člana',
+            body: [
+                'Statut kluba {{club}} dopušta da članovi od navršene 14. godine glasaju u tijelima kluba. Prema članku 17. Zakona o udrugama maloljetni član to može samo uz pisanu izjavu o suglasnosti zakonskog zastupnika.',
+                'Ovom privolom kao roditelj ili skrbnik dajete suglasnost da dijete, dok je maloljetno, samo glasa u tijelima kluba kad ima pravo glasa po statutu. Privola ne daje pravo koje statut ne predviđa i nije ovlaštenje da itko glasa u ime djeteta.',
+                'Popis birača zamrzava se kad je glasanje raspisano: privola dana poslije toga ne mijenja taj popis. Za već raspisano glasanje klubu se može dati prigovor na popis prije početka glasanja.',
+                'Privolu možete povući u bilo kojem trenutku u aplikaciji (Moje › Glasanja). Povlačenje vrijedi za glasanja raspisana poslije toga. Ako privolu ne date ili je povučete, dijete zbog toga ne gubi članstvo niti ijedno drugo pravo u klubu.',
+            ],
+        },
+        en: {
+            title: 'A parent\'s written consent to a minor member\'s vote',
+            body: [
+                'The statute of {{club}} lets members aged 14 and over vote in the club\'s bodies. Under Article 17 of the Associations Act a minor member may do so only with a written statement of consent from the legal representative.',
+                'With this consent, as a parent or legal guardian, you agree that while the child is a minor the child votes in the club\'s bodies when the statute gives the right to vote. It gives no right the statute does not provide for, and it lets nobody vote in the child\'s name.',
+                'A voter roll is frozen when the vote is called: a consent given after that does not change it. For a vote already called, an objection to the roll can be made to the club before the vote opens.',
+                'You can withdraw this consent at any time in the app (Mine › Votes). The withdrawal applies to votes called after it. If you do not consent, or withdraw, the child does not lose the membership or any other right in the club because of it.',
+            ],
+        },
+    },
+    volunteering: {
+        hr: {
+            title: 'Pisana suglasnost roditelja za volontiranje maloljetnika',
+            body: [
+                'Prema Zakonu o volonterstvu maloljetnik od navršene 15. godine smije volontirati i sklopiti ugovor o volontiranju samo uz prethodnu pisanu suglasnost zakonskog zastupnika (članak 12.), a dijete mlađe od 15 godina samo u odgoju za volontiranje, također uz pisanu suglasnost (članak 13.).',
+                'Ovom suglasnošću kao roditelj ili skrbnik dajete suglasnost da dijete volontira u akcijama kluba {{club}} na koje ga prijavite vi ili se prijavi samo, i da klub s djetetom sklopi ugovor o volontiranju kad ga zakon traži. Svaku prijavu klub prihvaća zasebno.',
+                'Klub djetetu smije dati samo aktivnosti primjerene dobi koje ne ugrožavaju zdravlje, razvoj ni školovanje. Maloljetnik ne volontira u akcijama s povećanim rizikom, u inozemstvu samo uz pratnju odrasle osobe, a dijete mlađe od 15 godina nikad između 23 i 6 sati.',
+                'Suglasnost možete povući u bilo kojem trenutku u aplikaciji (Moje › Volontiranje). Povlačenje vrijedi od tog trenutka: dijete se više ne može prijaviti ni biti prihvaćeno na novu akciju; s akcije na koju je već prihvaćeno odjavite ga sami ili recite klubu. Dijete može odustati od volontiranja u svakom trenutku. Ako suglasnost ne date ili je povučete, dijete zbog toga ne gubi članstvo niti pravo na treninge i natjecanja.',
+            ],
+        },
+        en: {
+            title: 'A parent\'s written consent to a minor\'s volunteering',
+            body: [
+                'Under the Volunteering Act a minor aged 15 or over may volunteer and sign a volunteering contract only with the legal representative\'s prior written consent (Article 12), and a child under 15 only in education for volunteering, also with written consent (Article 13).',
+                'With this consent, as a parent or legal guardian, you agree that the child volunteers in the actions of {{club}} that you sign the child up for or the child signs up for, and that the club signs a volunteering contract with the child when the law requires one. The club accepts each sign-up on its own.',
+                'The club may give the child only tasks suited to the age that do not endanger health, development or schooling. A minor does not volunteer in actions with a higher risk, abroad only accompanied by an adult, and a child under 15 never between 23:00 and 06:00.',
+                'You can withdraw this consent at any time in the app (Mine › Volunteering). The withdrawal applies from that moment: the child can no longer sign up or be accepted for a new action; take the child off an action already accepted yourself or tell the club. The child may stop volunteering at any time. If you do not consent, or withdraw, the child does not lose the membership or the right to train and compete because of it.',
+            ],
+        },
+    },
 };
 
 /** What 'rules' shows next to its tick (the text itself is the club's). */
@@ -209,7 +268,7 @@ export const consentLangOf = (v: unknown): ConsentLang => (typeof v === 'string'
 export interface ConsentTextOut { Purpose: string; Version: string; Title: string; Body: string[]; Required: 0 | 1 }
 
 /** One text with the club's name in it. */
-export function consentText(purpose: 'notice' | ConsentPurpose, lang: ConsentLang, clubName: string): ConsentTextOut {
+export function consentText(purpose: 'notice' | ConsentPurpose | VotePurpose | VolunteerPurpose, lang: ConsentLang, clubName: string): ConsentTextOut {
     const t = TEXTS[purpose][lang];
     const put = (s: string): string => s.replace(/\{\{club\}\}/g, clubName);
     return { Purpose: purpose, Version: CONSENT_VERSIONS[purpose], Title: put(t.title), Body: t.body.map(put), Required: purpose === 'notice' ? 1 : 0 };

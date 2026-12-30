@@ -4,7 +4,8 @@
  * (attendance.spec.ts reads the SQL; attendance.db.spec.ts runs both against the local database).
  *
  *   sheetAccess          <-> AttendanceAccessCheck   who reads / writes a sheet, the 7-day rule
- *   markOutcome          <-> AttendanceMarkApply     new | changed (logged) | same | stale: A RESEND CHANGES NOTHING
+ *   markOutcome          <-> AttendanceMarkApply     new | changed (logged) | same | stale (logged 'lost' once, task 78):
+ *                                                    A RESEND CHANGES NOTHING
  *   applyMarks           <-> AttendanceSave          "Svi prisutni" fills what is missing, then each tap in order
  *   attendancePercent    <-> every `Percent` column  (present + late) / (present + late + absent), half up
  *   countRows            <-> the stats' sums         excused shown, never against; a guest counted apart
@@ -149,15 +150,31 @@ export function markOutcome(row: SheetRow | null, mark: Pick<Mark, 'Status' | 'R
 
 export interface AttendanceChangeLog { key: string; OldStatus: AttendanceStatus; NewStatus: AttendanceStatus; OldReason: string; NewReason: string; TappedAt: string }
 
+/** A row of the change log as AttendanceMarkApply wrote it (task 78: the outcome, and the mark the row held before). */
+export interface LoggedChange extends AttendanceChangeLog { Outcome: 'changed' | 'lost'; PrevMarkedAt: string }
+
+/**
+ * DOES THE LOG ALREADY KNOW THIS MARK? (AttendanceMarkApply's NOT EXISTS before it logs a lost tap): logged before -- lost, or
+ * applied as a change (its tap time and new values) -- or the row's state when a change replaced it (applied as new or same:
+ * PrevMarkedAt and the old values). Then a resend of it writes nothing.
+ */
+export function logKnows(log: readonly LoggedChange[], key: string, m: { Status: string; Reason: string; TappedAt: string }): boolean {
+    return log.some((x) => x.key === key && ((x.TappedAt === m.TappedAt && x.NewStatus === m.Status && x.NewReason === m.Reason)
+        || (x.PrevMarkedAt === m.TappedAt && x.OldStatus === m.Status && x.OldReason === m.Reason)));
+}
+
 /**
  * AttendanceSave's twin on a sheet held in memory (key = 'm:<MemberID>' | 'c:<UserID>'): "Svi prisutni" first -- each
  * listed member WITHOUT a row becomes present, or excused with the reason when their RSVP was "Ne dolazim" -- then each
  * mark in order through markOutcome; a tap from the future counts as `now`. Returns the outcomes and the change log rows
  * the batch wrote; the sheet is changed in place.
+ * TWO COACHES ON ONE CHILD (task 78; PLAN §4.23 step 6): THE LATER TAP WINS, and an older tap that said something else is
+ * `lost` -- logged once (`log`: the change log so far, kept across batches and appended to; logKnows), with the row it
+ * lost to (Prev*: in the proc, who holds the row and since when).
  */
 export function applyMarks(sheet: Map<string, SheetRow>, batch: {
-    allPresentAt?: string | null; listed?: string[]; noReplies?: Record<string, string>; marks: Mark[]; now: string;
-}): { outcomes: MarkOutcome[]; changes: AttendanceChangeLog[]; allPresentNew: number } {
+    allPresentAt?: string | null; listed?: string[]; noReplies?: Record<string, string>; marks: Mark[]; now: string; log?: LoggedChange[];
+}): { outcomes: MarkOutcome[]; changes: AttendanceChangeLog[]; lost: Array<AttendanceChangeLog & { PrevMarkedAt: string }>; allPresentNew: number } {
     let allPresentNew = 0;
     if (batch.allPresentAt) {
         const at = batch.allPresentAt > batch.now ? batch.now : batch.allPresentAt;
@@ -170,6 +187,8 @@ export function applyMarks(sheet: Map<string, SheetRow>, batch: {
     }
     const outcomes: MarkOutcome[] = [];
     const changes: AttendanceChangeLog[] = [];
+    const lost: Array<AttendanceChangeLog & { PrevMarkedAt: string }> = [];
+    const log = batch.log ?? [];
     for (const m of batch.marks) {
         const tapped = m.TappedAt > batch.now ? batch.now : m.TappedAt;
         const reason = (m.Reason ?? '').trim().slice(0, 300);
@@ -177,14 +196,20 @@ export function applyMarks(sheet: Map<string, SheetRow>, batch: {
         const out = markOutcome(row, { Status: m.Status, Reason: reason, TappedAt: tapped });
         outcomes.push(out);
         if (out === 'new') sheet.set(m.key, { Status: m.Status, Reason: reason, MarkedAt: tapped, Guest: m.Guest ?? 0 });
+        if (out === 'stale' && row && !(row.Status === m.Status && row.Reason === reason) && !logKnows(log, m.key, { Status: m.Status, Reason: reason, TappedAt: tapped })) {
+            const l = { key: m.key, OldStatus: row.Status, NewStatus: m.Status, OldReason: row.Reason, NewReason: reason, TappedAt: tapped, PrevMarkedAt: row.MarkedAt };
+            lost.push(l);
+            log.push({ ...l, Outcome: 'lost' });
+        }
         // a newer tap that agrees moves the row's time on (nothing logged), so an older one still on its way stays older
         if (out === 'same' && row && tapped > row.MarkedAt) sheet.set(m.key, { ...row, MarkedAt: tapped });
         if (out === 'changed' && row) {
             changes.push({ key: m.key, OldStatus: row.Status, NewStatus: m.Status, OldReason: row.Reason, NewReason: reason, TappedAt: tapped });
+            log.push({ key: m.key, OldStatus: row.Status, NewStatus: m.Status, OldReason: row.Reason, NewReason: reason, TappedAt: tapped, Outcome: 'changed', PrevMarkedAt: row.MarkedAt });
             sheet.set(m.key, { ...row, Status: m.Status, Reason: reason, MarkedAt: tapped });
         }
     }
-    return { outcomes, changes, allPresentNew };
+    return { outcomes, changes, lost, allPresentNew };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

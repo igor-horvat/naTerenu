@@ -19,12 +19,14 @@ import { SwipeBackWrapper } from '../../components/SwipeBackWrapper';
 import { Tile } from '../../components/Tile';
 import { WhatIsRow } from '../../components/WhatIsRow';
 import configEnv from '../../environment/configEnv';
+import { useOfflineDay } from '../../hooks/useOfflineDay';
 import { useSizes } from '../../hooks/useSizes';
 import type { ScreenNavigationProps, TabName } from '../../navigation/types';
-import { useThemedStyles } from '../../providers/ThemeProvider';
+import { useTheme, useThemedStyles } from '../../providers/ThemeProvider';
 import { pendingCount, useAttendanceOutboxStore } from '../../stores/useAttendanceOutboxStore';
 import { activeClubOf, rolesOf, useClubsStore } from '../../stores/useClubsStore';
 import { useRealtimeStore } from '../../stores/useRealtimeStore';
+import { useTodayCacheStore } from '../../stores/useTodayCacheStore';
 import { spacing, type AppColors, type ThemeMode } from '../../stylesheets/shared';
 import { FONTS } from '../../stylesheets/sizes';
 import { sheetKey } from '../../utils/attendance';
@@ -32,10 +34,10 @@ import { dateLocale } from '../../utils/dateLocale';
 import { EVENT_KIND_ICON, dayHeading, dayTitle } from '../../utils/events';
 import { money } from '../../utils/fees';
 import { clockOf, dayWord } from '../../utils/homeTiles';
-import { linkColor, type Toned, type ToneKind } from '../../utils/tone';
+import { linkColor, toneColors, type Toned, type ToneKind } from '../../utils/tone';
 import {
-    answerKey, daysOf, debtorsFact, listTiles, myGroups, obligationCounts, rsvpCounts, sheetValue, shownRows, todayAnswer, todayTileKey,
-    todayTiles, treasuryFor, waitingLines, type TodayTile, type WaitingLine,
+    answerKey, daysOf, debtorsFact, keptAt, listTiles, myGroups, obligationCounts, offlineSheets, rsvpCounts, sheetValue, shownRows, todayAnswer, todayCacheKey,
+    todayTileKey, todayTiles, treasuryFor, waitingLines, type TodayTile, type WaitingLine,
 } from '../../utils/todayView';
 
 const capital = (w: string) => w.charAt(0).toLocaleUpperCase() + w.slice(1);
@@ -78,6 +80,7 @@ interface TileParts {
 export default function KlubTodayScreen(props: KlubTodayScreenProps) {
     const { t } = useTranslation('app');
     const styles = useThemedStyles(makeStyles);
+    const { colors } = useTheme();
     const sizes = useSizes();
     const svc = useEventsService();
     const home = useHomeService();
@@ -93,6 +96,8 @@ export default function KlubTodayScreen(props: KlubTodayScreenProps) {
     const [data, setData] = useState<ClubEventsAnswer | null>(null);
     const [parts, setParts] = useState<TodayAnswer | null>(null);
     const [error, setError] = useState<string | null>(null);
+    /** Task 78: no connection, the kept answer shown (its time on the phone), or null (the answer is fresh). */
+    const [keptMs, setKeptMs] = useState<number | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [page, setPage] = useState<TodayPage | null>(null);
@@ -103,7 +108,12 @@ export default function KlubTodayScreen(props: KlubTodayScreenProps) {
     const load = useCallback(async () => {
         if (!clubID) { setLoading(false); return; }
         const r = await svc.clubList(clubID, today, to, { Mine: 1, GroupID: groupID });
-        if (r.success && r.data) { setData(r.data); setError(null); } else setError(r.error ?? t('events.loadFailed'));
+        // Task 78: an answer is kept on the phone; with no connection the kept one is shown, saying from when (it said "retry").
+        const cacheKey = todayCacheKey(clubID, today, to, groupID);
+        const kept = r.unreachable ? useTodayCacheStore.getState().answers[cacheKey] : undefined;
+        if (r.success && r.data) { setData(r.data); setError(null); setKeptMs(null); useTodayCacheStore.getState().remember(cacheKey, r.data, Date.now()); }
+        else if (kept) { setData(kept.data); setError(null); setKeptMs(kept.at); }
+        else setError(r.error ?? t('events.loadFailed'));
         setLoading(false);
         // svc is a fresh object every render; the call never changes.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,6 +128,8 @@ export default function KlubTodayScreen(props: KlubTodayScreenProps) {
     }, [clubID, isToday]);
     useEffect(() => { void load(); }, [load, bump]);
     useEffect(() => { void loadParts(); }, [loadParts, bump]);
+    // Task 78: Danas, read online, takes today's sheets I may write and their check-in lists onto the phone (hooks/useOfflineDay).
+    useOfflineDay(isToday && data ? offlineSheets(data.events, today) : [], keptMs === null);
     const refresh = async () => {
         setRefreshing(true);
         await Promise.all([load(), loadParts()]);
@@ -239,6 +251,11 @@ export default function KlubTodayScreen(props: KlubTodayScreenProps) {
         <>
             {loading && !data ? <ActivityIndicator style={styles.loading} /> : null}
             {error ? <Row title={error} line={t('schedule.retry')} wrap onPress={retry} testID="klub-events-error" /> : null}
+            {keptMs !== null ? (
+                <Text style={[styles.empty, { color: toneColors(colors, 'warn').text }]} accessibilityLiveRegion="polite" testID="klub-today-offline">
+                    {t(keptAt(keptMs, Date.now()).key, { at: keptAt(keptMs, Date.now()).at })}
+                </Text>
+            ) : null}
             {data && rows.length === 0 ? (
                 <Text style={styles.empty} testID="klub-events-empty">{isToday ? t('events.noneThisWeek') : t('events.noneSoon')}</Text>
             ) : null}

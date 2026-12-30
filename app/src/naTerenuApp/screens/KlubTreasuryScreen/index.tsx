@@ -14,6 +14,7 @@ import { KlubBar } from '../../components/KlubBar';
 import { MoreGroup } from '../../components/MoreGroup';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { Segment } from '../../components/Segment';
@@ -183,6 +184,7 @@ export default function KlubTreasuryScreen({ onClose, onOpenWhatIs, onOpenHelp }
                     <BottomButton label={busy ? t('treasury.saving') : t('treasury.save')} busy={busy} disabled={!!reasonKey} reason={reasonKey ? t(reasonKey) : null}
                         onPress={() => { void save(); }} testID="klub-treasury-save" />
                 ) : null}>
+                <ReadOnlyNote feature="treasury" />
                 {loading && !head ? <ActivityIndicator style={styles.loading} /> : null}
                 {loadError ? (
                     <Row title={loadError} line={t('schedule.retry')} wrap onPress={() => { setLoadError(null); void load(); }} testID="klub-treasury-load-error" />

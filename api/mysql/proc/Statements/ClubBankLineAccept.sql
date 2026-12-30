@@ -55,6 +55,11 @@ MyProc:BEGIN
     END IF;
     SELECT IFNULL(t.`SuggestMemberID`, 0), IFNULL(t.`SuggestChargeID`, 0), t.`AmountCents`, t.`MatchKind` INTO mymember, mynamed, myamount, mykind
         FROM `BankTransactions` t WHERE t.`TransactionID` = _TransactionID;
+    IF mykind = 'family' THEN
+        -- task 77: a family slip's line: split again NOW over its charges, the rest to the default member's credit
+        CALL `ClubBankLineFamilyAccept`(_UserID, _TransactionID, 0);
+        LEAVE MyProc;
+    END IF;
     IF mymember = 0 THEN
         SELECT 117636 AS exit_code; LEAVE MyProc;
     END IF;

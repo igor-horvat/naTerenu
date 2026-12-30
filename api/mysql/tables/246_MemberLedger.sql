@@ -7,6 +7,9 @@ USE `naTerenu`;
 --   a charge or an opening debt   debit = its amount; cancelled = 0 (the line stays, struck out);
 --                                 written off = only what was paid before the write-off
 --   an opening credit             credit = its amount (cancelled = 0)
+--   task 77                       refund (a credit paid back) and transfer_out (moved to a brother or sister):
+--                                 debits, paid by the credit; transfer_in: a credit, as an opening credit. A
+--                                 SPLIT charge is cancelled (0) and its instalments are charges of their own.
 --   a payment (task 14)           credit = its amount, EntryKind 'payment', RefID = the PaymentID,
 --                                 Status active | undone (undone = 0: the line stays, struck out),
 --                                 PlanName = the method ('bank' | 'cash'), DueDate NULL
@@ -18,10 +21,10 @@ CREATE OR REPLACE VIEW `MemberLedger` AS
     SELECT c.`ClubID`, c.`MemberID`, c.`EntryDate`,
         CAST(IF(c.`Kind` = 'fee', 'charge', c.`Kind`) AS CHAR(16)) COLLATE utf8mb4_unicode_ci AS `EntryKind`,
         c.`ChargeID` AS `RefID`, c.`PlanName`, c.`Period`, c.`DueDate`, CAST(c.`Status` AS CHAR(12)) COLLATE utf8mb4_unicode_ci AS `Status`,
-        CAST(CASE WHEN c.`Kind` = 'opening_credit' OR c.`Status` = 'cancelled' THEN 0
+        CAST(CASE WHEN c.`Kind` IN ('opening_credit', 'transfer_in') OR c.`Status` = 'cancelled' THEN 0
                   WHEN c.`Status` = 'written_off' THEN c.`PaidCents`
                   ELSE c.`AmountCents` END AS SIGNED) AS `DebitCents`,
-        CAST(IF(c.`Kind` = 'opening_credit' AND c.`Status` <> 'cancelled', c.`AmountCents`, 0) AS SIGNED) AS `CreditCents`
+        CAST(IF(c.`Kind` IN ('opening_credit', 'transfer_in') AND c.`Status` <> 'cancelled', c.`AmountCents`, 0) AS SIGNED) AS `CreditCents`
         FROM `Charges` c
     UNION ALL
     SELECT p.`ClubID`, p.`MemberID`, p.`PaidOn`, CAST('payment' AS CHAR(16)) COLLATE utf8mb4_unicode_ci, p.`PaymentID`,

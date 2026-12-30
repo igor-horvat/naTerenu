@@ -72,7 +72,8 @@ MyProc:BEGIN
     IF IFNULL(_Period, '') NOT REGEXP '^20[0-9]{2}(0[1-9]|1[0-2])$' THEN
         SELECT 117605 AS exit_code; LEAVE MyProc;
     END IF;
-    IF EXISTS (SELECT 1 FROM `Charges` ch WHERE ch.`MemberID` = _MemberID AND ch.`Kind` = 'fee' AND ch.`PlanNo` = myplanno AND ch.`Live` = 1
+    IF EXISTS (SELECT 1 FROM `Charges` ch WHERE ch.`MemberID` = _MemberID AND ch.`Kind` = 'fee' AND ch.`PlanNo` = myplanno
+               AND (ch.`Live` = 1 OR (ch.`Instalments` > 0 AND ch.`InstalmentNo` = 0))   -- task 77: a split charge lives on in its parts
                AND (myrhythm = 'season' OR ch.`Period` = _Period)) THEN
         SELECT 117610 AS exit_code; LEAVE MyProc;
     END IF;

@@ -9,7 +9,7 @@
  * put there by hand. A new feature that stores files adds its prefix here AND its column
  * to S3ReferencedKeysGet in the same change.
  */
-export const SWEPT_PREFIXES = ['avatars/', 'persons/', 'clubs/', 'contracts/', 'imports/', 'chat/', 'announcements/', 'treasury/', 'decisions/', 'club-exports/'];
+export const SWEPT_PREFIXES = ['avatars/', 'persons/', 'clubs/', 'contracts/', 'imports/', 'chat/', 'announcements/', 'treasury/', 'decisions/', 'club-exports/', 'votes/', 'assemblies/', 'volunteer-contracts/'];
 /**
  * Prefixes that are NEVER swept, on purpose (kept even when no row points at a file): the proof of what was imported.
  * statements/ = the bank statements as the bank gave them (task 14: BankStatements.FileS3Key; listed by

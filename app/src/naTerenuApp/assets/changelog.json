@@ -1,6 +1,33 @@
 [
     {
         "version": "0.0.2",
+        "update": 1,
+        "date": "2026-12-30",
+        "changes": {
+            "hr": [
+                "Jedna uplata za više djece: Članarine i uplate › Zajednička uplatnica – odaberete otvorena zaduženja djece u istom klubu i dobijete jedan iznos, jedan poziv na broj i jedan barkod.",
+                "Plaćanje na rate možete zatražiti kod zaduženja (Više › Plaćanje na rate), a klub odlučuje. Pretplata se sama troši na sljedeće zaduženje.",
+                "Članska iskaznica: Izbornik › Članska iskaznica, vaša i vaše djece, s QR kodom koji se mijenja svakih 30 sekundi. Otvara se i bez signala, a za dijete bez mobitela može se ispisati.",
+                "Trener u evidenciji ima Skeniraj iskaznice, a današnje evidencije rade i bez signala: oznake se pošalju kad se signal vrati.",
+                "Utakmice momčadi: poziv s vremenom okupljanja, sastav i postava, rezultat uživo i statistika sezone. Za djecu mlađu od 12 godina nema poretka ni golova po djetetu.",
+                "Glasanja: Izbornik › Više › Glasanja – imate li pravo glasa i zašto, pravila iz statuta, Glasaj s potvrdom da je glas predan te sjednice kluba u dvorani i na daljinu. Bez članka statuta o elektroničkom glasanju piše „Savjetovanje, nije odluka kluba”.",
+                "Volontiranje: Izbornik › Više › Volontiranje – prijavite sebe ili dijete za akciju kluba, potvrdite sate i zatražite potvrdu. Za maloljetnike od 15 godina potrebna je privola roditelja.",
+                "Otvori konzolu sada vodi na novu adresu konzole za klubove."
+            ],
+            "en": [
+                "One payment for several children: Fees and payments › the family slip -- pick the open charges of your children in one club and get one amount, one reference and one barcode.",
+                "You can ask to pay a charge in instalments (from the charge's More menu) and the club decides. A credit is used on the next charge by itself.",
+                "The membership card: in the Menu, yours and your children's, with a QR code that changes every 30 seconds. It opens with no signal too, and can be printed for a child without a phone.",
+                "A coach can scan the cards on the attendance sheet, and today's sheets work with no signal: the marks are sent when the signal is back.",
+                "Team matches: the call with the gathering time, the squad and the lineup, the live score and the season's statistics. Under 12 there are no rankings and no goals by child.",
+                "Votes: in the Menu under More -- whether you have the right to vote and why, the statute's rules, voting with a receipt that your vote was handed in, and the club's sessions in the room and online. Without a statute clause on electronic voting it says the vote is a consultation, not a decision of the club.",
+                "Volunteering: in the Menu under More -- sign yourself or a child up for a club's action, confirm the hours and ask for a certificate. Minors from 15 need a parent's consent.",
+                "Open the console now goes to the clubs' console at its new address."
+            ]
+        }
+    },
+    {
+        "version": "0.0.2",
         "date": "2026-12-22",
         "changes": {
             "hr": [

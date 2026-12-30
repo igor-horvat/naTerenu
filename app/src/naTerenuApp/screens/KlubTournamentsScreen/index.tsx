@@ -8,6 +8,7 @@ import { Choice } from '../../components/Choice';
 import { KlubBar } from '../../components/KlubBar';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { SwipeBackWrapper } from '../../components/SwipeBackWrapper';
@@ -94,6 +95,7 @@ export default function KlubTournamentsScreen({ onClose, onOpenMatch, onOpenTour
         <View style={styles.container}>
             <Page header={<>{header(t('tournament.klubTitle'), onClose)}<KlubBar onOpenClubs={onOpenClubs} /></>} refreshing={false} onRefresh={() => void load()}
                 testID="klub-tournaments-page">
+                <ReadOnlyNote feature="tournaments" />
                 {!data && !loadError ? <ActivityIndicator style={styles.loading} /> : null}
                 {loadError ? <Row title={loadError} line={t('schedule.retry')} wrap onPress={() => void load()} testID="klub-tournaments-load-error" /> : null}
                 {data && answer ? (

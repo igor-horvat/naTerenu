@@ -10,7 +10,7 @@ CREATE PROCEDURE `CoachProfileSave`(
 MyProc:BEGIN
     -- A COACH'S PROFILE WRITTEN (PLAN §4.12 step 1; task 21): THE PRESIDENT OR THE SECRETARY, for a person who holds a coach or
     -- team-manager role in the club (or had a profile). Through CoachProfileApply, the one writer. NOTHING IS BLOCKED BY WHAT
-    -- IS ENTERED: the warnings follow (CoachWarningsFill). (Uprava: ClubPlanCheck 2.)
+    -- IS ENTERED: the warnings follow (CoachWarningsFill). (Uprava: ClubFeatureWriteCheck.)
     -- Codes: 117001 | 117909 only the president and the secretary keep the coach register | 117904 not a coach of the club |
     -- 117003 / 117004 | 117401 | 117905 / 117911 / 117912 (CoachProfileApply) | 117919 rolled back. Sets: CoachProfileSets'.
     DECLARE myfound, mypres, mytreas, mysec, mycoach, mymgr, myrole TINYINT UNSIGNED DEFAULT 0;
@@ -34,11 +34,7 @@ MyProc:BEGIN
        AND NOT EXISTS (SELECT 1 FROM `CoachProfiles` p WHERE p.`ClubID` = _ClubID AND p.`UserID` = _CoachUserID) THEN
         SELECT 117904 AS exit_code; LEAVE MyProc;
     END IF;
-    CALL `ClubWriteCheck`(_ClubID, mycode);
-    IF mycode <> 0 THEN
-        SELECT mycode AS exit_code; LEAVE MyProc;
-    END IF;
-    CALL `ClubPlanCheck`(_ClubID, 2, mycode);
+    CALL `ClubFeatureWriteCheck`(_ClubID, 'coaches', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

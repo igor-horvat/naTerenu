@@ -45,7 +45,22 @@ export interface NotificationItem {
         // task 72: a private lesson booked with me (the coach), a lesson cancelled (the players' adults, the coach; RefID = the lesson)
         | 'lesson_booked' | 'lesson_cancelled'
         | 'ladder_challenged' | 'ladder_answered' | 'ladder_deadline' | 'ladder_result' | 'ladder_disputed' | 'ladder_decided' | 'ladder_moved'
-        | 'tournament_partner' | 'tournament_entry' | 'tournament_draw' | 'tournament_match' | 'tournament_result' | 'tournament_disputed';
+        | 'tournament_partner' | 'tournament_entry' | 'tournament_draw' | 'tournament_match' | 'tournament_result' | 'tournament_disputed'
+        // task 77: a payer asked to pay in instalments (the board's: RefID = the request, answered in the console); the club split
+        // the charge or said no (the payer who asked: RefID = the member)
+        | 'instalment_asked' | 'instalment_decided'
+        // task 79: the call to a team's match with the gathering time, and its result (the squad's families; RefID = the TeamMatchID)
+        | 'match_called' | 'match_result'
+        // task 80: a club vote called, cancelled (the roll's members and their adults: RefID = the VoteID); an objection to its roll (the
+        // board's: answered in the console) and its answer (the one who objected; RefID = the VoteID)
+        | 'vote_called' | 'vote_cancelled' | 'vote_objection' | 'vote_objection_decided'
+        // task 81: a reminder to vote (only to those who have not), the result counted (RefID = the VoteID); task 82: a round of a
+        // session opened for those present by phone and the proxies' holders (RefID = the round's VoteID)
+        | 'vote_reminder' | 'vote_result' | 'session_round'
+        // task 83: a sign-up or a withdrawal (the leader, the secretaries), accepted / declined, hours to confirm or disputed, an action
+        // cancelled (RefID = the ActionID); a confirmation asked (the secretaries) or issued (RefID = the ConfirmationID); the yearly
+        // report's reminder from 1 March (the secretaries; RefID = the ClubID)
+        | 'volunteer_signup' | 'volunteer_decided' | 'volunteer_hours' | 'volunteer_confirmation' | 'volunteer_report' | 'volunteer_cancelled';
     RefID: number | null;
     Message: string;
     IsRead: number;

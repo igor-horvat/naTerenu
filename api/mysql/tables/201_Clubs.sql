@@ -69,6 +69,10 @@ CREATE TABLE IF NOT EXISTS `Clubs` (
     -- coach does (PLAN §2.1 "as coach"); the club may switch it off (EventWriteCheck).
     `ManagersEditEvents`        tinyint(1) UNSIGNED NOT NULL DEFAULT '1',
     `PublicPage`                tinyint(1) UNSIGNED NOT NULL DEFAULT '0',
+    -- Task 79: THE AGE LIMIT for a team match's goals per child and for rankings (PLAN §4.24 step 5, §9 question 31): a player
+    -- under it on the match's day is never named as a scorer to other families or in public, and is in no ranking. Our default 12;
+    -- a club may only make it stricter (12-18; ClubTeamMatchSettingsSet).
+    `MatchStatsMinAge`          tinyint(3) UNSIGNED NOT NULL DEFAULT '12',
     -- The board opened "what parents will get" (the checklist's preview line; task 10).
     `PreviewSeenAt`             datetime NULL DEFAULT NULL,
     `CreatedByUserID`    int(11) UNSIGNED NULL DEFAULT NULL,

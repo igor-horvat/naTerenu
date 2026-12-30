@@ -36,6 +36,7 @@ MyProc:BEGIN
             UNION ALL SELECT 'lessons', 'racket', 0, 40
             UNION ALL SELECT 'ladder', 'racket', 0, 50
             UNION ALL SELECT 'tournaments', 'racket', 0, 60
+            UNION ALL SELECT 'matches', 'team', 0, 70
             -- CLUB-FEATURES-END
         ) f
         LEFT JOIN `ClubFeatureSwitches` w ON w.`ClubID` = c.`ClubID` AND w.`Feature` = f.`Feature` COLLATE utf8mb4_unicode_ci;

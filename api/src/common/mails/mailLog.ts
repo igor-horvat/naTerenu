@@ -53,6 +53,9 @@ export type MailKind =
     | 'medical_reminder'
     | 'medical_digest'
     | 'background_reminder'
+    // The club's subscription (task 84): one before and one after the last covered day, and the notice before the free beta ends;
+    // to the president and the treasurer.
+    | 'subscription'
     | 'coach_warnings'
     | 'other';
 
@@ -60,7 +63,7 @@ export const MAIL_KINDS: readonly MailKind[] = [
     'verify_email', 'password_reset', 'data_export',
     'deletion_request', 'deletion_request_staff', 'account_erased',
     'club_role_added', 'club_role_invite', 'guardian_invite', 'own_account_invite',
-    'club_request_approved', 'club_request_refused', 'member_invite', 'guardian_age18', 'signup_decided', 'signup_question', 'slip', 'payment_confirmation', 'fee_reminder', 'event_notice', 'rsvp_reminder', 'announcement', 'medical_reminder', 'medical_digest', 'background_reminder', 'coach_warnings', 'other',
+    'club_request_approved', 'club_request_refused', 'member_invite', 'guardian_age18', 'signup_decided', 'signup_question', 'slip', 'payment_confirmation', 'fee_reminder', 'event_notice', 'rsvp_reminder', 'announcement', 'medical_reminder', 'medical_digest', 'background_reminder', 'coach_warnings', 'subscription', 'other',
 ];
 
 /**

@@ -37,6 +37,7 @@ MyProc:BEGIN
     IF myfound = 0 OR (mypres = 0 AND mytreas = 0) THEN
         SELECT 118101 AS exit_code; LEAVE MyProc;
     END IF;
+    -- plan-open: withdraw: a pack may always be given back
     CALL `ClubWriteCheck`(myclub, mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;

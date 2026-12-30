@@ -8,7 +8,7 @@
 #   * our admin: Klubovi › the club -> "Zatvaranje i izvozi kluba" -> "Potvrdite zatvaranje" with the password -> closed; "Pregled za podršku"
 #     -> the read-only view with its banner, the members WITHOUT an OIB column, the chat as counts; the opening is in the audit.
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --srv -- bash bin/e2eTask26ui.sh     (the console's code build on 4973)
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --srv --klub -- bash bin/e2eTask26ui.sh     (both console builds: ours on 4973 for our admin, klub's on 4976 for the president)
 # Screenshots in /tmp/nt26/shots.
 # ---------------------------------------------------------------------------
 source $(dirname ${0})"/basicExports.sh" || exit 1
@@ -41,7 +41,8 @@ account(){ signup "$(E $1)" "$PW" "$2" "$3"; req POST /user/verifyemail "" "{\"U
 uidOf(){ Q -N -e "SELECT UserID FROM Users WHERE Email='$(E $1)'"; }
 PW='Proba2026x'
 E(){ echo "e2e26u-$RUN-$1@example.com"; }
-SRV="${SRV:-http://localhost:4973}"
+SRV="${SRV:-http://localhost:4973}"    # our console (admin): our admin's screens
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75): the board's screens
 SHOTS=/tmp/nt26/shots; mkdir -p "$SHOTS"
 
 page(){ STATUS=web; BODY=$(node "$PAGE" "$2" 2>&1)
@@ -58,14 +59,16 @@ go(){ echo "{\"goto\":\"$1\"}"; }
 shot(){ echo "{\"shot\":\"$SHOTS/$1.png\",\"width\":${2:-1280},\"height\":${3:-1100}}"; }
 ws(){ echo "{\"wait\":\"$1\",\"timeout\":${2:-15000}}"; }
 cs(){ echo "{\"click\":\"$1\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+adminIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 # the confirmation's typed word and the password (ActionButton)
 word(){ echo "{\"fill\":\".action__type input[autocomplete=off]\",\"value\":\"$1\"}"; }
 pass(){ echo "{\"fill\":\".action__type input[type=password]\",\"value\":\"$PW\"}"; }
 
 echo "== run $RUN"
 req GET /check ""; [ "$STATUS" = 200 ] && ok "the API" || no "the API"
-curl -s -o /dev/null -w '%{http_code}' "$SRV/" | grep -q 200 && ok "the console on $SRV" || { BODY="no console"; no "the console's preview (npm run build:code && npm run preview)"; }
+curl -s -o /dev/null -w '%{http_code}' "$SRV/" | grep -q 200 && ok "our console on $SRV" || { BODY="no console"; no "our console's preview (npm run build:code && npm run preview)"; }
+curl -s -o /dev/null -w '%{http_code}' "$KLUB/" | grep -q 200 && ok "the clubs' console on $KLUB" || { BODY="no console"; no "the clubs' console's preview (npm run build:klub:code && npm run preview:klub)"; }
 account pres Petar Predsjednik; account adm Admin Admin; Q -e "UPDATE Users SET Role=0 WHERE Email='$(E adm)'"
 PRES_ID=$(uidOf pres)
 NAME="E2E26U $RUN"
@@ -80,33 +83,33 @@ Q -e "INSERT INTO ClubRoles (ClubID, UserID, Role, FromDate) VALUES ($C, $PRES_I
 
 echo "== 1. the president: Postavke kluba -> Izvoz i zatvaranje -> the export"
 page "Postavke kluba has the sub-navigation; 'Izvoz i zatvaranje' -> 'Izvezite podatke kluba' -> SPREMAN and 'Preuzmite' (the screen looked again by itself)" \
-  "[$(srvIn "$(E pres)"),$(go "$SRV/club/settings"),$(w settings-nav 30000),$(c settings-nav-export),$(w club-export 20000),$(c export-request),$(pause 800),$(ws '[data-testid^=export-download-]' 45000),$(tx exports-table rows),$(shot srv-club-export)]" \
+  "[$(srvIn "$(E pres)"),$(go "$KLUB/club/settings"),$(w settings-nav 30000),$(c settings-nav-export),$(w club-export 20000),$(c export-request),$(pause 800),$(ws '[data-testid^=export-download-]' 45000),$(tx exports-table rows),$(shot srv-club-export)]" \
   '(.rows | test("Spreman")) and (.rows | test("Petar Predsjednik"))'
 X=$(Q -N -e "SELECT MAX(ExportID) FROM ClubExports WHERE ClubID=$C")
 page "'Preuzmite' downloads it (the API audits the download)" \
-  "[$(srvIn "$(E pres)"),$(go "$SRV/club/settings/export"),$(w export-download-$X 30000),$(c export-download-$X),$(pause 2000),{\"text\":\".notice--success\",\"as\":\"note\"}]" \
+  "[$(srvIn "$(E pres)"),$(go "$KLUB/club/settings/export"),$(w export-download-$X 30000),$(c export-download-$X),$(pause 2000),{\"text\":\".notice--success\",\"as\":\"note\"}]" \
   '(.note // "") | test("Preuzeto")'
 check "the download is in the audit (club.export-download)" "$(Q -N -e "SELECT COUNT(*) FROM AdminActions WHERE Action='club.export-download' AND ActorUserID=$PRES_ID")" "1"
 
 echo "== 2. the president asks to close the club (the reason, the name typed, the password)"
 page "'Zatražite zatvaranje kluba' -> asked, waiting for our admin" \
-  "[$(srvIn "$(E pres)"),$(go "$SRV/club/settings/export"),$(w closure-form 30000),$(f close-reason 'Klub prestaje s radom (e2e).'),$(c close-ask),$(pause 500),$(word "$NAME"),$(pass),$(c close-ask-ok),$(w closure-asked 20000),$(tx closure-asked asked),$(shot srv-close-asked)]" \
+  "[$(srvIn "$(E pres)"),$(go "$KLUB/club/settings/export"),$(w closure-form 30000),$(f close-reason 'Klub prestaje s radom (e2e).'),$(c close-ask),$(pause 500),$(word "$NAME"),$(pass),$(c close-ask-ok),$(w closure-asked 20000),$(tx closure-asked asked),$(shot srv-close-asked)]" \
   '.asked | test("Zatraženo")'
 check "the request and its closing export" "$(Q -N -e "SELECT CONCAT(k.Status, '/', x.Kind) FROM ClubClosures k JOIN ClubExports x ON x.ExportID = k.ExportID WHERE k.ClubID=$C")" "asked/closing"
 
 echo "== 3. our admin: the club's page -> confirm the closing (the password) -> the support view"
 for _ in $(seq 1 30); do [ "$(Q -N -e "SELECT x.Status FROM ClubClosures k JOIN ClubExports x ON x.ExportID = k.ExportID WHERE k.ClubID=$C")" = "ready" ] && break; sleep 1; done
 page "Klubovi › the club: 'Zatvaranje i izvozi kluba' -> 'Potvrdite zatvaranje' with the password -> the club is closed" \
-  "[$(srvIn "$(E adm)"),$(go "$SRV/admin/clubs/$C"),$(w club-exit-admin 30000),$(tx club-exit-admin before),$(c club-close-confirm),$(pause 500),$(pass),$(c club-close-confirm-ok),$(pause 2500),$(tx club-exit-admin after),$(shot srv-admin-exit)]" \
+  "[$(adminIn "$(E adm)"),$(go "$SRV/admin/clubs/$C"),$(w club-exit-admin 30000),$(tx club-exit-admin before),$(c club-close-confirm),$(pause 500),$(pass),$(c club-close-confirm-ok),$(pause 2500),$(tx club-exit-admin after),$(shot srv-admin-exit)]" \
   '(.before | test("Zatraženo")) and (.after | test("Klub je zatvoren"))'
 check "the club is closed" "$(Q -N -e "SELECT Status FROM Clubs WHERE ClubID=$C")" "closed"
 A0=$(Q -N -e "SELECT COUNT(*) FROM AdminActions WHERE Action='club.support-view' AND TargetID=$C")
 page "'Pregled za podršku': read only, the banner, the members WITHOUT an OIB, the chat as counts" \
-  "[$(srvIn "$(E adm)"),$(go "$SRV/admin/clubs/$C"),$(w club-support-link 30000),$(c club-support-link),$(w club-support 20000),$(w support-members 10000),{\"text\":\".notice--info\",\"as\":\"banner\"},$(tx support-members members),$(has support-chat chat),$(shot srv-support 1280 1600)]" \
+  "[$(adminIn "$(E adm)"),$(go "$SRV/admin/clubs/$C"),$(w club-support-link 30000),$(c club-support-link),$(w club-support 20000),$(w support-members 10000),{\"text\":\".notice--info\",\"as\":\"banner\"},$(tx support-members members),$(has support-chat chat),$(shot srv-support 1280 1600)]" \
   '(.banner | test("samo za čitanje")) and (.members | test("Iva")) and (.members | test("[0-9]{11}") | not) and (.members | test("Ima OIB")) and .chat'
 check "THE OPENING IS IN THE AUDIT (club.support-view)" "$(Q -N -e "SELECT COUNT(*) FROM AdminActions WHERE Action='club.support-view' AND TargetID=$C")" "$((A0 + 1))"
 page "the president: the closed club reads, the screen says it is closed" \
-  "[$(srvIn "$(E pres)"),$(go "$SRV/club/settings/export"),$(w closure-closed 30000),{\"text\":\".notice--warning\",\"as\":\"note\"}]" \
+  "[$(srvIn "$(E pres)"),$(go "$KLUB/club/settings/export"),$(w closure-closed 30000),{\"text\":\".notice--warning\",\"as\":\"note\"}]" \
   '.note | test("zatvoren")'
 
 echo ""

@@ -37,6 +37,10 @@ export interface SheetPlayer {
     Status: AttendanceStatus | null; Reason: string | null; FromRsvp: number | null; MarkedAt: string | null; ByName: string | null;
     /** Before a save: 'excused' when the RSVP was "Ne dolazim" ("Svi prisutni" saves it so). */
     Suggest: 'excused' | null;
+    /** Task 78: how the status was last set -- a tap, "Svi prisutni", a scanned card -- and 'offline' for a card shown with no
+     *  connection. An older API sends neither. */
+    Via?: 'tap' | 'all' | 'scan' | null;
+    ScanMark?: '' | 'offline' | null;
 }
 // The medical icon is NOT on the sheet (task 20): it is medicalService.event(eventID, date) -- a logged look, read once per opening.
 export interface SheetCoach { UserID: number | null; Name: string; Role: 'coach' | 'team_manager'; OfGroup: number; Status: 'present' | 'absent' | null; MarkedAt: string | null }
@@ -44,6 +48,9 @@ export interface SheetCounts { Listed: number; Marked: number; Present: number; 
 export interface SheetChange {
     ChangeID: number; Kind: 'member' | 'coach'; MemberID: number | null; CoachUserID: number | null; Who: string; OldStatus: AttendanceStatus; NewStatus: AttendanceStatus;
     OldReason: string; NewReason: string; ByName: string; AfterDays: number; TappedAt: string; ChangedAt: string;
+    /** Task 78: 'changed' (the mark replaced the row) or 'lost' (an older tap that came later: the row stayed, both are here);
+     *  how the mark was made; whose mark was on the row then and since when. An older API sends none. */
+    Outcome?: 'changed' | 'lost'; Via?: 'tap' | 'all' | 'scan'; PrevByName?: string; PrevMarkedAt?: string | null;
 }
 export interface AttendanceSheet {
     occurrence: SheetOccurrence | null; my: SheetMy; players: SheetPlayer[]; coaches: SheetCoach[]; counts: SheetCounts; changes: SheetChange[];
@@ -53,6 +60,10 @@ export interface AttendanceMark {
     MemberID?: number; CoachUserID?: number; Status: AttendanceStatus; Reason?: string; Guest?: 0 | 1;
     /** The phone's instant of the tap, ISO with Z. */
     TappedAt?: string;
+    /** Task 78: 'scan' for a member's card read at check-in (else a tap), and 'offline' when that card was shown from the
+     *  holder's phone with no connection. */
+    Via?: 'tap' | 'scan';
+    ScanMark?: '' | 'offline';
 }
 export interface AttendanceSaveBody { Date: string; AllPresentAt?: string; Marks: AttendanceMark[] }
 export interface AttendanceSaveAnswer {

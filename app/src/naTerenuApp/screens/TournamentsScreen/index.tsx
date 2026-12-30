@@ -12,6 +12,7 @@ import { Choice } from '../../components/Choice';
 import { Facts } from '../../components/Facts';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { SwipeBackWrapper } from '../../components/SwipeBackWrapper';
@@ -143,6 +144,7 @@ export default function TournamentsScreen({ tournamentID, eventID, onClose, onOp
     const listPage = (
         <View style={styles.container}>
             <Page header={header(t('tournament.title'), onClose)} refreshing={false} onRefresh={() => void loadMine()} testID="tournaments-page">
+                <ReadOnlyNote feature="tournaments" />
                 {loading(!!mine, mineError, () => void loadMine(), 'tournaments-load-error')}
                 {mine ? (
                     <>
@@ -185,6 +187,7 @@ export default function TournamentsScreen({ tournamentID, eventID, onClose, onOp
         return (
             <View style={styles.container}>
                 <Page header={header(tr?.tournament.Name ?? t('tournament.title'), onBack)} refreshing={false} onRefresh={() => void loadTour(tourID)} testID="tournament-page">
+                    <ReadOnlyNote feature="tournaments" clubID={tr?.tournament.ClubID} />
                     {loading(!!tr, tourError, () => void loadTour(tourID), 'tournament-load-error')}
                     {tr && a ? (
                         <>
@@ -233,6 +236,7 @@ export default function TournamentsScreen({ tournamentID, eventID, onClose, onOp
             <View style={styles.container}>
                 <Page header={header(d?.event.Name ?? t('tournament.title'), onBack)} refreshing={false} onRefresh={() => void loadEv(evID)} testID="tournament-event-page"
                     bottom={whom.length > 0 ? <BottomButton label={t('tournament.enter')} onPress={startEnter} testID="tournament-enter" /> : null}>
+                    <ReadOnlyNote feature="tournaments" clubID={d?.event.ClubID} />
                     {loading(!!d, evError, () => void loadEv(evID), 'tournament-event-load-error')}
                     {d && a ? (
                         <>

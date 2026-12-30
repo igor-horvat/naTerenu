@@ -56,7 +56,7 @@ export class ClubsController {
     @Get('/')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ clubs: [{ ClubID, ShortName, LegalName, Slug, City, Status, HasLogo, Roles: "coach,treasurer", IsActive }], roles: [{ ClubRoleID, ClubID, Role, GroupIDs }], ActiveClubID, sports: [{ ClubID, SportID, Code, Kind, NameHr, NameEn, Name }], features: [{ ClubID, Feature, Task, Enabled, IsOn }] } -- the clubs where I have a CLUB ROLE. Clubs where I am only a parent come with the member records (task 08); their sports and offered features are here too (task 69).' })
+    @ApiOkResponse({ description: '{ clubs: [{ ClubID, ShortName, LegalName, Slug, City, Status, HasLogo, Roles: "coach,treasurer", IsActive }], roles: [{ ClubRoleID, ClubID, Role, GroupIDs }], ActiveClubID, sports: [{ ClubID, SportID, Code, Kind, NameHr, NameEn, Name }], features: [{ ClubID, Feature, Task, Enabled, IsOn }], readOnly: [{ ClubID, Feature }] (task 84: nothing new is entered there now; reads and exports work) } -- the clubs where I have a CLUB ROLE. Clubs where I am only a parent come with the member records (task 08); their sports and offered features are here too (task 69).' })
     async mine(@RequestID() requestID: string, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET clubs => validationOK' });
         const ret = await this.clubs.mine(requestID, uid(res));
@@ -66,6 +66,7 @@ export class ClubsController {
             ActiveClubID: pickRow(ret['data'], 'settings')?.['ActiveClubID'] ?? null,
             sports: pickSet(ret['data'], 'sports'),
             features: pickSet(ret['data'], 'features'),
+            readOnly: pickSet(ret['data'], 'readOnly'),
         });
     }
 
@@ -190,11 +191,11 @@ export class ClubsController {
         res.json(pickRow(ret['data'], 'club'));
     }
 
-    /** The club's plan: what it is on paper, what it may use now (the one gate), and whether that is the free beta. */
+    /** The club's plan, for the president and the treasurer (117002): on paper, and what it may use now (the one gate). The rest: GET /:ClubID/subscription (task 84). */
     @Get('/:ClubID/plan')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ PlanID, PlanKey, PlanName, EffectivePlanID, EffectivePlanKey, IsBeta, MaxMembers }' })
+    @ApiOkResponse({ description: '{ PlanID, PlanKey, PlanName, EffectivePlanID, EffectivePlanKey, IsBeta, MaxMembers, EffectiveCourts }' })
     async plan(@RequestID() requestID: string, @Param() param: ClubIdParam, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET clubs/:id/plan => validationOK' });
         const ret = await this.clubs.plan(requestID, uid(res), param.ClubID);

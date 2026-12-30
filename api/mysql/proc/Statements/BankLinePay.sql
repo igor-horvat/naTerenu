@@ -29,7 +29,7 @@ MyProc:BEGIN
     SET _PaymentID = 0, _Code = 0;
     SELECT t.`ClubID`, t.`Direction`, t.`Status`, t.`AmountCents`, t.`BookingDate`, t.`PartyName`
         INTO myclub, mydir, mystatus, myamount, myday, myparty
-        FROM `BankTransactions` t WHERE t.`TransactionID` = _TransactionID LIMIT 1;
+        FROM `BankTransactions` t WHERE t.`TransactionID` = _TransactionID LIMIT 1 FOR UPDATE;
     IF IFNULL(myclub, 0) = 0 OR mydir <> 'in' OR mystatus NOT IN ('suggested', 'unmatched') THEN
         SET _Code = 117636; LEAVE MyProc;
     END IF;
@@ -37,7 +37,7 @@ MyProc:BEGIN
     IF mymemberclub <> myclub THEN
         SET _Code = 117637; LEAVE MyProc;
     END IF;
-    CALL `PaymentMake`(myclub, _MemberID, 'bank', myamount, myday, _TransactionID, myparty, '', NULL, '', _Allocations, _ByUserID, _ByName, _PaymentID, _Code);
+    CALL `PaymentMake`(myclub, _MemberID, 'bank', myamount, myday, _TransactionID, myparty, '', NULL, '', _Allocations, _ByUserID, _ByName, NULL, _PaymentID, _Code);
     IF _Code <> 0 THEN
         LEAVE MyProc;
     END IF;

@@ -4,6 +4,7 @@ import type { ApiResponse } from '@library/types';
 import {
     paymentConfirmationPath, statementFilePath, statementsImportPath, type CsvMapping, type StatementImportAnswer,
 } from '@library/services/statementsService';
+import { paymentGroupConfirmationPath, refundPngPath } from '@library/services/familyFeesService';
 import { config } from '@/environment';
 import { fileNameOf, saveBlob } from './membersFileService';
 
@@ -54,5 +55,9 @@ export const useStatementsFileService = () => {
     const statementFile = (statementID: number): Promise<ApiResponse<{ FileName: string }>> => download(statementFilePath(statementID), `izvadak-${String(statementID)}`);
     const confirmation = (paymentID: number, lang: 'hr' | 'en'): Promise<ApiResponse<{ FileName: string }>> =>
         download(paymentConfirmationPath(paymentID, lang), `Potvrda-o-uplati-${String(paymentID)}.pdf`);
-    return { importFile, statementFile, confirmation };
+    // task 77: a family cash payment's ONE confirmation (the group's), a bank refund's barcode for the club's banking app
+    const groupConfirmation = (groupID: number, lang: 'hr' | 'en'): Promise<ApiResponse<{ FileName: string }>> =>
+        download(paymentGroupConfirmationPath(groupID, lang), `Potvrda-o-uplati-grupa-${String(groupID)}.pdf`);
+    const refundPng = (refundID: number): Promise<ApiResponse<{ FileName: string }>> => download(refundPngPath(refundID), `Povrat-${String(refundID)}.png`);
+    return { importFile, statementFile, confirmation, groupConfirmation, refundPng };
 };

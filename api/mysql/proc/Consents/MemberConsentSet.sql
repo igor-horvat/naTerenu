@@ -22,7 +22,14 @@ MyProc:BEGIN
     --           signs for themself (117574)
     -- REVOKING IS ALWAYS POSSIBLE for who may sign: no club status stops it (a paused or closed
     -- club still holds the photos). 'notice' and 'rules' can only be confirmed (Given 1).
-    -- Codes: 117501 not your member | 117302 | 117573 | 117574 | 117575 a bad item | 117010.
+    -- 'minor_vote' (task 80; PLAN §4.25 step 6): A PARENT'S WRITTEN CONSENT TO A MINOR'S VOTE in the club's
+    -- bodies (Zakon o udrugama čl. 17(4)) -- only for a member aged 14-17 by the record's date of birth
+    -- (118241); the guardian signs it (an own account under 18 does not: 117573). The roll reads it through
+    -- MemberConsentCheck when a vote is called (VoteRollFill).
+    -- 'volunteering' (task 83; PLAN §4.28 step 3): THE LEGAL REPRESENTATIVE'S WRITTEN CONSENT TO A MINOR'S VOLUNTEERING (Zakon o
+    -- volonterstvu čl. 12(1) from 15, čl. 13(2) under 15) -- only for a member under 18 by the record's date of birth (118309); the
+    -- guardian signs it. VolunteerAgeCheck reads it through MemberConsentCheck (or the board's note of a signed paper).
+    -- Codes: 117501 not your member | 117302 | 117573 | 117574 | 117575 a bad item | 118241 | 118309 | 117010.
     -- Sets: result { MemberID, ClubID, Written }.
     DECLARE mylevel VARCHAR(10) DEFAULT '';
     DECLARE myclub INT UNSIGNED DEFAULT 0;
@@ -54,13 +61,22 @@ MyProc:BEGIN
     IF mylevel = 'full' AND myadult = 1 THEN
         SELECT 117574 AS exit_code; LEAVE MyProc;
     END IF;
-    IF _Items IS NULL OR JSON_TYPE(_Items) <> 'ARRAY' OR JSON_LENGTH(_Items) = 0 OR JSON_LENGTH(_Items) > 8 OR EXISTS (
+    IF _Items IS NULL OR JSON_TYPE(_Items) <> 'ARRAY' OR JSON_LENGTH(_Items) = 0 OR JSON_LENGTH(_Items) > 9 OR EXISTS (
         SELECT 1 FROM JSON_TABLE(_Items, '$[*]' COLUMNS (`Purpose` VARCHAR(30) PATH '$.Purpose', `Given` INT PATH '$.Given')) j
         WHERE j.`Purpose` IS NULL OR j.`Given` IS NULL OR j.`Given` NOT IN (0, 1)
-           OR j.`Purpose` NOT IN ('notice', 'rules', 'photos_internal', 'public_web', 'social_media', 'live_stream', 'recording_archive', 'results_names')
+           OR j.`Purpose` NOT IN ('notice', 'rules', 'photos_internal', 'public_web', 'social_media', 'live_stream', 'recording_archive', 'results_names',
+                                  'minor_vote', 'volunteering')
            OR (j.`Purpose` IN ('notice', 'rules') AND j.`Given` <> 1))
        OR (SELECT COUNT(DISTINCT j.`Purpose`) FROM JSON_TABLE(_Items, '$[*]' COLUMNS (`Purpose` VARCHAR(30) PATH '$.Purpose')) j) <> JSON_LENGTH(_Items) THEN
         SELECT 117575 AS exit_code; LEAVE MyProc;
+    END IF;
+    IF EXISTS (SELECT 1 FROM JSON_TABLE(_Items, '$[*]' COLUMNS (`Purpose` VARCHAR(30) PATH '$.Purpose')) j WHERE j.`Purpose` = 'minor_vote')
+       AND (mybirth IS NULL OR TIMESTAMPDIFF(YEAR, mybirth, CURDATE()) NOT BETWEEN 14 AND 17) THEN
+        SELECT 118241 AS exit_code; LEAVE MyProc;
+    END IF;
+    IF EXISTS (SELECT 1 FROM JSON_TABLE(_Items, '$[*]' COLUMNS (`Purpose` VARCHAR(30) PATH '$.Purpose')) j WHERE j.`Purpose` = 'volunteering')
+       AND (mybirth IS NULL OR TIMESTAMPDIFF(YEAR, mybirth, CURDATE()) >= 18) THEN
+        SELECT 118309 AS exit_code; LEAVE MyProc;
     END IF;
     SELECT LEFT(TRIM(CONCAT(u.`Name`, ' ', u.`Surname`)), 101) INTO mybyname FROM `Users` u WHERE u.`UserID` = _UserID LIMIT 1;
     START TRANSACTION;

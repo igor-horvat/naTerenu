@@ -1,6 +1,20 @@
 [
     {
         "version": "0.0.2",
+        "update": 1,
+        "date": "2026-12-30",
+        "changes": [
+            "Konzola za klubove na svojoj adresi (klub.naterenu.app); administracija (admin.naterenu.app) samo je za tim Na Terenu. / The clubs' console on its own address (klub.naterenu.app); the administration (admin.naterenu.app) is for the Na Terenu team only.",
+            "Članarine: uplata po zajedničkoj uplatnici raspoređena po djeci, rate, pretplata (povrat ili prijenos bratu ili sestri) i gotovina za cijelu obitelj u jednom unosu. / Fees: a family slip's payment split by child, instalments, credits (paid back or moved to a sibling) and a family's cash in one entry.",
+            "Članska iskaznica: ispis kartice kod člana; stara prestaje vrijediti. / The membership card: printed from the member's page; the old one stops working.",
+            "Utakmice: rezultati, statistika sezone s CSV-om i uvoz rasporeda iz CSV datoteke. / Matches: results, the season's statistics with CSV and the fixtures imported from a CSV file.",
+            "Glasanja: pravila iz statuta, raspisivanje, popis birača i prigovori, obvezujuće glasanje s provjerom lanca, sjednice s prisutnosti, kvorumom, punomoćima, glasanjem na papiru i zapisnikom. / Votes: the statute's rules, the call, the voter roll and objections, binding votes with the chain check, sessions with presence, the quorum, proxies, paper votes and the minutes.",
+            "Volonteri: akcije, prijave, ugovor i potvrda kao PDF, sati, troškovi kroz Blagajnu i brojke za godišnje izvješće. / Volunteers: actions, sign-ups, the contract and the certificate as PDFs, hours, costs through the treasury and the yearly report's numbers.",
+            "Pretplate (administracija) i Paket kluba (klub): cijene, dogovor, uplate i razdoblja; isključeno, svi klubovi i dalje koriste sve besplatno. / Subscriptions (administration) and the Club's plan (club): prices, the agreement, payments and periods; switched off, every club still uses everything free."
+        ]
+    },
+    {
+        "version": "0.0.2",
         "date": "2026-12-22",
         "changes": [
             "Nova ikona u kartici preglednika: teren s četiri sporta (dosad „NT”). / A new icon in the browser tab: a court of four sports (it was \"NT\").",

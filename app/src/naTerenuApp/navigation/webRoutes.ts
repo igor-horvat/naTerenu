@@ -31,6 +31,8 @@ import type { TabName } from './types';
  *   /klubovi/clanstvo/<id>             my membership or my child's (the member record's id)
  *   /klubovi/<club>/popis-clanova      the members list for a member of that club
  *   /clanarine/<member>/uplatnica/<charge>   the Uplatnica: one charge's slip with its barcode (task 13; "Plati" until task 58)
+ *   /clanarine/zajednicka, /clanarine/zajednicka/<id>   Zajednička uplatnica: one slip for several children (task 77)
+ *   /klub/clanovi/<id>/gotovina-obitelj   Naplata za cijelu obitelj: one cash entry for the family (task 77)
  *   /termin/<event>/<day>, /termin/<event>     one event: its occurrence on that day, or the event alone (task 16)
  *   /klub/dogadaji/novi, /klub/dogadaji/<event>[/<day>]/uredi   a new event, a change (task 16)
  *   /klub/evidencija/<event>/<day>     one occurrence's attendance sheet (task 17; ☰ › Dolasci is /klub/evidencija)
@@ -43,6 +45,8 @@ import type { TabName } from './types';
  *   /rang-lista/<id>, /izazov/<id>     one ladder, one challenge (task 73; ☰ › Rang-lista is /rang-lista, "Klub" ☰ › /klub/rang-liste)
  *   /turniri/<id>, /turniri/disciplina/<id>, /turnir-mec/<id>   one tournament, one event, one match (task 74; ☰ › Turniri is /turniri,
  *                                      "Klub" ☰ › /klub/turniri)
+ *   /volontiranje/<id>                 one volunteering action (task 83; ☰ › Volontiranje is /volontiranje)
+ *   /utakmica/<event>/<day>, /utakmica/<id>   one team match (task 79: Termin's Utakmica tile; an alert's by its id; "Klub" ☰ › /klub/utakmice)
  *   /postavke/o-aplikaciji, /postavke/novosti   Postavke › O aplikaciji Na Terenu and NOVOSTI (task 39; ☰ › Postavke is /postavke)
  *   ☰'s rows             each MenuItemDef's `path` (navigation/appTabs.ts): /klubovi, /clanarine,
  *                        /privole, /profil, /postavke, /pomoc, /obavijesti; "Klub" mode's
@@ -128,6 +132,13 @@ const SCREEN_ROUTES: ScreenRoute[] = [
         match: (s) => (s.screen === 'klubGroup' ? { id: String(s.groupID) } : null),
         base: { mode: 'klub', tab: 'groups' },
     },
+    // Task 77. One cash entry for the family, from Naplata u gotovini.
+    {
+        pattern: '/klub/clanovi/:id/gotovina-obitelj',
+        open: (p) => (ID.test(p.id) ? { screen: 'klubCashFamily', memberID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'klubCashFamily' ? { id: String(s.memberID) } : null),
+        base: { mode: 'klub', tab: 'groups' },
+    },
     // Task 14. Cash for a fee, from the member's page (the treasurer, the president).
     {
         pattern: '/klub/clanovi/:id/gotovina',
@@ -155,6 +166,23 @@ const SCREEN_ROUTES: ScreenRoute[] = [
         base: { mode: 'moje', tab: 'you' },
     },
     // Task 11. One member's consents (☰ › Privole › a member), and one sign-up request in "Klub" mode.
+    // Task 77. Zajednička uplatnica: one family slip of mine, and the pick (before /clanarine/:id).
+    {
+        pattern: '/clanarine/zajednicka/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'familySlip', familySlipID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'familySlip' && s.familySlipID ? { id: String(s.familySlipID) } : null),
+    },
+    {
+        pattern: '/clanarine/zajednicka',
+        open: () => ({ screen: 'familySlip' }),
+        match: (s) => (s.screen === 'familySlip' && !s.familySlipID ? {} : null),
+    },
+    // Task 78. Članska iskaznica: my card and my children's.
+    {
+        pattern: '/iskaznica',
+        open: () => ({ screen: 'cards' }),
+        match: (s) => (s.screen === 'cards' ? {} : null),
+    },
     // Task 13. The Uplatnica ("Plati" until task 58): one charge's slip (the barcode, copy, share), under its member's card.
     {
         pattern: '/clanarine/:id/uplatnica/:charge',
@@ -231,6 +259,20 @@ const SCREEN_ROUTES: ScreenRoute[] = [
         match: (s) => (s.screen === 'decision' ? { id: String(s.decisionID) } : null),
         base: { mode: 'moje', tab: 'you' },
     },
+    // Task 80. One club vote (☰ › Glasanja is /glasanja, a ☰ row; where its alert / push opens).
+    {
+        pattern: '/glasanje/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'vote', voteID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'vote' ? { id: String(s.voteID) } : null),
+        base: { mode: 'moje', tab: 'you' },
+    },
+    // Task 83. One volunteering action (☰ › Volontiranje is /volontiranje, a ☰ row; where its alerts open).
+    {
+        pattern: '/volontiranje/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'volunteerAction', actionID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'volunteerAction' ? { id: String(s.actionID) } : null),
+        base: { mode: 'moje', tab: 'you' },
+    },
     // Task 70. One court booking (Raspored, Početna, the alert of a cancelled one; both modes: what it shows is the API's answer).
     {
         pattern: '/rezervacija/:id',
@@ -270,6 +312,19 @@ const SCREEN_ROUTES: ScreenRoute[] = [
         open: (p) => (ID.test(p.id) ? { screen: 'tournaments', tournamentID: Number(p.id) } : null),
         match: (s) => (s.screen === 'tournaments' && s.tournamentID && !s.eventID ? { id: String(s.tournamentID) } : null),
         base: { mode: 'moje', tab: 'you' },
+    },
+    // Task 79. One team match: by its occurrence (Termin's tile, "Klub" › Utakmice) or by its id (an alert).
+    {
+        pattern: '/utakmica/:id/:date',
+        open: (p) => (ID.test(p.id) && DAY.test(p.date) ? { screen: 'teamMatch', eventID: Number(p.id), date: p.date } : null),
+        match: (s) => (s.screen === 'teamMatch' && s.eventID && s.date ? { id: String(s.eventID), date: s.date } : null),
+        base: { mode: 'moje', tab: 'schedule' },
+    },
+    {
+        pattern: '/utakmica/:id',
+        open: (p) => (ID.test(p.id) ? { screen: 'teamMatch', teamMatchID: Number(p.id) } : null),
+        match: (s) => (s.screen === 'teamMatch' && !(s.eventID && s.date) && s.teamMatchID ? { id: String(s.teamMatchID) } : null),
+        base: { mode: 'moje', tab: 'schedule' },
     },
     {
         pattern: '/turnir-mec/:id',

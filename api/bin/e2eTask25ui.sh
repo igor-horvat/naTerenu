@@ -10,7 +10,7 @@
 #   * THE CONSOLE: the secretary's Pregled (no criminal-record kind) and Uprava › Obveze (none either); the treasurer's own menu item
 #     Obveze (the money's kinds); the president dismisses a members'-data line with a note through the confirmation.
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask25ui.sh   # the code builds on 4973 / 4975
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask25ui.sh   # the code builds on 4976 (klub) / 4975
 #
 # The CODE PROFILE ONLY. Accounts e2e25u-<run>-*@example.com, the club "E25U <run>". PNGs in /tmp/nt25/shots.
 # ---------------------------------------------------------------------------
@@ -47,7 +47,7 @@ uidOf(){ Q -N -e "SELECT UserID FROM Users WHERE Email='$(E $1)'"; }
 PW='Proba2026x'
 E(){ echo "e2e25u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt25/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y)
 
@@ -65,7 +65,7 @@ go(){ echo "{\"goto\":\"$1\"}"; }
 shot(){ echo "{\"shot\":\"$SHOTS/$1.png\",\"width\":${2:-390},\"height\":${3:-844}}"; }
 ws(){ echo "{\"wait\":\"$1\",\"timeout\":${2:-15000}}"; }
 cs(){ echo "{\"click\":\"$1\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
 
 echo "== run $RUN"
@@ -123,17 +123,17 @@ page "Danas: the board's tiles (Dužnici, Obveze kluba; a sixth a row under Viš
 
 echo "== 4. THE CONSOLE"
 page "the secretary's Pregled: today, what waits, the obligations' counts -- no criminal-record kind" \
-  "[$(srvIn "$(E taj)"),$(go "$SRV/club/overview"),$(w overview-screen 30000),$(w overview-obligations 20000),$(tx overview-obligations ob),$(has overview-obligation-background_check bg),$(has overview-waiting wait),$(tx overview-debtors deb),$(shot srv-overview 1280 1100)]" \
+  "[$(srvIn "$(E taj)"),$(go "$KLUB/club/overview"),$(w overview-screen 30000),$(w overview-obligations 20000),$(tx overview-obligations ob),$(has overview-obligation-background_check bg),$(has overview-waiting wait),$(tx overview-debtors deb),$(shot srv-overview 1280 1100)]" \
   '(.ob | test("Liječnička svjedodžba je istekla")) and (.bg == false) and (.wait == true)'
 page "her Uprava › Obveze: the expired certificate; no criminal-record line" \
-  "[$(srvIn "$(E taj)"),$(go "$SRV/club/board/obligations"),$(w obligations-screen 30000),$(w obligations-kind-medical_expired 20000),$(has uprava-nav-obligations nav),$(has obligations-kind-background_check bg),$(tx obligations-kind-medical_expired exp)]" \
+  "[$(srvIn "$(E taj)"),$(go "$KLUB/club/board/obligations"),$(w obligations-screen 30000),$(w obligations-kind-medical_expired 20000),$(has uprava-nav-obligations nav),$(has obligations-kind-background_check bg),$(tx obligations-kind-medical_expired exp)]" \
   '(.nav == true) and (.bg == false) and (.exp | test("Ivo Istekao"))'
 page "the treasurer: Obveze as her own menu item (no Uprava) -- the statement, the annual report" \
   "[$(srvIn "$(E blag)"),$(ws 'a[href=\"/club/board/obligations\"]' 20000),$(cs 'a[href=\"/club/board/obligations\"]'),$(w obligations-screen 30000),$(w obligations-kind-statement_old 20000),$(has uprava-nav nav),$(has obligations-kind-medical_expired med)]" \
   '(.nav == false) and (.med == false)'
 DATA=$(Q -N -e "SELECT ObligationID FROM Obligations WHERE ClubID=$A AND Kind='member_data' AND Status='open' ORDER BY ObligationID LIMIT 1")
 page "the president dismisses a members'-data line with a note (the confirmation asks why)" \
-  "[$(srvIn "$(E pres)"),$(go "$SRV/club/board/obligations"),$(w obligations-screen 30000),$(w obligation-dismiss-$DATA 20000),$(c obligation-dismiss-$DATA),$(w obligation-note-$DATA 10000),$(f obligation-note-$DATA 'OIB je na papirnatoj pristupnici.'),$(c obligation-dismiss-$DATA-ok),$(pause 1500),$(has obligation-$DATA still),$(shot srv-obligations 1280 1400)]" \
+  "[$(srvIn "$(E pres)"),$(go "$KLUB/club/board/obligations"),$(w obligations-screen 30000),$(w obligation-dismiss-$DATA 20000),$(c obligation-dismiss-$DATA),$(w obligation-note-$DATA 10000),$(f obligation-note-$DATA 'OIB je na papirnatoj pristupnici.'),$(c obligation-dismiss-$DATA-ok),$(pause 1500),$(has obligation-$DATA still),$(shot srv-obligations 1280 1400)]" \
   '(.still == false)'
 check "dismissed with her note" "$(Q -N -e "SELECT CONCAT(Status, '|', Note) FROM Obligations WHERE ObligationID=${DATA:-0}")" "dismissed|OIB je na papirnatoj pristupnici."
 

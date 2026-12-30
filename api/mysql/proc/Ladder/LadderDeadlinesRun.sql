@@ -7,7 +7,7 @@ CREATE PROCEDURE `LadderDeadlinesRun`(
 )
 MyProc:BEGIN
     -- THE LADDER'S DEADLINES RUN BY THEMSELVES (PLAN §4.20 steps 3-4, §5.11; task 73): the daily step `ladder` (07:00 Zagreb) and,
-    -- for the 48 hours, an hourly run. ACTIVE CLUBS WITH THE FEATURE ON only. IDEMPOTENT: each part changes a status or stamps a
+    -- for the 48 hours, an hourly run. ACTIVE CLUBS WITH THE FEATURE ON AND IN THEIR PLAN only. IDEMPOTENT: each part changes a status or stamps a
     -- row, so a second run of the same instant does nothing (ladder.db.spec.ts runs it twice). In ladderRules.ts' terms:
     --   1 EXPIRED (expiryOutcome): an open challenge whose last day to answer (AnswerBy) is before the step's day. The ladder's
     --     Unanswered rule: 'loss' -- the challenger takes the place (LadderPlaceSet 'no_answer'), 'nothing' -- no move. Both sides told.
@@ -57,6 +57,9 @@ MyProc:BEGIN
     WHILE myclub > 0 DO
         SET mycode = 0;
         CALL `ClubFeatureCheck`(myclub, 'ladder', mycode);
+        IF mycode = 0 THEN
+            CALL `ClubPlanCheck`(myclub, 'ladder', mycode);   -- read-only: nothing moves by itself (task 84)
+        END IF;
         IF mycode <> 0 THEN
             DELETE FROM `tmpLadderRunClubs` WHERE `ClubID` = myclub;
         END IF;

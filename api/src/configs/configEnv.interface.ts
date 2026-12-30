@@ -116,8 +116,13 @@ export interface IEnvConfigFixLinks {
     membershipLink: string;
     /** <app>/klub/lijecnicki -- the medical certificates list in the app's "Klub" mode (task 20): where the weekly digest sends. */
     medicalListLink: string;
-    /** The console (naTerenuSrv): where an approved club request sends the board. The one link that is not the site's. */
-    srvLink: string;
+    /**
+     * The clubs' console (naTerenuSrv's klub build; hosts.ts `klub`, task 75), no trailing slash: where an approved club
+     * request sends its president, and where the weekly background mails send the president and the secretary
+     * (`/club/board/...` follows). Every mail with it goes to a club's board, never to us (`srvLink` until task 75, our
+     * admin's host then).
+     */
+    klubLink: string;
 }
 
 export interface IEnvConfigSwagger {

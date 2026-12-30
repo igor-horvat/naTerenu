@@ -36,7 +36,7 @@ MyProc:BEGIN
         FROM `ChildWorkBans` w WHERE w.`ClubID` = _ClubID AND w.`UserID` = _SubjectUserID
         ORDER BY w.`LiftedAt` IS NULL DESC, w.`BanID` DESC;
     SELECT 'my' AS _set, _Role AS `Role`, IFNULL(_IsPresident, 0) AS `IsPresident`, IF(IFNULL(_WriteCode, 0) = 0, 1, 0) AS `CanWrite`,
-        IF(IFNULL(_IsPresident, 0) = 1 AND IFNULL(_WriteCode, 0) = 0, 1, 0) AS `CanBan`,
+        IF(IFNULL(_IsPresident, 0) = 1 AND IFNULL(_WriteCode, 0) IN (0, 117401), 1, 0) AS `CanBan`,
         IFNULL((SELECT c.`BackgroundMonths` FROM `Clubs` c WHERE c.`ClubID` = _ClubID), 12) AS `Months`;
 END $$
 

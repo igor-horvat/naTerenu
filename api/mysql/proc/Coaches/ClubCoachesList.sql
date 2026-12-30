@@ -8,12 +8,13 @@ CREATE PROCEDURE `ClubCoachesList`(
 MyProc:BEGIN
     -- UPRAVA › TRENERI (PLAN §4.12, §2.5; task 21): THE PRESIDENT AND THE SECRETARY. The club's coaches and team managers (an
     -- active role) with their profile, the current groups with minors / under-16s and their coaches, THE FOUR WARNINGS
-    -- (CoachWarningsFill), and the coaches' open proposals. An (Uprava) feature (ClubPlanCheck 2). Never a contact detail.
-    -- Codes: 117001 | 117909 | 117401.
+    -- (CoachWarningsFill), and the coaches' open proposals. An (Uprava) feature: outside
+    -- the plan it is read-only (CanWrite 0, task 84). Never a contact detail.
+    -- Codes: 117001 | 117909.
     -- Sets: my { CanWrite }, coaches, groups, warnings, proposals, counts { Coaches, Warnings, Proposals }.
     DECLARE myfound, mypres, mytreas, mysec, mycoach, mymgr, myrole TINYINT UNSIGNED DEFAULT 0;
     DECLARE mystatus VARCHAR(10) DEFAULT '';
-    DECLARE mycode, mywc INT DEFAULT 0;
+    DECLARE mywc INT DEFAULT 0;
     DECLARE mytoday DATE DEFAULT DATE(CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', 'Europe/Zagreb'));
     DECLARE mywarn, mycount, myprop INT DEFAULT 0;
     CALL `ClubAccessGet`(_ClubID, _UserID, myfound, mystatus, mypres, mytreas, mysec, mycoach, mymgr, myrole);
@@ -23,11 +24,7 @@ MyProc:BEGIN
     IF mypres = 0 AND mysec = 0 THEN
         SELECT 117909 AS exit_code; LEAVE MyProc;
     END IF;
-    CALL `ClubPlanCheck`(_ClubID, 2, mycode);
-    IF mycode <> 0 THEN
-        SELECT mycode AS exit_code; LEAVE MyProc;
-    END IF;
-    CALL `ClubWriteCheck`(_ClubID, mywc);
+    CALL `ClubFeatureWriteCheck`(_ClubID, 'coaches', mywc);
     CALL `CoachWarningsFill`(_ClubID, mytoday);
     -- the warnings per person (counted into a table of their own: tmpCoachWarnings is read once per statement)
     DROP TEMPORARY TABLE IF EXISTS `tmpCoachWarnCount`;

@@ -11,6 +11,9 @@ export interface MarkParam {
     Reason: string;
     Guest: number;
     TappedAt: string | null;
+    /** task 78: 'tap' | 'scan' (the proc keeps 'scan' for a member only), and 'offline' for a card shown from the phone's copy. */
+    Via: string;
+    ScanMark: string;
 }
 
 /**

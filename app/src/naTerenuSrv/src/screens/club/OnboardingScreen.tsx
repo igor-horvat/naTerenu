@@ -5,7 +5,7 @@ import { useClubsService } from '@library/services/clubsService';
 import { useHeaderTools } from '@/components/AppShell';
 import { Notice } from '@/components/ui';
 import { useClub } from '@/providers/ClubProvider';
-import { ChecklistPanel } from './ChecklistPanel';
+import { ChecklistPanel } from '@/components/ChecklistPanel';
 
 /**
  * Pokretanje kluba (PLAN §3.1; task 07): the board's onboarding checklist for the club picked in the header, with

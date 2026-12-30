@@ -25,7 +25,7 @@ MyProc:BEGIN
     END IF;
     CALL `TreasuryAccountsEnsure`(_ClubID);
     CALL `ClubTaxSwitchesGet`(_ClubID, myplain, mybooks, myfiscal);
-    CALL `ClubWriteCheck`(_ClubID, mycode);
+    CALL `ClubFeatureWriteCheck`(_ClubID, 'treasury', mycode);
     SET mywrite = IF(mycode = 0, 1, 0);
     SET mycash = IFNULL((SELECT a.`AccountID` FROM `TreasuryAccounts` a WHERE a.`ClubID` = _ClubID AND a.`Kind` = 'cash' LIMIT 1), 0);
 

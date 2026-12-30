@@ -34,7 +34,7 @@ MyProc:BEGIN
     INSERT IGNORE INTO `tmpSensPersons` (`PersonID`)
         SELECT p.`PersonID` FROM `ChildWorkBans` w INNER JOIN `Persons` p ON p.`UserID` = w.`UserID` WHERE w.`ClubID` = _ClubID;
     CALL `SensitiveAccessLogAdd`(_ClubID, _UserID, myrole, 'background', 'list', 'list', NULL, NULL, NULL, _Session);
-    SELECT 'my' AS _set, myrole AS `Role`, mypres AS `IsPresident`, IF(mywc = 0, 1, 0) AS `CanWrite`, IF(mypres = 1 AND mywc = 0, 1, 0) AS `CanBan`,
+    SELECT 'my' AS _set, myrole AS `Role`, mypres AS `IsPresident`, IF(mywc = 0, 1, 0) AS `CanWrite`, IF(mypres = 1 AND mywc IN (0, 117401), 1, 0) AS `CanBan`,
         c.`BackgroundMonths` AS `Months`, c.`SecretarySeesBackground` AS `SecretarySees`
         FROM `Clubs` c WHERE c.`ClubID` = _ClubID;
     SELECT 'counts' AS _set,

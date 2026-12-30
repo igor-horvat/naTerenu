@@ -185,6 +185,11 @@ idea (competitors, what the app can do) and writes `RESEARCH.md` and a first `PL
 when the project has a plan already; no code. `cron.log` says `start 01-research-x (new, alongside, …)` and `end
 01-research-x -> DONE (…) · alongside, no chain after it`.
 
+**Idea tasks** (`# NN · idea: …`, made from `myTasks/agent/templates/idea.md`) are the same kind, only in the queue
+`~/_mycode/_toResearch/tasks/`: an idea is researched there before it is a project, one at a time, and that queue is never
+in the project order. Claude writes one document, `~/_mycode/_toResearch/<name>IDEA.md`. The header line **`document:
+<name>IDEA.md`** says which document an idea task writes, or which one a research task started from. Leave it as it is.
+
 ## Drafts (`tbd/`)
 
 A draft is a task that isn't ready to run: an idea spoken to Siri on the iPhone (the task app's

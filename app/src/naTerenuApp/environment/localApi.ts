@@ -20,8 +20,11 @@
 export const API_PORT = 5190;
 /** The site (naTerenuWeb, Vite on 5974): the legal pages the sign-up form links. */
 export const SITE_PORT = 5974;
-/** The console (naTerenuSrv, Vite on 5973): "Otvori konzolu" for the board. */
-export const SRV_PORT = 5973;
+/**
+ * The clubs' console (naTerenuSrv's klub build, `npm run dev:klub` on 5975; task 75): "Otvori konzolu" for the board and
+ * Obveze' links. Our admin's build (5973) is not the board's since task 75. A phone on the Wi-Fi needs `npm run dev:klub:lan`.
+ */
+export const KLUB_PORT = 5975;
 /** The app's own web build on the Mac (Metro `npm run web`): what a local link points at. */
 export const APP_WEB_PORT = 8095;
 

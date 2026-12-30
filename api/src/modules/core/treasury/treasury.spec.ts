@@ -212,8 +212,7 @@ describe('THE PROCS, HELD TO THEIR RULES (PLAN §4.14, §5.12)', () => {
     it('WHO: every Club* treasury proc asks TreasuryAccess (the president or the treasurer, (Uprava), the guard for a write); 117921 is a 403', () => {
         const a = tr('TreasuryAccess');
         expect(a).toMatch(/IF mypres = 0 AND mytreas = 0 THEN\s+SET _Code = 117002;/);
-        expect(a).toMatch(/CALL `ClubPlanCheck`\(_ClubID, 2, mycode\);/);
-        expect(a).toMatch(/IF IFNULL\(_Write, 0\) = 1 THEN\s+CALL `ClubWriteCheck`\(_ClubID, mycode\);/);
+        expect(a).toMatch(/IF IFNULL\(_Write, 0\) = 1 THEN\s+CALL `ClubFeatureWriteCheck`\(_ClubID, 'treasury', mycode\);/);
         const club = treasuryProcs.filter((n) => n.startsWith('Club'));
         expect(club.sort()).toEqual(['ClubTreasuryAccountSave', 'ClubTreasuryBooksGet', 'ClubTreasuryEntriesList', 'ClubTreasuryEntryGet', 'ClubTreasuryEntrySave', 'ClubTreasuryEntryStorno',
             'ClubTreasuryExportGet', 'ClubTreasuryFileAdd', 'ClubTreasuryFileDelete', 'ClubTreasuryFileGet', 'ClubTreasuryGet', 'ClubTreasuryMonthClose']);
@@ -234,12 +233,18 @@ describe('THE PROCS, HELD TO THEIR RULES (PLAN §4.14, §5.12)', () => {
         const fee = /`IncomeType`\s+enum\(([^)]*)\)/.exec(readFileSync(join(API, 'mysql/tables/233_Charges.sql'), 'utf8'))![1].split(',').map((x) => x.replace(/'/g, '').trim());
         expect(fee).toEqual(expect.arrayContaining(/`IncomeType`\s+enum\(([^)]*)\)/.exec(readFileSync(join(API, 'mysql/tables/228_FeePlans.sql'), 'utf8'))![1].split(',').map((x) => x.replace(/'/g, '').trim())));
         expect(inCodes).toEqual([...new Set([...fee, ...NOT_FEE_TYPES.filter((x) => x !== 'transfer')])].sort());
-        expect([...seed.matchAll(/\('out',\s+'(\w+)'/g)].map((m) => m[1])).toEqual(['rent', 'equipment', 'competition', 'travel', 'coach_fees', 'bank_fees', 'other']);
+        // task 77: 'refund' (a member's credit paid back: CreditRefunds, by the plan, not the accountant's list)
+        // task 83: 'volunteer' (a volunteer's cost paid back, never a reward: VolunteerCosts, by the plan)
+        expect([...seed.matchAll(/\('out',\s+'(\w+)'/g)].map((m) => m[1])).toEqual(['rent', 'equipment', 'competition', 'travel', 'coach_fees', 'bank_fees', 'refund', 'volunteer', 'other']);
         const transform = readFileSync(join(API, 'mysql/transform/ver16_to_ver17.sql'), 'utf8');
         const rowsOf = (s: string) => s.slice(s.indexOf('INSERT INTO `tmpTreasuryTypeSeed`'), s.indexOf('INSERT INTO `TreasuryTypes`'));
         // the v17 transform carries the seed's rows as they were then; task 71's court row came with ver22_to_ver23 (an upsert of its own)
         const court = /^\s*\('in',\s+'court',[^\n]*\n/m;
-        expect(rowsOf(transform)).toBe(rowsOf(seed).replace(court, ''));
+        const refund = /^\s*\('out',\s+'refund',[^\n]*\n/m;
+        const volunteer = /^\s*\('out',\s+'volunteer',[^\n]*\n/m;
+        expect(rowsOf(transform)).toBe(rowsOf(seed).replace(court, '').replace(refund, '').replace(volunteer, ''));
+        expect(readFileSync(join(API, 'mysql/transform/ver32_to_ver33.sql'), 'utf8')).toContain("VALUES ('out', 'volunteer', 'Naknada troškova volontera', 'Volunteer costs', 'plan', 67, 1)");
+        expect(readFileSync(join(API, 'mysql/transform/ver26_to_ver27.sql'), 'utf8')).toContain("'out', 'refund', 'Povrat preplate članu', 'Refund to a member', 'plan', 65");
         expect(readFileSync(join(API, 'mysql/transform/ver22_to_ver23.sql'), 'utf8')).toContain("VALUES ('in', 'court', 'Najam terena', 'Court rental', 'plan', 75, 1)");
         for (const t of ['TreasuryTypes', 'TreasuryAccounts', 'TreasuryEntries', 'TreasuryFiles', 'MonthClosings']) expect(transform).toContain(`CREATE TABLE IF NOT EXISTS \`${t}\``);
         expect(SWEPT_PREFIXES).toContain('treasury/');

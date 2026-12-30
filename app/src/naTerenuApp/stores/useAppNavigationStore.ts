@@ -45,6 +45,9 @@ export type NavScreen =
     | { screen: 'klubMember'; memberID: number }
     // task 14: cash for a fee (the treasurer, the president)
     | { screen: 'klubCash'; memberID: number }
+    // task 77: Naplata za cijelu obitelj (/klub/clanovi/<id>/gotovina-obitelj): one cash entry for a member and the brothers and
+    // sisters by a common payer, one confirmation (Naplata u gotovini's row; the treasurer, the president)
+    | { screen: 'klubCashFamily'; memberID: number }
     // task 15: ☰ › Dužnici (/klub/duznici): who owes, as my role sees it
     | { screen: 'klubDebtors' }
     // task 25: ☰ › Obveze (/klub/obveze): the club's obligations for the board (from the data and the calendar of the law)
@@ -85,6 +88,10 @@ export type NavScreen =
     | { screen: 'tournaments'; tournamentID?: number; eventID?: number }
     | { screen: 'tournamentMatch'; matchID: number }
     | { screen: 'klubTournaments' }
+    // Task 79 (PLAN §4.24): one team match's page (/utakmica/<event>/<day> -- Termin's Utakmica row, "Klub" › Utakmice; an alert's
+    // match_called / match_result opens it by its TeamMatchID, /utakmica/<id>), and "Klub" ☰ › Utakmice (/klub/utakmice).
+    | { screen: 'teamMatch'; eventID?: number; date?: string; teamMatchID?: number }
+    | { screen: 'klubMatches' }
     // Task 17: one occurrence's attendance sheet (/klub/evidencija/<event>/<day>), and ☰ › Evidencija (/klub/evidencija).
     | { screen: 'attendance'; eventID: number; date: string }
     | { screen: 'klubAttendance' }
@@ -107,6 +114,16 @@ export type NavScreen =
     | { screen: 'klubPollForm' }
     | { screen: 'decisions'; clubID?: number; activeClub?: true }
     | { screen: 'decision'; decisionID: number }
+    // Task 80 (PLAN §4.25): "Moje" ☰ › Glasanja (/glasanja): the club votes called for me and my children -- "Imaš pravo glasa"
+    // or why not, the parent's written consent for a minor (14-17) --, and one vote (/glasanje/<id>): its rules with their
+    // articles, my rows on its frozen roll, an objection before it opens. Calling a vote and the statute are the console's.
+    | { screen: 'votes' }
+    | { screen: 'vote'; voteID: number }
+    // Task 83 (PLAN §4.28): "Moje" ☰ › Više › Volontiranje (/volontiranje): the clubs' open actions, a minor's written consent (čl. 12),
+    // the hours the leader entered to confirm, my sign-ups, "Trebam potvrdu"; and one action (/volontiranje/<id>): sign up (a question
+    // per page), withdraw, the contract's PDF, and for its leader the volunteers, Prihvati · Odbij and the hours. The rest is the console's.
+    | { screen: 'volunteering' }
+    | { screen: 'volunteerAction'; actionID: number }
     // Task 08, "Moje" mode: one of my memberships or my child's (/klubovi/clanstvo/<id>), and
     // the members list for a member of that club (/klubovi/<club>/popis-clanova).
     | { screen: 'membership'; memberID: number }
@@ -125,6 +142,12 @@ export type NavScreen =
     | { screen: 'fees'; memberID?: number }
     // Task 13. "Plati" on an open charge (/clanarine/<member>/uplatnica/<charge>): the slip with its barcode, copy, share.
     | { screen: 'slip'; memberID: number; chargeID: number }
+    // Task 77. Članarine's Zajednička uplatnica (/clanarine/zajednicka): the open charges of several children of one club on one
+    // slip; with an id (/clanarine/zajednicka/<id>) one family slip of mine.
+    | { screen: 'familySlip'; familySlipID?: number }
+    // Task 78. ☰ › Članska iskaznica (/iskaznica): my card and my children's -- the code that changes every 30 seconds, the
+    // printed card, the photo on this phone. It opens with no signal (stores/useCardsStore).
+    | { screen: 'cards' }
     | { screen: 'klubSignups' }
     | { screen: 'klubSignup'; requestID: number }
     // Sign in / sign up: the only thing a signed-out person sees besides the sign-up form

@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useClubsService, isBoardOf, parseRoles, type ClubFeatureRow, type ClubRole, type MyClub } from '@library/services/clubsService';
+import { useClubsService, isBoardOf, parseRoles, type ClubFeatureRow, type ClubReadOnlyRow, type ClubRole, type MyClub } from '@library/services/clubsService';
 import { isAdminRole, isOurAdminRole, useAuth } from './AuthProvider';
 import type { MenuAccess } from '@/navigation/menu';
+import { IS_KLUB } from '@/environment/console';
 
 /**
  * The clubs of the signed-in person in the console (PLAN §2.5): those where they hold a BOARD role (president,
@@ -12,6 +13,10 @@ import type { MenuAccess } from '@/navigation/menu';
  * A club where the person is only a coach or a team manager is NOT in the switcher: the console is for the board
  * (`appOnly` says so, and the router shows the "open the app" page). Closed clubs stay in the list (their data can
  * still be read; the API refuses every write, 117003).
+ *
+ * BY THE BUILD (task 75, environment/console.ts): klub reads GET /clubs and answers the club part of `access` -- our admin
+ * on a board is in there for their own clubs only, `ourAdmin` / `platform` are always false on klub. Our build (admin)
+ * reads nothing: no club, no switcher, `access` is the account's Users.Role alone (our admin without the club menu).
  */
 interface ClubContextValue {
     /** Clubs where I hold a board role. */
@@ -40,6 +45,8 @@ interface ClubContextValue {
     access: MenuAccess;
     /** Task 69: the features the picked club's sports offer (with Enabled / IsOn), from GET /clubs. */
     features: ClubFeatureRow[];
+    /** Task 84: the features of the picked club that take nothing new now (GET /clubs `readOnly`); empty while the free beta is on. */
+    readOnly: readonly string[];
 }
 
 const ClubContext = createContext<ClubContextValue | undefined>(undefined);
@@ -60,6 +67,7 @@ export const ClubProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const { mine } = useClubsService();
     const [all, setAll] = useState<MyClub[]>([]);
     const [allFeatures, setAllFeatures] = useState<ClubFeatureRow[]>([]);
+    const [allReadOnly, setAllReadOnly] = useState<ClubReadOnlyRow[]>([]);
     const [picked, setPicked] = useState<number | null>(readPick);
     const [loading, setLoading] = useState(false);
     const [loaded, setLoaded] = useState(false);
@@ -72,10 +80,12 @@ export const ClubProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             if (r.success && r.data) {
                 setAll(r.data.clubs ?? []);
                 setAllFeatures(r.data.features ?? []);
+                setAllReadOnly(r.data.readOnly ?? []);
                 setError(null);
             } else if (!quiet) {
                 setAll([]);
                 setAllFeatures([]);
+                setAllReadOnly([]);
                 setError(r.error ?? null);
             }
         } finally {
@@ -89,9 +99,11 @@ export const ClubProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const refresh = useCallback(() => read(true), [read]);
 
     useEffect(() => {
+        if (!IS_KLUB) return; // our build has no club part: nothing to read
         if (!isAuthenticated) {
             setAll([]);
             setAllFeatures([]);
+            setAllReadOnly([]);
             setLoaded(false);
             setError(null);
             return;
@@ -114,22 +126,24 @@ export const ClubProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const features = useMemo(() => (club ? allFeatures.filter((f) => Number(f.ClubID) === club.ClubID) : []), [allFeatures, club]);
     const featuresOn = useMemo(() => features.filter((f) => Number(f.IsOn) === 1).map((f) => f.Feature), [features]);
 
+    const readOnly = useMemo(() => (club ? allReadOnly.filter((x) => Number(x.ClubID) === club.ClubID).map((x) => x.Feature) : []), [allReadOnly, club]);
+
     const access = useMemo<MenuAccess>(() => ({
-        club: club !== null,
-        president: isPresident,
-        treasurer: isTreasurer,
-        secretary: isSecretary,
-        ourAdmin: isOurAdminRole(user?.role),
-        platform: isAdminRole(user?.role),
+        club: IS_KLUB && club !== null,
+        president: IS_KLUB && isPresident,
+        treasurer: IS_KLUB && isTreasurer,
+        secretary: IS_KLUB && isSecretary,
+        ourAdmin: !IS_KLUB && isOurAdminRole(user?.role),
+        platform: !IS_KLUB && isAdminRole(user?.role),
         features: featuresOn,
     }), [club, isPresident, isTreasurer, isSecretary, user?.role, featuresOn]);
 
     const value = useMemo<ClubContextValue>(() => ({
         clubs, club, roles, isPresident, isTreasurer, isSecretary, appOnly,
-        // "Loading" until the first answer, so the guard never decides on an empty list.
-        loading: loading || (isAuthenticated && !loaded),
-        error, select, reload, refresh, access, features,
-    }), [clubs, club, roles, isPresident, isTreasurer, isSecretary, appOnly, loading, isAuthenticated, loaded, error, select, reload, refresh, access, features]);
+        // "Loading" until the first answer, so the guard never decides on an empty list (klub; our build reads none).
+        loading: IS_KLUB && (loading || (isAuthenticated && !loaded)),
+        error, select, reload, refresh, access, features, readOnly,
+    }), [clubs, club, roles, isPresident, isTreasurer, isSecretary, appOnly, loading, isAuthenticated, loaded, error, select, reload, refresh, access, features, readOnly]);
 
     return <ClubContext.Provider value={value}>{children}</ClubContext.Provider>;
 };

@@ -10,9 +10,9 @@
 #   * the app as THE COACH: ☰ › Moj profil trenera (his warnings, a proposal sent) and ☰ › Posebno uvjerenje (his check and
 #     who looked at it, by name).
 #
-#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --srv -- bash bin/e2eTask21ui.sh
+#   PUSH_SEND=0 JOBS=0 bash bin/withLocalServers.sh --app --klub -- bash bin/e2eTask21ui.sh
 #
-# Needs the console's code build on 4973 and the app's web build on 4975 (withLocalServers starts both), the API on 5190.
+# Needs the clubs' console's code build on 4976 (npm run build:klub:code) and the app's web build on 4975 (withLocalServers starts both), the API on 5190.
 # * The CODE PROFILE ONLY. Accounts e2e21u-<run>-*@example.com, the club "E21U <run>". Screenshots in /tmp/nt21/shots.
 # ---------------------------------------------------------------------------
 source $(dirname ${0})"/basicExports.sh" || exit 1
@@ -48,7 +48,7 @@ uidOf(){ Q -N -e "SELECT UserID FROM Users WHERE Email='$(E $1)'"; }
 PW='Proba2026x'
 E(){ echo "e2e21u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt21/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y)
 
@@ -66,9 +66,9 @@ go(){ echo "{\"goto\":\"$1\"}"; }
 shot(){ echo "{\"shot\":\"$SHOTS/$1.png\",\"width\":${2:-390},\"height\":${3:-844}}"; }
 ws(){ echo "{\"wait\":\"$1\",\"timeout\":${2:-15000}}"; }
 cs(){ echo "{\"click\":\"$1\"}"; }
-srvIn(){ echo "{\"size\":[1280,900]},$(go "$SRV/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
+srvIn(){ echo "{\"size\":[1280,900]},$(go "$KLUB/login"),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 appIn(){ echo "$(go "$APP$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
-for u in "$APP" "$SRV"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 
 echo "== run $RUN"
 echo "== 0. an active club: U11 (a minor); Toni its only coach, level 1, no pedagogical competences, no mentor"
@@ -88,20 +88,20 @@ req PUT "/clubs/$C/coaches/$TONI" "$PRES" '{"Level":1,"InRegister":1,"RegisterNu
 req PUT /clubs/active "$TRENER" "{\"ClubID\":$C}"
 
 echo "== 1. THE CONSOLE, the secretary: Uprava › Treneri -- the warning; the panel; pedagogical competences -> it goes"
-STEPS="$(srvIn "$(E taj)"),$(go "$SRV/club/board/coaches"),$(w coaches-screen 30000),$(w "coaches-warning-level1Alone-$TONI-$G11" 30000),$(has "coaches-warning-noCheck-$TONI-$G11" nocheck),$(tx coaches-count-warnings before),$(c "coaches-row-$TONI"),$(w coach-form 20000),$(c coach-form-Pedagogical),$(c coach-form-save),$(pause 1500),$(w coach-panel 10000),$(tx coaches-count-warnings after),$(has "coaches-warning-level1Alone-$TONI-$G11" l1after),$(shot srv-coaches 1280 1300)"
+STEPS="$(srvIn "$(E taj)"),$(go "$KLUB/club/board/coaches"),$(w coaches-screen 30000),$(w "coaches-warning-level1Alone-$TONI-$G11" 30000),$(has "coaches-warning-noCheck-$TONI-$G11" nocheck),$(tx coaches-count-warnings before),$(c "coaches-row-$TONI"),$(w coach-form 20000),$(c coach-form-Pedagogical),$(c coach-form-save),$(pause 1500),$(w coach-panel 10000),$(tx coaches-count-warnings after),$(has "coaches-warning-level1Alone-$TONI-$G11" l1after),$(shot srv-coaches 1280 1300)"
 page "the level-1 warning and 'no check' on U11; ticked and saved, the level-1 warning goes (the count drops)" "[$STEPS]" \
   "(.nocheck == true) and ((.before | tonumber) > (.after | tonumber)) and (.l1after == false)"
 check "the profile now says pedagogical competences" "$(Q -N -e "SELECT Pedagogical FROM CoachProfiles WHERE ClubID=$C AND UserID=$TONI")" "1"
 
 echo "== 2. THE CONSOLE, the secretary: Uprava › Posebna uvjerenja -- 'Nije pronađeno' (the switch is off)"
-STEPS="$(srvIn "$(E taj)"),$(go "$SRV/club/board/background"),$(w background-error 30000),$(tx background-error err),$(has background-secretary-hint hint),$(has background-table table)"
+STEPS="$(srvIn "$(E taj)"),$(go "$KLUB/club/board/background"),$(w background-error 30000),$(tx background-error err),$(has background-secretary-hint hint),$(has background-table table)"
 page "the secretary is told it is not found, and why; no list" "[$STEPS]" "(.err | test(\"Nije pronađeno\")) and (.hint == true) and (.table == false)"
 
 echo "== 3. THE CONSOLE, the president: Toni is missing a check; the dates, 'uredno', Upiši -> the password -> valid"
-STEPS="$(srvIn "$(E pres)"),$(go "$SRV/club/board/background"),$(w background-table 30000),$(w "background-row-$TONI-missing" 20000),$(c "background-row-$TONI"),$(w background-check-form 20000),$(f background-consent "$(day -12)"),$(f background-requested "$(day -11)"),$(f background-issued "$(day -3)"),$(w background-clear 5000),$(c background-clear),$(c background-check-save),$(ws 'input[type=password]' 10000),{\"fill\":\"input[type=password]\",\"value\":\"$PW\"},$(c background-check-save-ok),$(w background-person-status-valid 20000),$(shot srv-background 1280 1300)"
+STEPS="$(srvIn "$(E pres)"),$(go "$KLUB/club/board/background"),$(w background-table 30000),$(w "background-row-$TONI-missing" 20000),$(c "background-row-$TONI"),$(w background-check-form 20000),$(f background-consent "$(day -12)"),$(f background-requested "$(day -11)"),$(f background-issued "$(day -3)"),$(w background-clear 5000),$(c background-clear),$(c background-check-save),$(ws 'input[type=password]' 10000),{\"fill\":\"input[type=password]\",\"value\":\"$PW\"},$(c background-check-save-ok),$(w background-person-status-valid 20000),$(shot srv-background 1280 1300)"
 page "the check recorded behind the step-up: Toni is valid" "[$STEPS]" "true"
 check "one check, dates and 'clear' only, entered by the president" "$(Q -N -e "SELECT CONCAT(COUNT(*), ':', MAX(Clear), ':', MAX(EnteredRole), ':', MAX(IssuedOn)) FROM BackgroundChecks WHERE ClubID=$C AND UserID=$TONI")" "1:1:president:$(day -3)"
-STEPS="$(srvIn "$(E pres)"),$(go "$SRV/club/board/sensitive-log"),$(w sensitive-log-rows 30000),$(tx sensitive-log-rows rows)"
+STEPS="$(srvIn "$(E pres)"),$(go "$KLUB/club/board/sensitive-log"),$(w sensitive-log-rows 30000),$(tx sensitive-log-rows rows)"
 page "Evidencija uvida: the president's look and the check, with Toni's name" "[$STEPS]" "(.rows | test(\"Toni Trener\")) and (.rows | test(\"posebn\"))"
 
 echo "== 4. THE APP, the coach: ☰ › Moj profil trenera (his warnings, a proposal) and ☰ › Posebno uvjerenje (who looked)"

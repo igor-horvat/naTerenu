@@ -25,20 +25,16 @@ The app has three variants (`app/CLAUDE.md` › *The app*), picked by `EXPO_PUBL
 | `development` | Na Terenu Dev, `com.staronaut.naterenu.dev`, channel `development` | TestFlight, Play internal testing (step 7 A); the web app on `app.dev.naterenu.app` | `api.dev.naterenu.app` |
 | `production` | Na Terenu, `com.staronaut.naterenu`, channel `production` | the App Store, Google Play (later); the web app on `app.naterenu.app`, the host printed on the clubs' letters | `api.naterenu.app` |
 
-**Where it stands (2026-11-20):** never released, never deployed. `APPVERSION.txt` says 0.0.1, and
-0.0.1 will be the first version (`CHANGELOG.md`); the work of tasks 02–29 is under `[Unreleased]`
-in `CHANGELOG.md` and in the one `Neobjavljeno` block of `HRCHANGES.md`. **There is no git
-repository, on purpose** ("git later", 2026-11-11; `docs/PLAN.md` §8 decision 6): no `HI:` commit,
-no tag, and the tasks never `git init` or commit. No server home, no store build and no App Store /
-Play record exist; the dev EAS project `@staronauts-team/naterenu-app-dev` does since 2026-12-11 (the
-prod one not yet). **The domain is `naterenu.app`** (registered 2026-12-09, its Route 53 zone made; `docs/PLAN.md`
-§1.5, `docs/GO-LIVE.md` A1): the hosts above are the real names, none of them answers yet. **Before the first store build** task 34 (2026-11-20) moved the bundle
-ids to `com.staronaut.naterenu[.code|.dev]` and the EAS projects to the Expo team `staronauts-team`
-(`BUILD-SCHEMA.md` §4, `docs/PLAN.md` §8 decision 13); nothing was ever registered under the old
-`hr.naterenu.app`. The deploy scripts
-already name the Staronaut box (`api/bin/basicExports.sh`, `app/bin/basicExports.sh`), but its two
-homes are not set up (`api/docs/RUNBOOK-environments.md`). So today a release is steps 1–5, 7 (the
-cable, and the web app from Metro), 8 and 9, and step 9 starts with `git init` the first time.
+**Where it stands (2026-12-23):** released to **dev**, not to prod. **0.0.1** went out on 2026-12-18: the API, the
+console, the site and the web app on the Staronaut box (`api.dev`, `admin.dev`, `dev` and `app.dev.naterenu.app`),
+and Na Terenu Dev 0.0.1 (3) on TestFlight, checked on the phone. **0.0.2** (2026-12-23) needed a new build (the icon):
+the dev home runs API 0.0.2 on DB version 26, and Na Terenu Dev 0.0.2 (4) is built for TestFlight (`PUBLISHNEWdev.md`
+B lists the builds). Git started with `HI: 0.0.1`; the tags are `v0.0.1`, `db-20`, `v0.0.2`, `db-26`.
+
+**Not yet: prod.** Its home, `.env`, database, DNS, vhosts and certificate are ready since 2026-12-18
+(`api/docs/RUNBOOK-environments.md` §1–§4), but nothing is deployed there: it waits for the box's resize to
+`t3.medium` (`docs/GO-LIVE.md` B). The prod EAS project and App Store record don't exist, and Android is deferred
+(owner, 2026-12-17). So today a release is steps 1–9 with **dev** in steps 6 and 7.
 
 ---
 
@@ -46,8 +42,8 @@ cable, and the web app from Metro), 8 and 9, and step 9 starts with `git init` t
 
 ```
 cd ~/_mycode/naTerenu
-cat APPVERSION.txt                   # the version now (0.0.1, never released)
-echo 0.0.2 > APPVERSION.txt          # only after the first release: 0.0.2, 0.1.0 ... (the first release is 0.0.1 as it is)
+cat APPVERSION.txt                   # the version now
+echo 0.0.3 > APPVERSION.txt          # the next one: 0.0.3, 0.1.0 ... (/changes raises it itself when an update is not possible)
 node bin/syncVersion.js              # copies it into api/package.json, the app's package.json and app.json, the console's and the site's package.json
 ```
 
@@ -64,11 +60,7 @@ Ask Claude:
 > /changes
 
 It fills the files below for the version in `APPVERSION.txt`, from the work since the last `HI:`
-commit. There is none yet, so the first `/changes` describes everything under `[Unreleased]` in
-`CHANGELOG.md` and `Neobjavljeno` in `HRCHANGES.md` (tasks 02–29). Until step 9's `git init`, git in
-this folder answers for `~/_mycode`'s own repository (the folder sits inside it, ignored), so the
-first `/changes` reads the work from those two files and the task results in `tasks/done/`, not
-from git. If `APPVERSION.txt` is still the last `HI:` commit's version, the work is an update of it when one is possible:
+commit (the last one is `HI: 0.0.2`, 2026-12-23). If `APPVERSION.txt` is still the last `HI:` commit's version, the work is an update of it when one is possible:
 
 | `APPVERSION.txt` | last commit | written as | commit message |
 |---|---|---|---|
@@ -122,8 +114,10 @@ npm run build:web                             # the web app: export + scripts/po
 
 ```
 cd ~/_mycode/naTerenu/app/src/naTerenuSrv
-npm run build:dev                             # the console: typecheck + the build that ships
-grep -c react-native dist/assets/*.js; ls dist/.htaccess   # 0 on every line, and the file is there
+npm run build:dev                             # our admin's console: typecheck + the build that ships (dist/)
+npm run build:klub:dev                        # the clubs' console, the same source (dist-klub/, task 75)
+grep -c react-native dist/assets/*.js dist-klub/assets/*.js; ls dist/.htaccess dist-klub/.htaccess   # 0 on every line, both files there
+bash bin/checkSrvBundle.sh dist dev staff && bash bin/checkSrvBundle.sh dist-klub dev klub   # each build's API, mark and routes (task 76)
 ```
 
 ```
@@ -235,7 +229,7 @@ reaches a server: the missing transforms, in order, then the procedures.
 
 ```
 cd ~/_mycode/naTerenu/api
-cat mysql/currentDBversion.txt                     # what the code needs (now 26)
+cat mysql/currentDBversion.txt                     # what the code needs (now 34)
 echo "SELECT MAX(Version) FROM VersionDB;" | bash bin/connectToDB.sh   # what naTerenu_code has
 bash bin/importInDBFromFile.sh -f mysql/transform/verN_to_verN+1.sql   # each missing one, in order, the local API stopped
 #   each import ends "done", then "database version now N": the next one is verN_to_verN+1 of that N
@@ -257,44 +251,49 @@ database (the rehearsal, a task's DB spec) brings its own throwaway MySQL; `crea
 ## 6. The server: the API first, then the console, the site and the web app
 
 The order is fixed. **The API first** (its procedures, then its code): the console's admin routes
-and the CORS origins of the three static builds travel in the API, and an app build or update that
+and the CORS origins of the static builds (both consoles since task 75) travel in the API, and an app build or update that
 needs something new from the API fails on that call until the API is there. **A new legal version**
 (privacy, terms, cookies or the DPA summary changed): the site first, then the API, or the app asks
 people to accept a text the site does not show yet (`app/bin/CheckLegalVersions.sh`). One command
-ships the four archives, in that order, to the dev home:
+ships the five archives, in that order, to the dev home:
 
 ```
 cd ~/_mycode/naTerenu/api
-bash bin/exportVersionToAWSgen.sh                                # -> DEV  (~/naTerenu_dev/exports): api_, srv_, web_, appweb_ archives
+bash bin/exportVersionToAWSgen.sh                                # -> DEV  (~/naTerenu_dev/exports): api_, srv_, klub_, web_, appweb_ archives
 printf 'prod\n' | TARGET=prod bash bin/exportVersionToAWSgen.sh  # -> PROD (~/naTerenu_prod/exports); 'prod' typed for you
 ```
 
 `DRY_RUN=1` builds and packs without uploading (checked for dev and prod on 2026-11-13, task 27);
-`API_ONLY=1`, `SKIP_SRV=1`, `SKIP_WEB=1`, `SKIP_APPWEB=1` leave parts out. A front end alone:
+`API_ONLY=1`, `SKIP_SRV=1`, `SKIP_KLUB=1`, `SKIP_WEB=1`, `SKIP_APPWEB=1` leave parts out (task 76 checked the five for dev
+and prod with `DRY_RUN=1`, 2026-12-23). A front end alone:
 
 ```
 cd ~/_mycode/naTerenu/app
-TARGET=dev bash bin/exportSrvToAWSgen.sh           # the console  -> admin.dev.naterenu.app
+TARGET=dev bash bin/exportSrvToAWSgen.sh           # our admin's console -> admin.dev.naterenu.app
+TARGET=dev bash bin/exportSrvToAWSgen.sh --klub    # the clubs' console  -> klub.dev.naterenu.app (task 76)
 TARGET=dev bash bin/exportWebToAWSgen.sh           # the site     -> dev.naterenu.app
 TARGET=dev bash bin/exportAppWebToAWSgen.sh        # the web app  -> app.dev.naterenu.app
 ```
 
 On the server, in that home: `api/ORDERTODO.md` (prepare, secrets, a transform
-`ver<N>_to_ver<N+1>.sql` before the procedures, procedures, run), then the three front ends, in
-this order:
+`ver<N>_to_ver<N+1>.sql` before the procedures, procedures, run), then the front ends, in
+this order (both consoles with the same script: `--klub` deploys only into klub's docroot, and each refuses the other's archive):
 
 ```
 cd ~/naTerenu_dev                                  # ~/naTerenu_prod for production: prod_ in the names below
 bash bin/deploySrvVersion.sh "$(ls -t exports/srv_dev_*.tar.bz2 | head -1)"
+bash bin/deploySrvVersion.sh --klub "$(ls -t exports/klub_dev_*.tar.bz2 | head -1)"
 bash bin/deployWebVersion.sh "$(ls -t exports/web_dev_*.tar.bz2 | head -1)"
 bash bin/deployAppWebVersion.sh "$(ls -t exports/appweb_dev_*.tar.bz2 | head -1)"
 ```
 
 Check: `https://api.dev.naterenu.app/api/v1/check/health` says
 `{"ok":true,"db":"ok","jobs":"ok","daily":"ok"}`; the site's `/` and a club's `/k/<slug>`; the web
-app's `/k/<slug>/upis` on a phone; sign in to the console. The first time:
+app's `/k/<slug>/upis` on a phone; sign in to both consoles (a president at `klub.dev.naterenu.app`, our admin at
+`admin.dev.naterenu.app`). **klub's first time on this box** (task 76): `api/docs/RUNBOOK-environments.md` §4b, before
+the release that ships it (DNS, vhosts, the certificate, klub's first deploy, then the release, the phone last). The first time (dev done 2026-12-18, prod still to come):
 `api/docs/RUNBOOK-environments.md` (§0 room on the box, §1 DNS, §2 SES and the buckets, §3 the
-homes, their `.env` and the field-encryption key, §4 vhosts and certificates, §5 the first deploy,
+homes, their `.env` and the field-encryption key, §4 vhosts and certificates (§4b klub on a running box), §5 the first deploy,
 §6 cron and backups, §7 the uptime check), then `docs/GO-LIVE.md` B. Dev first, always; prod after
 the same checks. **Never print claim-code letters from dev, or before the domain and the app host
 are live**: the app host is printed on them (PLAN §1.5).
@@ -307,9 +306,8 @@ Three ways, by what changed:
   Code build talks to the API on the Mac (`cd ~/_mycode/naTerenu/api && npm run start:dev`, port
   5190), the phone on the same Wi-Fi. The web app from the same Metro: `npm run web` (`UPUTE.md` §4).
 - **A. A new build to TestFlight / Play internal** (a native change, or a new version for the
-  testers): `PUBLISHNEWdev.md` A. Only once task 34 has set the final bundle id, the dev EAS project
-  and the dev app's records exist (*Waiting for you* › 7, items 1–3; `PUBLISHNEWdev.md` C) and the
-  API is on the dev server (step 6).
+  testers): `PUBLISHNEWdev.md` A, after the API is on the dev server (step 6). For iOS everything it needs exists
+  since 2026-12-18 (the bundle id, the dev EAS project, the App Store Connect record); Android is deferred.
 - **B. An update over the air** (JS, translations, images only; `APPVERSION.txt` not raised): *A
   fix over the air* below, the short list `PUBLISHNEWdev.md` B.
 
@@ -363,27 +361,16 @@ F) and real mail (locally every mail is only logged in the API's terminal).
 
 ## 9. Save it in git
 
-**Once it has a repository: after the store builds and the phone checks, never before**
+**After the store builds and the phone checks, never before**
 (`~/_mycode/_docs/BUILD-SCHEMA.md` §3, "When the commit comes"): `eas build` writes the raised build numbers
 (`buildNumber`, `versionCode`) into `app/src/naTerenuApp/app.json` (`appVersionSource: "local"`), and they go
 into this commit, so `git diff` on that file shows only them. `APPVERSION.txt` was raised before the builds.
 An update is the other way round: its commit comes first, then it is published from the clean tree.
 
-**The first time: `git init`.** Na Terenu gets its repository "later" (decided 2026-11-11;
-`docs/PLAN.md` §8 decision 6), and only you make it. Until then **no git command here is Na
-Terenu's**: the folder sits inside `~/_mycode`'s repository, which ignores it, so `git add -A` would
-stage `~/_mycode`'s own changes and the commit would land there. `bin/tagVersion.sh` refuses unless
-git's top level is this folder ("No repository of its own yet"). So:
+**Na Terenu has its own repository** since `HI: 0.0.1` (before that, git here answered for `~/_mycode`'s). Only you
+commit. `bin/tagVersion.sh` still refuses unless git's top level is this folder.
 
-```
-cd ~/_mycode/naTerenu
-git rev-parse --show-toplevel                # before: …/_mycode (the parent's repository)
-git init -b main                             # the first time only
-git rev-parse --show-toplevel                # now it must say …/_mycode/naTerenu; if not, stop
-git config user.email                        # the identity every ~/_mycode repository commits with
-```
-
-Then, every release:
+Every release:
 
 ```
 cd ~/_mycode/naTerenu
@@ -485,9 +472,8 @@ say it is that version: the gate would let it through and the server would recor
   `app.json`.
 - If `APPVERSION.txt` has already moved on (an API, console or site release), do not publish from
   that tree: check out the store build's commit (`git checkout v<version>`, the tag step 9 made; or
-  expo.dev › the project › Builds › the build › *Commit*) and branch from there. Before `git init`
-  there is no such commit: put the build's version back into `app.json` for the publish, then
-  `npm run sync-version`.
+  expo.dev › the project › Builds › the build › *Commit*) and branch from there. (0.0.1 (3) was built before git: its commit is `v0.0.1`. 0.0.2 (4) shows
+  `HI: 0.0.1` on expo.dev, but its commit is `v0.0.2`: `PUBLISHNEWdev.md` B.)
 - Write the update as **"0.0.1 update 1"** (`/changes`, step 2): `CHANGELOG.md`
   `## [0.0.1 update 1]`, the app's `assets/changelog.json` its own entry on top
   (`"version": "0.0.1", "update": 1`; NOVOSTI titles it "v0.0.1, ažuriranje 1" and keeps "Ova
@@ -627,12 +613,12 @@ this was the whole of `ORDERTODO.md`; it is kept here as it was (task 29 changed
 pointers to the old root release runbook, which is now `PUBLISHNEWdev.md` B and C). Tick and
 delete what is done; a task that needs something from you adds its own part at the bottom. The
 outside steps live in `docs/PLAN.md` §10 and, in the order to do them, `docs/GO-LIVE.md`; the server
-deploy in `api/docs/RUNBOOK-environments.md` (written, not run). The release steps are the agenda
+deploy in `api/docs/RUNBOOK-environments.md` (dev done 2026-12-18, prod not). The release steps are the agenda
 above (1–9).
 
-**State 2026-11-13 (task 27): the first version (PLAN Phase 1, tasks 02–27) is BUILT and NOT DEPLOYED.** It was rehearsed
+**State 2026-12-23: the first version (PLAN Phase 1, tasks 02–27) is RELEASED TO DEV (2026-12-18), NOT TO PROD.** It was rehearsed
 end to end on the Mac from a fresh database (`docs/REHEARSAL.md`). **Everything left before the pilot club goes live, in
-order, is `docs/GO-LIVE.md`**; the server's steps are `api/docs/RUNBOOK-environments.md` (written, not run); section 29
+order, is `docs/GO-LIVE.md`**; the server's steps are `api/docs/RUNBOOK-environments.md` (dev done, prod not); section 29
 below is task 27's own list.
 
 **Its numbers are its own.** A "section 2", "§7" or "(§28)" inside this part, and the
@@ -665,18 +651,14 @@ two clubs "E2E <run> A / B", a small contract PDF under `api/uploads/`), beside 
 a clean database: `cd api && printf 'YES\n' | bash bin/createTablesInDB.sh && bash
 bin/saveProceduresInDB.sh` (it prints new demo logins).
 
-## 3. `~/_mycode/_docs/PORTS.txt`
+## 3. `~/_mycode/_docs/PORTS.txt` — DONE (2026-12-23)
 
-Change these naTerenu rows from "reserved, not built" to built:
-- the **API**, **5190** (code); 5191 (dev) and 5192 (prod) are in the config but not deployed;
-- **srv**, **5973** (Vite dev) and **4973** (preview), since task 03.
+Every naTerenu row says built, dev says deployed (2026-12-18) and prod not deployed.
 
-- **web**, **5974** (Vite dev) and **4974** (preview), since task 04.
-- the **App** (Metro, also `npm run web`), **8095**, since task 05.
+## 4. On the server — dev DONE (2026-12-18), prod still to deploy (`api/docs/RUNBOOK-environments.md`)
 
-- the **App's web build preview**, **4975**, since task 06 (`npm run preview:web`).
-
-## 4. Later, on the server (nothing is carried out; `api/docs/RUNBOOK-environments.md`)
+Left for prod: the box's resize to `t3.medium`, SES production access, the first deploy, cron and the uptime check
+(`docs/GO-LIVE.md` B). The list as it was written:
 
 - The domain first (section 1 above), then DNS, SES for it (production access for prod: slips and
   reminders go to any parent), the buckets `staronaut-naterenu` and `staronaut-naterenu-dev` with
@@ -714,12 +696,12 @@ changed `ClubRoleRemove`; it is already imported into `naTerenu_code`).
 
 ## 6. The site (task 04): what you fill in
 
-Everything below is a placeholder today. Nothing is deployed (`app/bin/exportWebToAWSgen.sh` is
-written, not run).
+What is still a placeholder below is live on dev as it is (the site is on `dev.naterenu.app` since 2026-12-18); fill it
+in before prod.
 
 1. **The name and the contact e-mail**: `app/src/naTerenuWeb/src/site.ts`. `BRAND_NAME` ("Na
-   Terenu", not checked: section 1), `CONTACT_EMAIL` (`info@naterenu.app`: the domain is registered,
-   but no mail is received there yet: RUNBOOK §2; "Prijavite klub" is a mailto to it until task 07).
+   Terenu", not checked: section 1), `CONTACT_EMAIL` (`info@naterenu.app`: an inbox in myMails
+   since 2026-12-18, RUNBOOK §2d; "Prijavite klub" is a mailto to it until task 07).
    Changing the name there changes every page, the titles and `index.html`.
 2. **The store links**: `STORES` in the same file, once the app is listed. Until then the two
    buttons show disabled with "uskoro".
@@ -1950,7 +1932,7 @@ scripts); no store build exists, so no phone loses an update.
    build: the fingerprint hashes `eas.json`, so a later edit cuts that build off from every update. Never an empty string.
    **Dev's DONE 2026-12-17**: `ascAppId` 6848823202 (and `iosAppId` in `app.config.js`); prod's comes with its record.
 4. **Nothing to deploy for it today**: the API's `APP_IDS` (`api/src/configs/hosts.ts`) is a constant no route reads yet, and
-   the site's and the web app's `.well-known` files carry the new ids from their next build (nothing is deployed). The
+   the site's and the web app's `.well-known` files carry the new ids since the first deploy (dev, 2026-12-18). The
    placeholders in `app/src/naTerenuWeb/appLinks.json` (Team ID, SHA-256) are unchanged: item 8's item 1.
 5. **Outside this folder, not changed** (the tasks write only in `naTerenu/`): `~/_mycode/_docs/BUILD-SCHEMA.md` §5 and §6 still
    say "`hr.naterenu.app` → `com.staronaut.naterenu` (task 34)" and "guard's name + `environment`: task 34": mark them done.
@@ -3166,3 +3148,532 @@ What changed: `CHANGELOG.md` › "Task 74".
 6. **Not done, as the plan says** (what is left for racket clubs after tasks 69–74): the public draw on the site, Americano and
    Mexicano for padel, results from tournamentsoftware for HTS tournaments, the entry fee and court prices paid by card (Phase 2),
    the public booking link (Phase 5), doubles on the ladder, a ladder or a tournament across clubs.
+
+## 66. The clubs' console on its own address: the server's side (tasks 75, 76): what you do
+
+Task 75 split the console into two builds of one source: **klub** (`klub.naterenu.app`, dev `klub.dev.naterenu.app`) for a
+club's board and **admin** (`admin.naterenu.app`) for us. Task 76 wrote the server's side and the site's link; **none of it is
+on the box yet**. What changed: `CHANGELOG.md` › "Task 76" and "Task 75".
+
+1. **On the box, in this order**: `api/docs/RUNBOOK-environments.md` **§4b "Adding klub to a running box"**, every step a block
+   to paste with its expected output: (1) the two A records in Route 53 (CloudShell), (2) the two vhosts (`noindex`, an existing
+   file never overwritten), (3) the certificate `naterenu.app` expanded to eleven names, the nine old ones checked first, (4)
+   klub's first dev deploy (`TARGET=dev bash bin/exportSrvToAWSgen.sh --klub` on the laptop, the three scripts lifted out of the
+   archive on the box, `bash bin/deploySrvVersion.sh --klub …`), (5) the release (the API with klub's CORS and links, both
+   consoles, the site, the web app; since tasks 77–84 with the transforms 27–34), (6) the read-only check and its table, (7) last the phone's update
+   (`PUBLISHNEWdev.md` B). Until (5) the board works at `admin.dev.naterenu.app` as today.
+2. **The archives**: `api/bin/exportVersionToAWSgen.sh` ships five (`api_`, `srv_`, `klub_`, `web_`, `appweb_`; `SKIP_KLUB=1`
+   leaves klub out). `app/bin/exportSrvToAWSgen.sh --klub` builds and ships klub alone. Every console archive carries `TARGET` and
+   `CONSOLE` (staff | klub) and `bin/checkSrvBundle.sh`, which the export AND the deploy run on the bundle: its own environment's
+   API and no other's, its build's mark (`naterenu-console:klub` / `:staff` in the bundle, `data-console` on the page) and, for
+   klub, none of our admin's routes. The deploy refuses the other console's archive, a docroot of the other console, the other
+   environment's archive, and an archive made before task 76 (no `CONSOLE`); rollbacks are unaffected (each console has its own
+   backups, `srvbackups/` and `klubbackups/`).
+3. **The site**: "Prijava za upravu kluba" in the header and the footer opens klub (dev's site → `klub.dev.naterenu.app`, prod's →
+   `klub.naterenu.app`; locally the klub console on 5975, from the preview 4976). No link to our admin's console anywhere public.
+4. **Choices made for you, easy to change**: one deploy script with `--klub` (not a copy); both consoles `noindex`; the
+   certificate stays ONE lineage with eleven names (not a second certificate); prod's klub vhost and certificate come now, its
+   first deploy with prod's first deploy; `api/bin/uptimeCheck.sh` unchanged (it watches the API and the web app, no console);
+   `docs/legal/` unchanged (the DPA draft names no console address), so no legal version was raised.
+
+## 67. One payment for several children, instalments and credits (task 77): what you do
+
+PLAN §7 Phase 2's first money task, built before card payments (`docs/PLAN.md` §4.22, new; notes in §4.3, §4.5, §4.14; §6, §7,
+§11): **slips, the bank and cash only, no card**. A parent makes **one slip for open charges of several children** in one club
+(the app's Članarine › **Zajednička uplatnica**: one amount, one reference `HR01 0-<YYYYMM>-<No><K>`, one barcode; each charge keeps
+its own reference). The statement's line with that reference **closes its charges with no click** when the amount is exact; a smaller
+amount is spread oldest due first, a larger one leaves a credit, and the treasurer sees the split per child before **Prihvati
+obiteljsku uplatu**. The treasurer or the president **splits a charge into 2–12 instalments** with dates that add up to the cent
+(reminders and debts follow the parts); a payer may **ask for instalments** (Članarine › child › Više › **Plaćanje na rate**), the club
+decides. **Credits**: from an overpayment or a charge cancelled into the credit (**Otkaži u pretplatu**); used on the next charge,
+**paid back** (cash = an isplatnica in Blagajna; bank = the order prepared with its barcode, **never sent**: paid when the
+statement's outgoing line arrives) or **moved to a brother or sister** only with a common payer's agreement (who, how, when: logged
+and audited). **Family cash** (Klub › member › Naplati gotovinu › **Naplata za cijelu obitelj**, and the console's card): one entry,
+one confirmation. **DB version 27** (`api/mysql/transform/ver26_to_ver27.sql`). What changed: `CHANGELOG.md` › "Task 77".
+
+1. **Bring `naTerenu_code` to 27** (agenda step 5; first 21–26, items 60.1–65.1, if it is not there yet; the local API stopped
+   across the two steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver26_to_ver27.sql    # -> "database version now 27"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   Six new tables (`FamilySlips`, `FamilySlipCharges`, `PaymentGroups`, `InstalmentRequests`, `CreditRefunds`, `CreditTransfers`),
+   the charges' instalment columns and kinds `refund` / `transfer_out` / `transfer_in`, `Payments.GroupID` (the transaction's unique
+   key now also by member), the statement lines' family columns, `TreasuryEntries.Source` `refund`, the treasury type `out` `refund`
+   ("Povrat preplate članu"), the alerts `instalment_asked` / `instalment_decided`, and the views `MemberCredits`, `MemberLedger`,
+   `SlipCharges` replaced. Nothing existing changes meaning. Tried on a throwaway MySQL (2026-12-27): HEAD's `tables/` (DB 26, 166
+   tables and views), then the transform twice = a fresh build of today's `tables/` (172, `mysqldump --no-data` the same; the second
+   run changed nothing).
+2. **Nothing is added to `naTerenu_code`** (no demo data for this task). To try it: a parent of **two children in one club** with
+   open charges that have a reference (in the console add a second child with the same parent's contact as the payer, issue a charge
+   to both: Članarine › Obračun or the card's Novo terećenje), and the club's bank account (Postavke kluba › Žiro računi).
+3. **Try it**: `UPUTE.md` §6 "Zadatak 77". The app's part is JavaScript only (**the fingerprints are the same as before**: iOS
+   `1a68b1d9…`, Android `3ff16135…`): it can go over the air, **after the API** (an older app keeps working on the new API: it simply
+   has no family row). The whole story runs in the rehearsal's new **R29** "Obitelj: zajednička uplatnica, rate, pretplata"
+   (`bash api/bin/rehearsal.sh`; "Na kraju" is now R30).
+4. **The dev server**: the same transform at the next deploy, before the procedures and with the API stopped (`api/ORDERTODO.md`'s
+   ladder has the line). Then the API, both consoles (the screens are new in klub's: Članarine › **Zahtjevi za rate**, **Pretplate**, the
+   card's **Plaćanje na rate**, **Otkaži u pretplatu**, **Povrat pretplate**, **Prijenos pretplate bratu ili sestri**, **Naplata za
+   cijelu obitelj**; Izvadci › **Prihvati obiteljsku uplatu**, the outgoing line's **Povrat pretplate…**), the web app, last the phone's
+   update (`PUBLISHNEWdev.md` B).
+5. **Ask the accountant**: `docs/ACCOUNTANT-questions.md` **section I** (questions 29–33: a refund as an expense or less income, the
+   isplatnica as its document, the transfer between siblings, one entry for a family payment, a credit of a member who left). Until
+   the answer the refund is the expense type **"Povrat preplate članu"** (`api/mysql/defaultData/treasuryTypes.sql`, row `refund`): the
+   answer changes only that row (and the books' column it falls in).
+6. **Choices made for you, easy to change**:
+   - **The family slip** takes 2–30 open charges with a reference, of one club, that the asker pays for (own, a full guardian, a named
+     payer); its reference is member number 0 (never a member) with the slip's number from 10000 in the club. A charge paid, changed or
+     cancelled alone makes the slip "changed": the app says which and offers **Napravi novu uplatnicu**. Two charges of one child may
+     share a slip too. The row shows on Članarine only when one club has two or more open charges on the list.
+   - **The order of spreading** a smaller amount: the oldest due date first, then the charge's number. **The credit of a larger
+     amount** goes to the member the treasurer picks, by default the one of the slip's oldest charge.
+   - **Instalments add up to the charge's full amount**; what was already paid moves onto the first parts; the split charge is closed
+     as "Podijeljeno na N rata"; parts are plan numbers 9000–9999 of their period. Only a plan's fee or an opening debt is split (not a
+     court, a lesson or an entry fee, nor a part again). A payer's request sits under the child's Članarine › Više › Plaćanje na rate;
+     its alert `instalment_asked` (to the treasurer and the president) opens nothing in the app (they decide in the console).
+   - **Cancel into the credit**: what was paid of the charge (or of all its parts) becomes the member's credit; the parts are cancelled
+     with it.
+   - **A bank refund** is linked to the statement's outgoing line by itself when exactly one prepared refund has the same amount (and
+     the same IBAN, when both have one); otherwise **Povrat pretplate…** on the outgoing line in Izvadci. A cash refund is an
+     isplatnica at once. Never more than the credit.
+   - **A transfer to a sibling**: the same club and a common payer; who agreed (a common payer), how (osobno, telefonom, e-poštom,
+     porukom) and when are kept and audited.
+   - **The family cash confirmation** (and the family payment's PDF) is for **a payer of every child on it**, and its mail goes only to
+     them: a parent who pays for one child only sees each child's own payment line, not the family's confirmation.
+   - **The word**: "pretplata" in the app and the console (the word they already used for a credit), "preplata" only in the treasury type's
+     name, which the accountant's answer may change.
+   - **The club's export** has two new files at its end (`povrati-preplata`, `prijenosi-preplata`), so no earlier file's number moved.
+7. **Not done, as the plan says**: card payments and refunds by card (Phase 2, tasks 28–29 of PLAN §11), sending money from the
+   app (never), automatic sibling discounts, a credit moved between clubs, interest or a fee on instalments.
+
+## 68. The membership card, QR check-in and attendance with no signal (task 78): what you do
+
+PLAN §7 Phase 2's "QR membership card, QR check-in, real offline attendance" (`docs/PLAN.md` §4.23, new; notes in §1.6, §4.8, §6, §7, §9
+question 30, §11 row 34). A member and a parent have ☰ › **Članska iskaznica** in the app: the card with a QR code that changes every
+30 seconds (a screenshot stops working in about two and a half minutes; the code names only the card's random ref: no name, no OIB, no
+health data), opening with no signal ("Osvježeno prije N min"). For a child without a phone a **printed card** ("Luka P.", the club, a
+fixed code; printing again cancels the old one), from the app or the console's member page. The coach's sheet has **Skeniraj
+iskaznice**: card after card without a tap, a big yes / no with a vibration, each yes a tap on the sheet; the fee only as a small word
+for those who see it on the roster. **Danas keeps today's sheets and their card lists on the phone**, so the sheet and the scan work with
+no signal and are sent once; when two coaches mark one child the later mark wins and both are in the log. **DB version 28**
+(`api/mysql/transform/ver27_to_ver28.sql`). What changed: `CHANGELOG.md` › "Task 78".
+
+1. **Bring `naTerenu_code` to 28** (agenda step 5; first 27, item 67.1, if it is not there yet; the local API stopped across the two
+   steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver27_to_ver28.sql    # -> "database version now 28"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   One new table (`MemberCards`), `Attendance.Via` / `ScanMark`, `AttendanceChanges.Outcome` / `Via` / `PrevByUserID` / `PrevByName` /
+   `PrevMarkedAt`, each with a default that is what every older row was (a tap, changed). Nothing existing changes meaning. The cards
+   need the field key (`FIELD_ENCRYPTION_KEY` in `api/.env`, which the code profile has since task 02): without it the API answers
+   117516 and makes no card.
+2. **Nothing is added to `naTerenu_code`** (no demo data: a card is made the first time its holder opens Članska iskaznica).
+3. **Try it**: `UPUTE.md` §6 "Zadatak 78" (two devices: the parent's card on one, the coach's phone scanning). The app's part is
+   JavaScript only, with two pure-JS packages (`qrcode`, `@noble/hashes`): **the fingerprints are the same as before** (iOS `1a68b1d9…`,
+   Android `3ff16135…`), so it can go over the air, **after the API** (an older app keeps working: it sends no `Via` and reads none).
+   The whole story runs in the rehearsal's new **R30** "Članska iskaznica i dolazak skeniranjem" (`bash api/bin/rehearsal.sh`; "Na
+   kraju" is now R31).
+4. **The dev server**: the same transform at the next deploy, before the procedures and with the API stopped (`api/ORDERTODO.md`'s
+   ladder has the line). Then the API, both consoles (klub's member page has the new **Članska iskaznica** panel), the web app, last
+   the phone's update (`PUBLISHNEWdev.md` B).
+5. **Decide: a sound at check-in.** The task asked for "a sound"; there is none, because a sound needs a native module (`expo-audio`)
+   and so a new store build (the fingerprint changes; the task allowed no new native module). Until then the yes / no is a vibration
+   (short, two short, long) and the big words, which VoiceOver / TalkBack read at once. If you want the sound: `pnpm add expo-audio` in
+   `app/src/naTerenuApp`, two short sounds in `assets/`, `signal()` in `components/CardScanner.tsx` plays them, then a new version and
+   build (`~/_mycode/_docs/BUILD-SCHEMA.md` §3). PLAN §9 question 30.
+6. **At the next store build** (not before: it changes the fingerprint), the camera's permission text in `app/src/naTerenuApp/app.json`
+   (both `cameraPermission` lines) could name the cards too: today it says "…za skeniranje QR koda s pisma kluba i kada sami snimate
+   sliku profila." Suggested: "Na Terenu koristi kameru za skeniranje QR koda s pisma kluba i članskih iskaznica na treningu te kada
+   sami snimate sliku." The app's own page before the camera already says it ("Kamera se koristi za skeniranje članskih iskaznica na
+   treningu.").
+7. **Choices made for you, easy to change**:
+   - **The code's window**: 30 seconds; a code is taken from four windows back to two ahead (`api/src/modules/core/cards/cardRules.ts`
+     `PAST_WINDOWS`, `FUTURE_WINDOWS`, the app's twin `utils/cardCode.ts`). Shorter makes a screenshot die sooner but punishes a
+     coach's phone whose clock is off.
+   - **A MAC with the card's own key, not a public-key signature**: the check is the coach's alone and the QR stays small. The
+     coach's phone gets the keys of the sheet's members only (the list it may take), the holder's phone its own cards' keys.
+   - **The photo stays on the holder's phone** (never sent, the club keeps none): so no consent purpose and no storage.
+   - **The fee on the check-in list** is the roster's: a coach the state of their own groups' members, the president and the
+     secretary "duguje / ne duguje"; never an amount, never in the big answer or the vibration.
+   - **Offline**: Danas, opened with a signal, keeps today's sheets (up to six) and their card lists; a list opened 4 hours ago is
+     still used (it says how old it is). A card cancelled after the coach's list was read is still taken until the list is read again.
+   - **Two coaches**: the later tap wins by when it was tapped (not when it arrived); the one that lost is in Promjene evidencije, once,
+     with both names. In the rehearsal the "second coach" is the secretary (the board may take any sheet).
+   - **A printed card** names "Luka P." (first name, surname's first letter), the club, the groups, the season and its number; it is
+     printed by own / full guardians and the board, never by a helper. A member who left gets no new card (118188).
+   - **No scanner on the web build** (the sheet is ticked by hand there); no screen brightness while the code shows.
+8. **Not done, as the plan says**: the sound (5), tickets and gates (Phase 4), a card shown at another club, the keys in the keychain.
+
+## 69. Matches, squads, lineups and statistics (task 79): what you do
+
+PLAN §7 Phase 3's "Matches: fixtures and results, squads and lineups with the medical block, live score, player stats" (`docs/PLAN.md`
+§4.24, new; notes in §4.7, §4.11, §4.17, §6, §7, §9 question 31, §11 row 45). In a club with a team sport (football, futsal, handball,
+basketball, volleyball, water polo, or another team sport as a plain list) an event of the kind Utakmica has **Termin › Utakmica**:
+- home / away, the competition and the periods;
+- **Sastav** from those who answered "Dolazim", with no place for a player whose certificate is expired or missing on the day;
+- **Pošalji poziv** with the gathering time;
+- **Postava** by sport, shown to the players when the coach says;
+- **Zapisnik uživo** (goals, cards, substitutions, periods, Poništi; one person at a time; it works with no signal);
+- Rezultat rukom and **Podijeli izvještaj** (a child named only with the `results_names` consent, else the shirt number).
+
+"Klub" ☰ › **Utakmice** and the console's **Utakmice** have the season (appearances, minutes, goals, cards; for children under 12 no
+ranking and no goals by name), the CSV, the season's fixtures from a CSV, and the age limit. Results are entered by hand; COMET comes
+later. **DB version 29** (`api/mysql/transform/ver28_to_ver29.sql`). What changed: `CHANGELOG.md` › "Task 79".
+
+1. **Bring `naTerenu_code` to 29** (agenda step 5; first 27 and 28, items 67.1 and 68.1, if they are not there yet; the local API
+   stopped across the steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver28_to_ver29.sql    # -> "database version now 29"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   It only adds:
+   - three tables (`TeamMatches`, `TeamMatchPlayers`, `TeamMatchEvents`);
+   - `Clubs.MatchStatsMinAge` (12);
+   - the alert types `match_called` and `match_result`;
+   - the sensitive-data log's context `squad`.
+
+   Nothing existing changes meaning: an old match stays a plain event until a coach opens its Utakmica.
+2. **Nothing is added to `naTerenu_code`.** The demo's two U11 matches (`mysql/defaultData/demoMatches.sql`) come only with a fresh
+   seed on a throwaway database, and `naTerenu_code` is never re-seeded. To try it on your own accounts, a coach makes an event of the
+   kind Utakmica (`UPUTE.md` §6 "Zadatak 79" says how).
+3. **Try it**: `UPUTE.md` §6 "Zadatak 79" (the coach's phone for the squad and the taps, a parent's phone or the web app for the live
+   score, the console for the import and the season). The app's part is JavaScript only, with no new package: **the fingerprints are
+   the same as before** (iOS `1a68b1d9…`, Android `3ff16135…`), so it can go over the air, **after the API** (an older app sees a match
+   as the plain event it was). The whole story runs in the rehearsal's new **R31** "Utakmica momčadi" (`bash api/bin/rehearsal.sh`; "Na
+   kraju" is now R32).
+4. **The dev server**: the same transform at the next deploy, before the procedures (`api/ORDERTODO.md`'s ladder has the line). Then
+   the API, both consoles (klub's menu has the new **Utakmice**), the web app, and last the phone's update (`PUBLISHNEWdev.md` B).
+5. **Decide: the age limit** (PLAN §9 question 31). Built as the plan recommends:
+   - under **12** no ranking and no goals per child shown to other families or published;
+   - a club can only raise the limit (12–18, Utakmice › Dobna granica in the console, the president or the secretary);
+   - a family always sees its own child's goals.
+
+   To change the default: `STATS_MIN_AGE_DEFAULT` in `api/src/modules/core/teamMatches/teamMatchRules.ts`, the default of
+   `Clubs.MatchStatsMinAge` (a transform), and the texts that say "12".
+6. **Ask the lawyer**: `api/docs/DATA-rights.md` question 10 asks whether a match squad's rows may stay with the club's season record
+   after the member left and the guardian erased their account, and for how long. Also: is the `results_names` consent the right
+   basis for naming a child in the shared report?
+7. **Choices made for you, easy to change**:
+   - **The medical block on every team sport** (`medicalBlock` in `teamMatchRules.ts`: the six and the plain list): a certificate
+     expired or missing on the match day keeps the player out of the squad; one running out is still valid.
+   - **Who picks**: the president, the secretary and a coach of the event's groups. **Who taps**: those, plus a team manager of the
+     group. **One scorer at a time**: the first tap claims the match, another phone is refused until it takes over (Preuzmi zapisnik).
+   - **The sizes by sport**:
+     - the squad: football 23, futsal 14, handball 16, basketball 12, volleyball 14, water polo 15;
+     - the starters and the positions: PLAN §4.24 step 3;
+     - the shirt numbers: 1–99 (basketball from 0, water polo 1–15).
+   - **The lineup's visibility**: by hand, at once, at the gathering time or at the start. A lineup shown before it is whole is refused.
+   - **The call** goes as a push, or as a mail to whoever has no phone with the app. A player taken off after the call gets
+     "Promjena sastava".
+   - **A result typed by hand** (in the app or the console) wins over the taps until it is cleared ("Vrati na zapisnik").
+   - **The fixtures CSV**:
+     - the headers: Datum, Vrijeme, Protivnik, Domaćin (D / G / N), Mjesto, Natjecanje, Okupljanje, Trajanje, in Croatian or English,
+       `;` or `,`, at most 200 lines;
+     - a file with one wrong line makes nothing;
+     - a line already in the calendar is skipped.
+   - **The console's list** shows the last 180 and the next 220 days.
+   - **Nothing of a match is on the site.**
+8. **Not done, as the plan says**:
+   - COMET (§11 row 46);
+   - a player's own season page;
+   - the lineup drawn on a pitch;
+   - a match report PDF;
+   - the federation's match sheet;
+   - minutes from the substitutions in sports without a running clock.
+
+## 70. Votes 1: the statute's rules, decision types and the voter roll (task 80): what you do
+
+PLAN §7 Phase 3's first step, the §11 row 37 "Decision types and the voter roll" (`docs/PLAN.md` §4.25, new; notes in §2.3, §4.15,
+§6, §7, §9 question 32). In the console, **Glasanja**:
+- **Statut**: the president types the statute's voting rules (the bodies, who votes, the quorum, the majority per kind of decision,
+  proxies, electronic votes, secret ballots, minors aged 14+, the fee rule), each rule with its article. Another board member
+  confirms them or sends them back with a note. The bodies' members (the board, the supervisory board) are kept there too.
+- **Raspiši glasanje**: Pregled shows the roll as it would freeze, writing nothing. Raspiši gives the vote its number in the year
+  (1/2026), copies the rules, **freezes the roll** (every member with the right or the reason without it) and tells the members and
+  the full guardians of minors.
+- **One vote**: the roll's PDF, a correction per row with a reason (kept in the log), the members' objections (Prihvati / Odbij), and
+  Otkaži glasanje with a reason.
+
+Without the statute's article on electronic voting for that body, every screen, alert and paper says **"Savjetovanje, nije odluka
+kluba"**. In the app, ☰ › Više › **Glasanja** shows, per member, "Imaš pravo glasa" or why not, **Prigovor na popis**, and **Privola za
+glasanje** for a child aged 14–17 when the statute allows minors to vote. No ballots or count yet (row 38). The simple polls are as
+they were. **DB version 30** (`api/mysql/transform/ver29_to_ver30.sql`). What changed: `CHANGELOG.md` › "Task 80".
+
+1. **Bring `naTerenu_code` to 30** (agenda step 5; first 27, 28 and 29, items 67.1, 68.1 and 69.1, if they are not there yet; the
+   local API stopped across the steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver29_to_ver30.sql    # -> "database version now 30"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   It only adds:
+   - nine tables (`ClubStatutes`, `StatuteBodies`, `StatuteDecisionTypes`, `ClubBodyMembers`, `Votes`, `VoteCounters`, `VoteRoll`,
+     `VoteRollChanges`, `VoteObjections`);
+   - the alert types `vote_called`, `vote_objection`, `vote_objection_decided`, `vote_cancelled`;
+   - the consent purpose `minor_vote`.
+
+   Nothing existing changes meaning: a club has no statute rules and no votes until its president types them.
+2. **Nothing is added to `naTerenu_code`.** The demo's statute and vote 1/<year> (`mysql/defaultData/demoVotes.sql`, NK Primjer) come
+   only with a fresh seed on a throwaway database, and `naTerenu_code` is never re-seeded. To try it on your own accounts, a president
+   types the rules (`UPUTE.md` §6 "Zadatak 80" says how).
+3. **Try it**: `UPUTE.md` §6 "Zadatak 80" (the console for the statute, the call, the corrections and the objections; a parent's phone
+   for Glasanja, the objection and the consent). The app's part is JavaScript only, with no new package: **the fingerprints are the
+   same as before** (iOS `1a68b1d9…`, Android `3ff16135…`), so it can go over the air, **after the API** (an older app shows the four new
+   alerts with the general words and opens nothing new). The whole story runs in the rehearsal's new **R32** "Glasanja" (`bash
+   api/bin/rehearsal.sh`, 507 checks; "Na kraju" is now R33).
+4. **The dev server**: the same transform at the next deploy, before the procedures (`api/ORDERTODO.md`'s ladder has the line). Then
+   the API, both consoles (klub's menu has the new **Glasanja**), the web app, and last the phone's update (`PUBLISHNEWdev.md` B).
+5. **Get the pilot club's statute.** No real statute has been seen: the demo's rules are made up, and the defaults are the app's
+   proposals with their sources (Zakon o udrugama for the assembly's acts; HAVK Mladost's statute for the majorities; the secret
+   ballot for an election), shown as "prijedlog aplikacije" wherever no article is typed. The pilot club's president types its own.
+6. **Ask the lawyer** (PLAN §9 question 32, `api/docs/DATA-rights.md` question 11):
+   - is a parent's tap on **Pristajem** (kept as a consent row, with its version and time, like every other consent) the "pisana
+     suglasnost" a minor of 14+ needs to vote (Zakon o udrugama čl. 17(4))? Until the answer, the app says the consent text is a draft;
+   - the consent text itself (`assets/i18n/app/*.json` `votes.consentLine` and the API's `minor_vote` text): a draft;
+   - how long a frozen roll, its corrections and the objections stay with the club after a member left or a guardian erased the
+     account (the erase clears the ids; the club's records keep the names).
+7. **Choices made for you, easy to change**:
+   - **Who does what**: the president types the rules; any other board member (the secretary, the treasurer) confirms or sends them
+     back; the president or the secretary set the bodies' members, call, correct, decide objections and cancel; every board role
+     reads. The console's Glasanja is in the menu for every board role (🏛).
+   - **The roll's rules**: a member is on the roll of the assembly if their category is one the statute names, they are 18 (or 14–17
+     with the statute's rule and a parent's consent on the call day; a parent votes for a child under 14 only where the statute says
+     so), and the fee rule holds on the call day (`none`; `membership`: no membership fee due before that day still open; `any`: the
+     member owes nothing due). A member who joined on the call day is on it. A board or a
+     supervisory board vote's roll is that body's members.
+   - **Objections and corrections**: until the vote starts; an objection is the member's own or, as a full guardian, for a minor;
+     pratnja never.
+   - **The menu**: the app's Glasanja sits in ☰ › Više beside Odluke (🗳️).
+8. **Not done, as the plan says**: ballots, receipts, the count against the quorum and the majority and the result (§11 row 38);
+   minutes, hybrid sessions, proxies' use and paper ballots (row 39); the statute clause generator (row 40).
+
+## 71. Votes 2: binding votes -- the ballot, secrecy, the chain, the count, the register (task 81): what you do
+
+PLAN §7 Phase 3's second step, the §11 row 38 "Binding votes" (`docs/PLAN.md` §4.26, new, with **"The limits"**; notes in §5.11, §6,
+§7, §9 question 33). In the console, **Glasanja**: Raspiši now has **the proposals** (za / protiv / suzdržan, one of several, an
+election of N), **the end** and the statute's **notice period** (Statut: "Rok za sazivanje" per body, with its article); a vote's page
+has the **Glasanje** panel (files before the opening, the content's fingerprint, **Podsjeti**, after the end the result, who voted,
+**Provjeri lanac zapisa**, **Upiši u knjigu odluka**). In the app, the vote's page has **Glasaj** (one proposal per screen, **Pošalji
+glas** once, the receipt), and the result after the end. **DB version 31** (`api/mysql/transform/ver30_to_ver31.sql`). What changed:
+`CHANGELOG.md` › "Task 81".
+
+1. **Bring `naTerenu_code` to 31** (agenda step 5; first 27–30, items 67.1–70.1, if they are not there yet; the local API stopped
+   across the steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver30_to_ver31.sql    # -> "database version now 31"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   It only adds:
+   - seven tables (`VoteProposals`, `VoteOptions`, `VoteFiles`, `VoteCasts`, `VoteBallots`, `VoteSecretBallots`, `VoteChain`);
+   - columns on `Votes` (the end, the notice, the opening and its fingerprint, the count, the reminders, the decision),
+     `StatuteBodies` (the notice period) and `Decisions` (the vote, a consultation);
+   - the alert types `vote_reminder`, `vote_result`.
+
+   Nothing existing changes meaning: a vote called before (task 80) has no end and no proposals, keeps working as it did and takes no
+   ballot (118263); a statute's notice period is 0 until the president types one.
+2. **Nothing is added to `naTerenu_code`** (no demo rows: the rehearsal's R33 and `votes2.db.spec.ts` make their own on throwaway
+   databases).
+3. **Try it**: `UPUTE.md` §6 "Zadatak 81" (the console for the call, the files, Podsjeti, the chain and the register; two adult members'
+   phones for Glasaj). The app's part is JavaScript only, with no new package: **the fingerprints are the same as before** (iOS
+   `1a68b1d9…`, Android `3ff16135…`), so it can go over the air, **after the API** (an older app shows the two new alerts with the general
+   words). The whole story runs in the rehearsal's new **R33** "Obvezujuće glasanje" (`bash api/bin/rehearsal.sh`, 555
+   checks; "Na kraju" is now R34).
+4. **The dev server**: the same transform at the next deploy, before the procedures (`api/ORDERTODO.md`'s ladder has the line). Then
+   the API (it brings the minute job `votes-tick` and `bin/CheckVoteChain.js`), both consoles, the web app, and last the phone's update.
+   On the box: `cd ~/naTerenu_dev && node running/bin/CheckVoteChain.js --all` checks every vote with a chain (exit 0 = clean; it
+   reads the home's `.env`).
+5. **Decide: MySQL's binary log on the box** (PLAN §4.26 "The limits", `api/docs/RUNBOOK-environments.md` §6). MySQL 8 keeps it by
+   default for 30 days, and in it a secret vote's cast and its box rows are one transaction: whoever has root on the box could match
+   them while it lasts. Read what the box has (the runbook's command), then choose: leave it (and say so to the clubs: the app says
+   "aplikacija ih ne sprema zajedno i nitko u klubu ne može ih povezati", never more), shorten `binlog_expire_logs_seconds`, or switch
+   it off (`skip-log-bin`: the other apps on the box lose a recovery to a point in time). Nothing in the code waits for it.
+6. **Ask the lawyer** (PLAN §9 question 33, `api/docs/DATA-rights.md` question 12): is a secret vote kept this way (the box apart from
+   who voted, the server's administrator trusted) enough for a statute's "tajno glasanje", or should a club keep secret elections on
+   paper (row 39)? How long do `VoteCasts`, a public vote's `VoteBallots` and the chain stay after a member left or erased the account
+   (the erase clears the ids; the names stay)?
+7. **Choices made for you, easy to change**:
+   - **Times**: the end more than an hour after the start and at most 30 days after it; the notice period 0–90 days per body (0 = none
+     until the president types the statute's); the files (PDF or pictures, ≤ 10) only before the opening.
+   - **Secrecy**: the type's rule from the statute decides; **fewer than 5** with the right to vote is warned as a small group
+     (`MIN_SECRET`, `voteRules.ts`); a secret vote shows who voted (names) after the end, never what.
+   - **Reminders**: the president or the secretary, at most once in 6 hours; one automatic reminder in the last 24 hours once half the
+     time has gone; only to those with the right who have not voted.
+   - **The register**: the president or the secretary, by hand after the count (Upiši u knjigu odluka), never by itself.
+   - **The receipt**: 12 hex characters, shown once on the phone and kept on the vote's page; the counted receipts are listed after the
+     end.
+8. **Not done, as the plan says**: minutes, hybrid sessions, proxies, paper ballots and a re-ballot (row 39: task 82, item 72); the
+   statute clause generator (row 40).
+
+## 72. Votes 3: the session in the room and online, rounds, paper, proxies, the minutes (task 82): what you do
+
+PLAN §7 Phase 3's third step, the §11 row 39 "Minutes, hybrid assembly, proxies" (`docs/PLAN.md` §4.27, new; notes in §6, §7, §9
+question 34). In the console, **Glasanja › Sazovi sjednicu** (the agenda, online only where the statute allows it) and **the session's
+desk**: the officers, Otvori sjednicu, presence by the card's code or by hand, proxies with the signed paper, the quorum live, Čekaj
+sniženi kvorum, Odgodi sjednicu, Otvori glasanje (and the repeat for a tie), the paper (a ballot typed by two people, a secret round's
+totals), Papir je gotov, Završi sjednicu, Zapisnik (the draft, the PDF, the scan, Zaključaj) and what goes to the county office with
+Predano. The statute's screen takes each body's online rule, tie rule and wait. In the app, the session's page (Glasanja › the
+session): the agenda, Pridruži se na daljinu, the rounds' Glasaj, Povuci punomoć. **DB version 32**
+(`api/mysql/transform/ver31_to_ver32.sql`). What changed: `CHANGELOG.md` › "Task 82".
+
+1. **Bring `naTerenu_code` to 32** (agenda step 5; first 27–31, items 67.1–71.1, if they are not there yet; the local API stopped
+   across the steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver31_to_ver32.sql    # -> "database version now 32"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   It only adds:
+   - nine tables (`Assemblies`, `AssemblyItems`, `AssemblyAttendance`, `AssemblyProxies`, `AssemblyRounds`, `AssemblyRoundVoters`,
+     `AssemblyPaperEntries`, `AssemblyMinutes`, `AssemblyFilings`);
+   - columns on `Votes` (`Mode`, `ParentVoteID`, `ItemSeq`, `RoundNo`; the status `postponed`), `VoteCasts.CastAs` (+ `proxy`, `paper`)
+     and `StatuteBodies` (online, the tie rule, the wait, each with its article);
+   - the alert type `session_round`.
+
+   Nothing existing changes meaning: every vote so far is `Mode 'vote'` and works as before; a statute's body takes no part online,
+   repeats no tie and waits for no quorum until the president types it and another board member confirms.
+2. **Nothing is added to `naTerenu_code` by the transform.** A fresh demo database (`bin/seedDemo.sh`, never on `naTerenu_code`) has NK
+   Primjer's session 2/<year> (`defaultData/demoAssemblies.sql`); the rehearsal's R34 and `assemblies.db.spec.ts` make their own on
+   throwaway databases.
+3. **Try it**: `UPUTE.md` §6 "Zadatak 82" (the console for the call and the desk; your phone as a member present by the card, a proxy's
+   holder and online; a second member's phone for the proxy given and withdrawn). The app's part is JavaScript only, with no new package:
+   **the fingerprints are the same as before** (iOS `1a68b1d9…`, Android `3ff16135…`), so it can go over the air, **after the API** (an
+   older app shows a session and its rounds as votes, and the alert `session_round` with the general words). The whole story runs in the
+   rehearsal's new **R34** "Sjednica skupštine" (`bash api/bin/rehearsal.sh`, 651 checks; "Na kraju" is now R35).
+4. **The dev server**: the same transform at the next deploy, before the procedures (`api/ORDERTODO.md`'s ladder has the line). Then the
+   API, both consoles, the web app, and last the phone's update. `node running/bin/CheckVoteChain.js --all` checks the sessions and their
+   rounds too.
+5. **Ask the lawyer** (PLAN §9 question 34, `api/docs/DATA-rights.md` question 13): is a session partly online, with the votes counted
+   by the app, valid for a statute that only says "sjednica" (or must its article name it, as the app asks)? Is a scanned signed proxy
+   enough, and may a member's own tap withdraw it? How long are the proxies' papers, the presence and the paper entries kept, and may the
+   minutes' list of those present carry member numbers? Until then the app keeps everything with the club's record (the erase clears the
+   ids, the names stay).
+6. **Read the county office's list** (PLAN §4.27 step 10): the regular assembly's minutes go to the county's office that keeps the
+   register of associations (Zakon o udrugama čl. 19. st. 1. podst. 4., no deadline in the law); a change of the statute and of the
+   persons authorised to represent within 60 days (čl. 27). The app sends nothing; the board marks each one handed in.
+7. **Choices made for you, easy to change** (`api/src/modules/core/votes/voteSession.ts`, the procs in `mysql/proc/Assemblies/`):
+   - **Rounds**: 1–30 minutes (3 by default), one open at a time, **at most 3 rounds** of an item (`MAX_ROUNDS`); the voters of a round
+     frozen at its opening (someone who comes in during it votes from the next one).
+   - **The tie**: the statute's rule (not adopted, repeated, or the chair's vote in a public round; a secret one is repeated instead).
+   - **The wait for a quorum**: 0–240 minutes with the statute's lower quorum, once per session; a session that voted is ended, not
+     postponed; a repeated session's agenda is typed anew.
+   - **Paper**: a public round's ballot and a secret round's totals each need a second person of the desk; a secret round's paper is never
+     typed ballot by ballot.
+   - **The desk**: the president, the secretary, the session's chair and recorder; the treasurer reads. The console reads the desk's page
+     every 5 s while it is open.
+   - **The card at the desk**: the console takes the code typed or from a scanner into the field (no camera in the console).
+   - **The filings**: 60 days from the session's day (`FILING_DAYS`).
+   - **The session's notice**: "Glasanje na sjednici: … odlučuje na sjednici; prisutni glasaju na mobitelu ili na papiru." (a session is
+     the body's own meeting, so it is binding whatever the statute says of electronic voting).
+8. **Not done, as the plan says**: a fully virtual session with video and identification, the statute clause generator (row 40), filings
+   sent electronically, a proxy for some items only.
+
+## 73. Volunteers: actions, the age rule, the contract, hours, costs, the confirmation, the yearly report (task 83): what you do
+
+PLAN §7 Phase 3's "volunteers", the §11 row 43 (`docs/PLAN.md` §4.28, new; notes in §2.3, §2.5, §4.13, §4.14, §4.16, §6, §7, §9
+question 35). In the console, **Volonteri**: the actions (Nova akcija with what the law asks of each: long-term, with children, abroad,
+higher risk, educational), the people (accept or decline, a person from outside, the parent's paper consent), the contract's PDF and the
+signed scan, the hours (entered, or confirmed on the club's paper), a cost paid back from Blagajna, the confirmations, and **Godišnje
+izvješće** (the numbers to copy into the ministry's form and a CSV). In the app, **☰ › Više › Volontiranje**: the open actions,
+Prijavi se (for me or my child), Privola za volontiranje (a minor's parent), Točno / Nije točno on the hours, Trebam potvrdu; the
+action's leader accepts and enters hours on the action's page. **DB version 33** (`api/mysql/transform/ver32_to_ver33.sql`). What
+changed: `CHANGELOG.md` › "Task 83".
+
+1. **Bring `naTerenu_code` to 33** (agenda step 5; first 27–32, items 67.1–72.1, if they are not there yet; the local API stopped
+   across the steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver32_to_ver33.sql    # -> "database version now 33"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   It only adds: seven tables (`VolunteerActions`, `Volunteers`, `VolunteerSignups`, `VolunteerHours`, `VolunteerCosts`,
+   `VolunteerConfirmations`, `VolunteerReminders`), six alert types (`volunteer_signup`, `volunteer_decided`, `volunteer_hours`,
+   `volunteer_confirmation`, `volunteer_report`, `volunteer_cancelled`), the consent purpose `volunteering` and the treasury's expense
+   type `volunteer` (Naknada troškova volontera). Nothing existing changes meaning; a club has no volunteers until its board makes an
+   action. Three procs changed (`BackgroundStatusFill`: the president's list says "volunteer" for someone on an action with children;
+   `ChildWorkBanCreate`: a ban takes them off such actions; `MemberConsentSet`: the new purpose).
+2. **Nothing is added to `naTerenu_code` by the transform.** A fresh demo database (`bin/seedDemo.sh`, never on `naTerenu_code`) has NK
+   Primjer's two actions with Dino's and Ana Horvat's hours (`defaultData/demoVolunteers.sql`); the rehearsal's R35 and
+   `volunteers.db.spec.ts` make their own on throwaway databases.
+3. **Try it**: `UPUTE.md` §6 "Zadatak 83" (the console for the actions, the people and the report; your phone as a parent signing a child
+   up and as the action's leader). The app's part is JavaScript only, with no new package: **the fingerprints are the same as before**
+   (iOS `1a68b1d9…`, Android `3ff16135…`), so it can go over the air, **after the API** (an older app has no Volontiranje row; its
+   alerts list shows the six new kinds with the general words and opens nothing). The whole story runs in the rehearsal's new **R35**
+   "Volonteri" (`bash api/bin/rehearsal.sh`, 698 checks; "Na kraju" is now R36).
+4. **The dev server**: the same transform at the next deploy, before the procedures (`api/ORDERTODO.md`'s ladder has the line). Then the
+   API (its archive carries the new S3 prefix `volunteer-contracts/`, swept like the others), both consoles, the web app, and last the
+   phone's update.
+5. **Ask the lawyer** (PLAN §9 question 35, `api/docs/DATA-rights.md` question 14):
+   - the **contract's** and the **confirmation's** wording (`api/src/modules/core/volunteers/volunteerPdf.ts`; both PDFs say NACRT until
+     then) and the **consent text** (`api/src/common/legal/consentTexts.ts` `volunteering`, version 2026-12-27, a DRAFT like the others):
+     is a parent's tap in the app the "pisana suglasnost" of čl. 12(1) and 13(2)?
+   - the club's rule: every volunteer of an action with children needs a clear posebno uvjerenje before acceptance, short-term too
+     (stricter than čl. 10(5) and 27(2)); so a person from outside without an account cannot work with children;
+   - how long a volunteer's row, the hours and the signed contract are kept after an erase (the app keeps them with the club's record,
+     the name kept, the account's id cleared).
+6. **The ministry's form** (Pravilnik NN 109/2021, the ministry's own system: the app sends nothing): check that the report page's lines
+   (`api/src/modules/core/volunteers/volunteerRules.ts` `REPORT_LABELS`) are the form's; the 2021 form asks the costs "u kunama" (the app
+   gives euros); how a one-day volunteer is counted (the app: a person counts once a year with confirmed hours, by the age on their first
+   confirmed day; long-term by an action marked so). A field the form has that the app does not count is typed by hand.
+7. **Choices made for you, easy to change** (`api/src/modules/core/volunteers/volunteerRules.ts`, the procs in `mysql/proc/Volunteers/`):
+   - **Hours**: one entry per volunteer, day and time span, 15 minutes to 16 hours, on a day of the action and not in the future; no
+     overlap the same day; a confirmed entry never changes; over 38 hours in a week is a warning, not a refusal (čl. 11(2)).
+   - **A dispute** needs a reason of 3–300 characters; the corrected entry is asked again.
+   - **The contract** is required (and said why) for long-term, with children, abroad, higher risk, a foreign citizen, or when the
+     volunteer asks (čl. 26(3)); an unsigned one blocks nothing, the pages say "Ugovor nije potpisan"; the signed scan up to 10 MB.
+   - **The confirmation**: asked by the volunteer (or a child's full guardian) for everything so far, one open request at a time; the
+     board may issue one unasked for a period.
+   - **Costs**: travel, lodging, food, training, other; from the cash box an isplatnica, by bank a Blagajna expense of type `volunteer`
+     linked to the volunteer; the president and the treasurer only.
+   - **The reminder**: the daily step `volunteers` at 07:00 alerts the secretaries (the presidents when none) from 1 March and again 7
+     days before the due day (31 March, the next working day when it falls on a weekend or holiday) unless Obveze has the line done,
+     only for a club with volunteering in the year before.
+8. **Not done, as the plan says**: the potvrda o stečenim kompetencijama (čl. 34.a), volunteering of EU programmes, sending the report,
+   an e-signature on the contract.
+
+## 74. The club's subscription: by invoice, outside the app, switched off (task 84): what you do
+
+`docs/PLAN.md` §4.29 (new; §5.1, §9 questions 4 and 36, §11 row 36). Our admin › **Pretplate** keeps who is free, who has paid and what to
+invoice; the club's president and treasurer see **Paket kluba** in their console; the phone app says nothing about money we ask for.
+**`beta_all_free` stays on, so nothing changes for any club.** What changed: `CHANGELOG.md` › "Task 84".
+
+1. **Bring `naTerenu_code` to 34** (agenda step 5; first 27–33, items 67.1–73.1, if they are not there yet; the local API stopped
+   across the steps):
+   ```
+   cd ~/_mycode/naTerenu/api
+   bash bin/importInDBFromFile.sh -f mysql/transform/ver33_to_ver34.sql    # -> "database version now 34"
+   bash bin/saveProceduresInDB.sh
+   bash bin/CheckEraseCoverage.sh && bash bin/CheckDataRights.sh --db && bash bin/CheckDbTimezones.sh
+   ```
+   It only adds: six tables (`PlanFeatures`, `ClubSubscriptions`, `SubscriptionPrices`, `SubscriptionCounts`, `SubscriptionPayments`,
+   `SubscriptionNotices`), the view `ClubCover`, the `subscription_*` rows of `AppConfig`, and a subscription row for every club that is
+   active already. **The procedures must follow at once**: about 95 of them changed their gate.
+2. **Try it**: `UPUTE.md` §6 "Zadatak 84". Turn the beta off only on your local database, and on again. The whole story runs in the
+   rehearsal's **R36**.
+3. **The dev server**: the same transform at the next deploy, before the procedures (`api/ORDERTODO.md`'s ladder has the line); the
+   API, both consoles, the web app, then the phone's update (over the air: the fingerprint is the same).
+4. **Before the first club pays (planned 1.9.2027), you decide or type in**, all in our admin › Pretplate, no release needed:
+   - **the prices** (PLAN §9 question 4): 19 / 29 / 49 € by active members up to 100 / 250 / more, 10 € per court, a year = 10 months are
+     **proposals**; and which members count, where matches belong (question 36);
+   - **our IBAN**, the holder and the address (**Cijene i postavke**): until then no club sees a slip. Scan one with your bank's app first;
+   - **the pilot club**: mark it **pilot** with its last free day (a year at most), as its written agreement says;
+   - **Naplata počinje** (1.9.2027), the free days, the days of patience and the two mails.
+5. **Turning the beta off** (Pretplate › **Kraj uvodnog razdoblja**): pick the day, look at who would lose what, tell them (a mail, or a note how
+   else), wait 30 days; the switch refuses before that. **On the dev or prod server the mail is real.**
+6. **Ask the accountant** what the invoice and its VAT look like and which columns your invoicing program wants (the CSV: `subscriptionRules.ts`
+   `DUE_COLUMNS`), and **the lawyer** for the contract's words on the price, a price rise and what read-only means.
+7. **Choices made for you, easy to change**: a club that never got a mail about the date still becomes read-only 14 days after it (the
+   mails are a courtesy, the state is on its page); only the last payment can be cancelled; the reminders are mails only, never a
+   notification on the phone; the demo clubs have no invented payments. A vote or a session already called runs to its end, and
+   withdrawing always works; a ladder's deadlines that pass meanwhile expire as usual.

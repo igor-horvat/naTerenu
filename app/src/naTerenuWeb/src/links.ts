@@ -16,3 +16,9 @@ export const clubRequestLink = (): string =>
 
 /** true while "Prijavite klub" is still the e-mail placeholder. */
 export const clubRequestIsMail = (): boolean => !CLUB_REQUEST_PATH;
+
+/**
+ * "Prijava za upravu kluba" (tasks 75, 76): the clubs' console, klub(.dev).naterenu.app, for a club's president, treasurer and
+ * secretary. The site has no link to our admin's console.
+ */
+export const klubLink = (): string => config.klubUrl;

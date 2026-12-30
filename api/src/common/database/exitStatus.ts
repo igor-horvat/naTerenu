@@ -25,6 +25,18 @@ import { HttpStatus } from '@nestjs/common';
  *   118106, 118109, 118116  the ladder (task 73): not yours to act for (a helper, another family), no such ladder or challenge for you
  *   118128, 118130, 118134, 118138, 118147  tournaments (task 74): no such tournament / event / match for you, not yours to enter or
  *                    to answer for (a helper, another family)
+ *   118162, 118163, 118170, 118176, 118183  family fees (task 77): not a member you pay for, no such family slip / instalment
+ *                    request / refund / group payment for you
+ *   118186, 118187  the membership card (task 78): no such card or member for you; a printed card is not a helper's
+ *   118191, 118193, 118212  a team's matches (task 79): no such match for you; not the team's coach or the board; not yours (the
+ *                    season's record, the fixtures, the age limit)
+ *   118222, 118223, 118225, 118226, 118231, 118236, 118239  votes (task 80): the president types the statute's rules; another board
+ *                    member confirms; the board only; the president or the secretary; no such vote for you; an objection is the
+ *                    member's or a parent's; no such objection for you
+ *   118253, 118258  binding votes (task 81): not yours to cast (a member for themself, a full guardian for a child); no such file
+ *   118266, 118267, 118287, 118291  sessions (task 82): not the session's desk; no such session, proxy or filing for you
+ *   118301, 118302, 118303, 118305, 118321, 118326, 118335  volunteers (task 83): not the board; no such action, volunteer,
+ *                    sign-up / hours or confirmation for you; a helper signs no child up; not yours to confirm
  *   117871 … 117882  medical data (task 20): a role without medical rights, a helper, no such exam, the log is the
  *                    president's, no such group / event of yours
  *   117891 … 117909  the coach register and criminal-record data (task 21): 117891 "not found" to every role but the
@@ -78,7 +90,22 @@ export const FORBIDDEN_EXIT_CODES: ReadonlySet<number> = new Set([117001, 117002
     // task 73: not yours to act for on a ladder (a helper, another family); no such ladder / challenge for you
     118106, 118109, 118116,
     // task 74: no such tournament / event / match for you; not yours to enter or to answer a partner's entry for
-    118128, 118130, 118134, 118138, 118147]);
+    118128, 118130, 118134, 118138, 118147,
+    // task 77: not yours to pay for; no such family slip / instalment request / refund / group payment for you
+    118162, 118163, 118170, 118176, 118183,
+    // task 78: no such card or member for you; a printed card is not a helper's to make or cancel
+    118186, 118187,
+    // task 79: no such match for you; not the coach or the board; the season, the fixtures, the age limit not yours
+    118191, 118193, 118212,
+    // task 80: the board only; the president types; another board member confirms; the president or the secretary; no such vote /
+    // objection for you; a member for themself or a parent for a child
+    118222, 118223, 118225, 118226, 118231, 118236, 118239,
+    // task 81: not yours to cast; no such file of a vote for you
+    118253, 118258,
+    // task 82: not the session's desk; no such session, proxy or filing for you
+    118266, 118267, 118287, 118291,
+    // task 83: not the board; no such action / volunteer / sign-up / confirmation for you; a helper; not yours to confirm
+    118301, 118302, 118303, 118305, 118321, 118326, 118335]);
 
 export const exitCodeStatus = (code: number): HttpStatus =>
     FORBIDDEN_EXIT_CODES.has(Number(code)) ? HttpStatus.FORBIDDEN : HttpStatus.NOT_ACCEPTABLE;

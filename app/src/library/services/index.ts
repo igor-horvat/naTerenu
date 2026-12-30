@@ -68,6 +68,16 @@ export {
 } from './slipsService';
 export type { SlipState, SlipShown, SlipCopy, SlipBarcode, SlipView, SlipMailState, ClubSlipRow, ClubSlipsSummary, ClubSlipSample, SlipsBatchQuery } from './slipsService';
 export {
+    useFamilyFeesService, FAMILY_SLIP_MIN, FAMILY_SLIP_MAX, INSTALMENTS_MIN, INSTALMENTS_MAX, CREDIT_AGREED_HOW, familySlipPdfPath, familySlipPngPath,
+    paymentGroupMineConfirmationPath, paymentGroupConfirmationPath, refundPngPath, addMonths, evenParts, partsProblem, splittable, familyAllocations,
+} from './familyFeesService';
+export type {
+    FamilySlipState, CreditAgreedHow, InstalmentRequestStatus, RefundMethod, RefundStatus, FamilyOption, FamilySlipRow, FamilySlipOptions, FamilySlip,
+    FamilySlipCharge, FamilySlipView, MyInstalmentRequest, MyRefund, InstalmentPart, ClubInstalmentRequest, CardInstalmentRequest, CardRefund, CardTransfer,
+    FamilyMember, FamilyCharge, FamilyPayer, FamilyAnswer, FamilyCashInput, FamilyCashAnswer, RefundInput, RefundRow, RefundOrder, RefundView, TransferInput,
+    TransferAnswer, ClubCreditRow, ClubRefundRow, ClubTransferRow, ClubCredits,
+} from './familyFeesService';
+export {
     useTreasuryService, ENTRY_KINDS, treasuryFileUploadPath, treasuryFilePath, treasuryDocumentPath, treasuryExportPath, typeName as treasuryTypeName, monthLabel,
 } from './treasuryService';
 export type {
@@ -92,6 +102,17 @@ export type {
     CourtDayMy, CourtDayCourt, CourtBusyRow, CourtDayMember, CourtDayAnswer, CourtRow, CourtPeriodRow, CourtHoursRow, CourtBlockRow, ClubCourtsAnswer,
     ClubBookingRow, ClubBookingsAnswer, BookingClash, BookingPlayer, BookingInput, CourtInput, CourtPeriodInput, CourtBlockInput,
 } from './bookingsService';
+export { useTeamMatchesService, TEAM_MATCH_VENUES, TEAM_MATCH_LINEUP_SHOW, teamStatsCsvPath } from './teamMatchesService';
+export type {
+    TeamMatchStatus, TeamMatchVenue, TeamMatchLineupShow, TeamMatchTapKind, TeamMatchSide, TeamMatchMy, TeamMatchRow, TeamMatchPlayer, TeamMatchCandidate,
+    TeamMatchEventRow, TeamMatchDetail, TeamMatchSaveInput, TeamMatchLineupLine, TeamMatchTapInput, TeamMatchTapsBody, TeamMatchTapResult, TeamMatchScoreRow,
+    TeamMatchTapsAnswer, ClubTeamMatchRow, ClubTeamMatchGroup, ClubTeamMatchesAnswer, TeamRecord, TeamStatRow, TeamStatsAnswer, TeamFixturesAnswer,
+} from './teamMatchesService';
+export { useCardsService, cardPdfPath } from './cardsService';
+export type {
+    CardLevel, MyCard, MyCardMember, CardsMine, CardCancelAnswer, CardPrintAnswer, CardCancelReason, SheetCard, SheetCancelledCard, SheetFee, CheckinList,
+    ClubMemberCards,
+} from './cardsService';
 export { useAttendanceService, ATTENDANCE_STATUSES, attendanceExportPath, tapNow } from './attendanceService';
 export type {
     AttendanceStatus, MarkResult, SheetOccurrence, SheetMy, SheetPlayer, SheetCoach, SheetCounts, SheetChange, AttendanceSheet, AttendanceMark, AttendanceSaveBody,
@@ -117,6 +138,25 @@ export type {
     DecisionBody, DecisionVisibility, ReplaceKind, ResultsWhen, PollRow, PollOptionRow, PollPerson, PollDetail, ClubPollRow, PollOptionsAccess,
     PollPreview, PollCreateInput, DecisionRow, DecisionsList, DecisionDetail, DecisionInput, DecisionEntered,
 } from './glasService';
+export {
+    useVotesService, VOTE_BODIES, VOTE_TYPES, VOTE_MAJORITIES, VOTE_QUORUMS, VOTE_CATEGORIES, VOTE_FEE_RULES, VOTE_LIMITS, voteRollPdfPath,
+} from './votesService';
+export type {
+    VoteBody, VoteTypeCode, VoteMajority, VoteQuorum, VoteCategory, VoteFeeRule, VoteStatus, VoteRollReason, VoteCasts, ObjectionStatus, MyVoteRow,
+    MinorVoteConsentText, MinorVoteConsentRow, VotesMine, VoteConsentAnswer, VoteRules, MyVoteRollRow, VoteRollChangeRow, VoteObjectionRow, VoteMineDetail,
+    StatuteBodyRow, StatuteTypeRow, StatuteVersion, StatuteVersionRow, BodyMemberRow, StatuteAccess, StatuteAnswer, StatuteDraftInput, ClubVoteRow,
+    ClubVotesAnswer, VoteRollRow, VotePreviewAnswer, VoteCreated, VoteDetail,
+} from './votesService';
+export {
+    useVolunteersService, VOLUNTEER_SERVICES, VOLUNTEER_REGIONS, VOLUNTEER_COST_KINDS, VOLUNTEER_LIMITS, volunteerContractPdfPath,
+    volunteerContractFilePath, volunteerContractUploadPath, volunteerConfirmationPdfPath, volunteerReportCsvPath,
+} from './volunteersService';
+export type {
+    VolunteerService, VolunteerRegion, VolunteerActionStatus, VolunteerSignupStatus, VolunteerHoursStatus, VolunteerConfirmationStatus, VolunteerKind,
+    VolunteerCostKind, VolunteerContractReason, VolunteerActionFacts, VolunteerPerson, VolunteerMySignup, VolunteerMyHours, VolunteerMyConfirmation,
+    VolunteerLeading, VolunteeringMine, VolunteerActionPerson, VolunteerLedRow, VolunteerLedHours, VolunteerActionMine, VolunteerSignUpInput,
+    VolunteerHoursInput, VolunteersOverview, VolunteerActionInput, VolunteerActionDetail, VolunteerDetail, VolunteerReport, VolunteerReportLine,
+} from './volunteersService';
 export type {
     ChatKind, ChatStanding, ChatSource, ReportReason, ChatConversation, ChatHeader, ChatMy, ChatMember, ChatConversationView, ChatPoll, ChatPollOption,
     ChatMessage, ChatReadMark, ChatPage, ChatPerson, ChatPeople, ChatPhotoCheck, Safeguarding, SafeguardingReportRow, SafeguardingConcernRow,

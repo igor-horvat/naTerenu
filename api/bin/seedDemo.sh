@@ -257,6 +257,29 @@ LADDER="$(sed '/^USE /d' mysql/defaultData/demoLadder.sql | M)"
 TOURNAMENTS="$(sed '/^USE /d' mysql/defaultData/demoTournaments.sql | M)"
 [[ "${TOURNAMENTS}" == *"demo tournament loaded"* ]] && echo "demo tournament: TK Primjer -- \"Zimski klupski turnir\", Muški singl drawn (Boris Lobić plays Ivan Forić on Teren 3), Juniori do 12 open; app ☰ › Turniri (igrac.tk@, mama.servic@), Klub › Turniri (trener.tk@), the console's Turniri (predsjednik.tk@)"
 
+# ---- task 79: NK Primjer's U11 matches (mysql/defaultData/demoMatches.sql) ----
+# Runs once, when NK Primjer has its match and no team match: last Saturday's home match against NK Podravina played (3:1, the taps,
+# the result told) and the next Saturday's at NK Varaždin with its squad, lineup and the call sent.
+MATCHES="$(sed '/^USE /d' mysql/defaultData/demoMatches.sql | M)"
+[[ "${MATCHES}" == *"demo matches loaded"* ]] && echo "demo matches: NK Primjer U11 -- NK Podravina 3:1 last Saturday, the call for NK Varaždin sent; app Termin › Utakmica (mama.horvat@, trener1@), Klub › Utakmice (trener1@), the console's Utakmice (predsjednik@)"
+
+# ---- task 80: NK Primjer's statute rules and one vote (mysql/defaultData/demoVotes.sql) ----
+# Runs once, when NK Primjer has no statute rules: the rules of a MADE-UP statute typed by the president and confirmed by the
+# treasurer, the board's three, vote 1/<year> (the annual assembly, binding, in 14 days) with its frozen roll, mama.horvat's objection.
+VOTES="$(sed '/^USE /d' mysql/defaultData/demoVotes.sql | M)"
+[[ "${VOTES}" == *"demo votes loaded"* ]] && echo "demo votes: NK Primjer -- the statute's rules confirmed, vote 1 (Godišnja skupština) called with its roll, an objection open; app Moje › Glasanja (mama.horvat@, mama.maric@, dino.maric@), the console's Glas kluba › Statut / Glasanja (predsjednik@, blagajnik@, tajnik@)"
+
+# ---- task 82: one session of NK Primjer's assembly (mysql/defaultData/demoAssemblies.sql) ----
+# Runs once, when NK Primjer has its confirmed statute and no session: 2/<year> in 10 days, its agenda of three, the roll frozen.
+SESSIONS="$(sed '/^USE /d' mysql/defaultData/demoAssemblies.sql | M)"
+[[ "${SESSIONS}" == *"demo sessions loaded"* ]] && echo "demo sessions: NK Primjer -- 2/<year> Sjednica Skupštine called for 10 days from now (agenda of three); app Moje › Glasanja (mama.maric@, dino.maric@), the console's Glasanja › the session (predsjednik@, tajnik@)"
+
+# ---- task 83: NK Primjer's volunteers (mysql/defaultData/demoVolunteers.sql) ----
+# Runs once, when NK Primjer has no volunteering action: Uređenje igrališta (Dino with his mother's consent, mama.horvat; hours a week
+# ago, one confirmed, a confirmation asked) and Pomoć trenerima U9 (with children, long-term: nobody yet).
+VOLUNTEERS="$(sed '/^USE /d' mysql/defaultData/demoVolunteers.sql | M)"
+[[ "${VOLUNTEERS}" == *"demo volunteers loaded"* ]] && echo "demo volunteers: NK Primjer -- 2 action(s), 2 volunteer(s) on Uređenje igrališta, Dino's 3 h to confirm; app ☰ › Više › Volontiranje (dino.maric@, mama.horvat@, trener1@), the console's Volonteri (predsjednik@, tajnik@)"
+
 if [[ "${OUT}" != *"demo data loaded"* ]]; then
     echo "No demo logins (the demo data was not loaded now)."
     exit 0
@@ -288,6 +311,8 @@ ${TABLE}
   Medical: 22 players' exams in NK Primjer (3 running out, 2 expired, Luka's entered by mama.horvat: "unio roditelj", running out); Uprava › Liječničke svjedodžbe and Evidencija uvida (the president) in the console, the roster's 🩺 as trener1.
   Home: mama.horvat's Početna = Luka's trainings, an open fee, his certificate running out, an unanswered poll; baka.horvat's = the trainings only.
   Obligations: Uprava › Obveze (the president every line; the secretary no criminal-record line; the treasurer the money's); one dismissed with a note.
+  Votes: NK Primjer's statute rules (made up; typed by the president, confirmed by the treasurer) and vote 1 (the annual assembly, in 14 days; the roll frozen, mama.horvat's objection open; Dino's mother can give the written consent); Moje › Glasanja in the app, Glas kluba › Statut / Glasanja in the console.
+  Matches: the U11's home match against NK Podravina last Saturday (3:1, the taps, the season's record) and the next Saturday's at NK Varaždin (the squad called: Luka's adults got "Poziv na utakmicu"); Termin › Utakmica in the app, Klub › Utakmice as trener1, Utakmice in the console.
   Data rights: NK Primjer's export (Postavke kluba › Izvoz i zatvaranje, predsjednik@; the running API builds the ZIP); KK Primjer's request to close waits for admin@ (Klubovi › KK Primjer), with the support view.
   Members of NK Primjer: 39 records (9 tied to the people above, 30 more), in U9 / U11 / U13; 12 have no OIB, some no address or date, 2 have left.
   Pilot readiness: GET /api/v1/check names the last finished daily step (srv › Sustav › Poslovi runs one by hand); the whole first version, as

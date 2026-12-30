@@ -57,19 +57,19 @@ export function giveMeMailTemplateClubRoleInvite(b: ClubMailInput, link: string,
 }
 
 /** The club request was approved (PLAN §3.1 step 3): the club is in setup and the asker has their role. */
-export function giveMeMailTemplateClubRequestApproved(b: { clubName: string; role: string; srvUrl: string }, lang: MailLang): string {
+export function giveMeMailTemplateClubRequestApproved(b: { clubName: string; role: string; klubUrl: string }, lang: MailLang): string {
     const name = '<span class="textBold">' + safe(b.clubName) + '</span>';
     if (lang === 'en') {
         return mailChrome(lang, [
             { p: `Your request for the club ${name} is approved. You are in as ${safe(roleLabel(b.role, lang))}.` },
             { p: 'The club is now in setup: it works fully for the board, and nothing is sent to parents until the club goes active. The console shows the steps that are left (club data, the board, the safeguarding contact).' },
-            { button: { href: b.srvUrl, label: 'Open the console' } },
+            { button: { href: b.klubUrl, label: 'Open the console' } },
         ], 'If you did not ask for this, write to us.');
     }
     return mailChrome(lang, [
         { p: `Vaš zahtjev za klub ${name} je odobren. Vaša uloga: ${safe(roleLabel(b.role, lang))}.` },
         { p: 'Klub je sada u pripremi: upravi radi sve, a roditeljima se ništa ne šalje dok klub ne postane aktivan. U konzoli su koraci koji su još ostali (podaci kluba, uprava, osoba za zaštitu djece).' },
-        { button: { href: b.srvUrl, label: 'Otvori konzolu' } },
+        { button: { href: b.klubUrl, label: 'Otvori konzolu' } },
     ], 'Ako ovo niste tražili, javite nam se.');
 }
 

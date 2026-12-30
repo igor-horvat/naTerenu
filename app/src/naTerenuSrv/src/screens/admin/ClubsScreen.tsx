@@ -9,7 +9,7 @@ import { DataTable, type Column } from '@/components/DataTable';
 import { Badge, Field, Notice, Panel, formatDate } from '@/components/ui';
 import { isValidOib, slugOf, useClubsAdminService, type AdminClubRow, type NewClub } from '@/services/clubsAdminService';
 import { isReadOnly } from '@/utils/readOnly';
-import { StatusBadge } from '../club/clubUi';
+import { StatusBadge } from '@/components/clubParts';
 import { EMPTY_SPORTS, SportsPicker, sportsBody, sportsProblem, type SportsPickState } from '@/components/SportsPicker';
 
 /**
@@ -66,7 +66,7 @@ export const ClubsScreen: React.FC = () => {
         return () => window.clearTimeout(timer);
     }, [q, status, sport, load]);
 
-    useHeaderTools(t('menu.clubs'), [
+    useHeaderTools(t('staffMenu.clubs'), [
         { id: 'new', label: t('adminClubs.new'), icon: '＋', primary: true, onClick: () => setOpen((v) => !v) },
         { id: 'refresh', label: t('common.refresh'), icon: '⟳', onClick: () => { void load(q, status, sport); }, disabled: loading },
     ], [loading, q, status, sport, t]);

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { APP_VERSION, config } from '@/environment';
 import { BrandMark } from '@/components/BrandMark';
+import { klubLink } from '@/links';
 import { BRAND_NAME, CONTACT_EMAIL } from '@/site';
 
 export const SiteFooter: React.FC = () => {
@@ -27,6 +28,7 @@ export const SiteFooter: React.FC = () => {
                             <Link to="/#how">{t('web.nav.how')}</Link>
                             <Link to="/#faq">{t('web.nav.faq')}</Link>
                             <Link to="/#contact">{t('web.nav.contact')}</Link>
+                            <a href={klubLink()} data-testid="site-footer-klub-login">{t('web.nav.klubLogin')}</a>
                         </div>
                     </div>
 

@@ -60,16 +60,30 @@ MyProc:BEGIN
         SELECT 'charges' AS _set, ch.`ChargeID`, ch.`Kind`, ch.`FeePlanID`, ch.`PlanNo`, ch.`PlanName`, ch.`IncomeType`, ch.`RunID`, ch.`Period`,
             ch.`BaseCents`, ch.`DiscountCents`, ch.`AmountCents`, ch.`PaidCents`, ch.`DueDate`, ch.`EntryDate`, ch.`Model`, ch.`Reference`, ch.`Status`,
             ch.`Reason`, ch.`StatusByName`, ch.`StatusAt`, ch.`IssuedByName`, ch.`IssuedAt`,
-            IF(ch.`Status` IN ('open', 'partly') AND ch.`Kind` <> 'opening_credit' AND ch.`DueDate` < CURDATE(), 1, 0) AS `Overdue`
-            FROM `Charges` ch WHERE ch.`MemberID` = _MemberID
+            IF(ch.`Status` IN ('open', 'partly') AND ch.`Kind` IN ('fee', 'opening') AND ch.`DueDate` < CURDATE(), 1, 0) AS `Overdue`,
+            ch.`Instalments`, ch.`InstalmentNo`, ch.`InstalmentOfChargeID`
+            FROM `Charges` ch WHERE ch.`MemberID` = _MemberID AND ch.`Kind` IN ('fee', 'opening', 'opening_credit')
             ORDER BY ch.`EntryDate` DESC, ch.`ChargeID` DESC;
         SELECT 'payments' AS _set, p.`PaymentID`, p.`Method`, p.`AmountCents`, p.`PaidOn`, p.`PayerName`, p.`Note`, p.`TakenByName`, p.`Status`,
             p.`UndoneAt`, p.`UndoneByName`, p.`UndoReason`, p.`ConfirmationNo`, p.`ConfirmationYear`, p.`ConfirmationMailedAt`, p.`TransactionID`,
-            t.`StatementID`, t.`BankRef`, p.`CreatedByName`, p.`CreatedAt`,
+            t.`StatementID`, t.`BankRef`, p.`CreatedByName`, p.`CreatedAt`, p.`GroupID`,
             CAST(IFNULL((SELECT SUM(a.`AmountCents`) FROM `PaymentAllocations` a WHERE a.`PaymentID` = p.`PaymentID` AND a.`Status` = 'active'), 0) AS UNSIGNED) AS `AllocatedCents`
             FROM `Payments` p LEFT JOIN `BankTransactions` t ON t.`TransactionID` = p.`TransactionID`
             WHERE p.`MemberID` = _MemberID
             ORDER BY p.`PaidOn` DESC, p.`PaymentID` DESC;
+        -- task 77: the requests to pay in instalments, the credits paid back and moved
+        SELECT 'instalmentRequests' AS _set, r.`RequestID`, r.`ChargeID`, r.`Parts`, r.`Note`, r.`Status`, r.`AskedByName`, r.`DecidedByName`, r.`DecidedAt`,
+            r.`DecisionNote`, r.`CreatedAt`
+            FROM `InstalmentRequests` r WHERE r.`MemberID` = _MemberID ORDER BY r.`RequestID` DESC LIMIT 50;
+        SELECT 'refunds' AS _set, cr.`RefundID`, cr.`ChargeID`, cr.`Method`, cr.`AmountCents`, cr.`PayeeName`, cr.`PayeeIban`, cr.`Description`, cr.`Status`,
+            cr.`PaidOn`, cr.`TransactionID`, cr.`TreasuryEntryID`, cr.`CreatedByName`, cr.`CreatedAt`, cr.`CancelledByName`, cr.`CancelledAt`, cr.`CancelReason`
+            FROM `CreditRefunds` cr WHERE cr.`MemberID` = _MemberID ORDER BY cr.`RefundID` DESC LIMIT 50;
+        SELECT 'transfers' AS _set, t.`TransferID`, t.`FromMemberID`, fm.`Name` AS `FromName`, fm.`Surname` AS `FromSurname`, t.`ToMemberID`,
+            tm.`Name` AS `ToName`, tm.`Surname` AS `ToSurname`, t.`AmountCents`, t.`AgreedByName`, t.`AgreedHow`, t.`AgreedOn`, t.`Note`, t.`ByName`, t.`CreatedAt`
+            FROM `CreditTransfers` t
+            INNER JOIN `ClubMembers` fm ON fm.`MemberID` = t.`FromMemberID`
+            INNER JOIN `ClubMembers` tm ON tm.`MemberID` = t.`ToMemberID`
+            WHERE t.`FromMemberID` = _MemberID OR t.`ToMemberID` = _MemberID ORDER BY t.`TransferID` DESC LIMIT 50;
         SELECT 'allocations' AS _set, a.`AllocationID`, a.`PaymentID`, a.`CreditChargeID`, a.`ChargeID`, a.`AmountCents`, a.`Auto`, a.`Status`, a.`CreatedAt`
             FROM `PaymentAllocations` a WHERE a.`MemberID` = _MemberID
             ORDER BY a.`AllocationID`;

@@ -71,7 +71,7 @@ MyProc:BEGIN
     IF myasboard = 0 AND (mymine = 0 OR myguest <> '' OR mypguest <> '') THEN
         SELECT 118134 AS exit_code; LEAVE MyProc;
     END IF;
-    CALL `ClubWriteCheck`(myclub, mycode);
+    CALL `ClubFeatureWriteCheck`(myclub, 'tournaments', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

@@ -15,6 +15,10 @@
 // with the unsuffixed rows kept as the fallback for a client that sends no
 // AppName (older builds) or an app that has no row of its own yet.
 //
+// The console is TWO builds of one source since task 75 -- admin (ours, admin.naterenu.app) and klub (the clubs' boards,
+// klub.naterenu.app) -- and BOTH send AppName 'srv': one version (APPVERSION.txt), one floor, one row each above. A third
+// name would need a schema change (AppConfig rows, the login's lifetime per app) for nothing a floor could tell apart.
+//
 // `app_version_<app>` is the version ANNOUNCED as current (busLine, 2026-10-14): GET
 // /check/version returns it as `latestVersion`, and the phone app shows a "New
 // version available" card on Home while it is below it. `announce_from_<app>` holds

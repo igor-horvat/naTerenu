@@ -79,6 +79,10 @@ MyProc:BEGIN
     -- coverage-keep: Announcements -- staff notices to everybody, written by staff only; staff accounts are refused (115646)
     -- coverage-keep: RnoLoads -- the uploads of the public RNO register, made by our admin only (LoadedByUserID); staff accounts are refused (115646)
     -- coverage-keep: ClubContracts -- our contracts with a club, written by our admin only (CreatedByUserID); staff accounts are refused (115646). SignedByName is the club's signatory on the paper, kept with the contract
+    -- coverage-keep: ClubSubscriptions -- what a club agreed to pay us, kept by our admin only (UpdatedByUserID); staff accounts are refused (115646)
+    -- coverage-keep: SubscriptionPrices -- our price lists, set by our admin only (SetByUserID); staff accounts are refused (115646)
+    -- coverage-keep: SubscriptionPayments -- a club's payments to us, recorded and cancelled by our admin only; staff accounts are refused (115646)
+    -- coverage-keep: SubscriptionNotices -- that a club was told (ByUserID is our admin; Mails is a count, no address); staff accounts are refused (115646)
     -- MemberContacts (named above: only its UserID is cleared) -- the guardians' names and contacts AS THE CLUB HAS THEM (typed by its secretary from the membership form): the club's own record, of which the club is the controller; a request to remove one goes to the club. Only the link to the account (UserID, task 10) is cleared
     --
     -- FILES are not SQL's to delete. The S3 addresses of the profile picture and of the
@@ -340,6 +344,7 @@ MyProc:BEGIN
     -- profile / check / ban is about, the payer the bank names and the safeguarding records keep the name.
     UPDATE `Attendance` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
     UPDATE `AttendanceChanges` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
+    UPDATE `AttendanceChanges` SET `PrevByName` = myformer WHERE `PrevByUserID` = _TargetUserID;
     UPDATE `BankStatements` SET `ImportedByName` = myformer WHERE `ImportedByUserID` = _TargetUserID;
     UPDATE `BankTransactions` SET `DecidedByName` = myformer WHERE `DecidedByUserID` = _TargetUserID;
     UPDATE `ChargeRuns` SET `DraftedByName` = myformer WHERE `DraftedByUserID` = _TargetUserID;
@@ -388,6 +393,19 @@ MyProc:BEGIN
     UPDATE `PaymentAllocations` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
     UPDATE `Payments` SET `UndoneByName` = myformer WHERE `UndoneByUserID` = _TargetUserID;
     UPDATE `Payments` SET `CreatedByName` = myformer WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `PaymentGroups` SET `UndoneByName` = myformer WHERE `UndoneByUserID` = _TargetUserID;
+    UPDATE `PaymentGroups` SET `CreatedByName` = myformer WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `FamilySlips` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
+    UPDATE `InstalmentRequests` SET `AskedByName` = myformer, `Note` = '',
+           `Status` = IF(`Status` = 'open', 'withdrawn', `Status`) WHERE `AskedByUserID` = _TargetUserID;
+    UPDATE `InstalmentRequests` SET `DecidedByName` = myformer WHERE `DecidedByUserID` = _TargetUserID;
+    UPDATE `CreditRefunds` SET `CreatedByName` = myformer WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `CreditRefunds` SET `CancelledByName` = myformer WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `CreditTransfers` SET `AgreedByName` = myformer WHERE `AgreedByUserID` = _TargetUserID;
+    UPDATE `CreditTransfers` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
+    -- task 78: a member's cards stay the club's record (which card was made and cancelled, when); who did it says "Bivši korisnik"
+    UPDATE `MemberCards` SET `IssuedByName` = myformer WHERE `IssuedByUserID` = _TargetUserID;
+    UPDATE `MemberCards` SET `CancelledByName` = myformer WHERE `CancelledByUserID` = _TargetUserID;
     UPDATE `Polls` SET `AuthorName` = myformer WHERE `AuthorUserID` = _TargetUserID;
     UPDATE `Polls` SET `ClosedByName` = myformer WHERE `ClosedByUserID` = _TargetUserID;
     UPDATE `SignupRequests` SET `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
@@ -492,6 +510,24 @@ MyProc:BEGIN
     UPDATE `Payments` SET `UndoneByUserID` = NULL WHERE `UndoneByUserID` = _TargetUserID;
     UPDATE `Payments` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
     UPDATE `PaymentAllocations` SET `ByUserID` = NULL WHERE `ByUserID` = _TargetUserID;
+    -- task 77, family slips, payment groups, instalments, credits: THE CLUB'S MONEY RECORDS STAY (a family slip's reference
+    -- may still be on a bank line, a group is the payments' record, a refund or a transfer the club's book); the ids go,
+    -- the names became "former user" above. An open instalment request of theirs is withdrawn and its note (their own
+    -- words) cleared. A refund's payee name and IBAN are the club's record of where its money went, as a bank line's party.
+    UPDATE `PaymentGroups` SET `TakenByUserID` = NULL WHERE `TakenByUserID` = _TargetUserID;
+    UPDATE `PaymentGroups` SET `UndoneByUserID` = NULL WHERE `UndoneByUserID` = _TargetUserID;
+    UPDATE `PaymentGroups` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `FamilySlips` SET `ByUserID` = NULL WHERE `ByUserID` = _TargetUserID;
+    UPDATE `InstalmentRequests` SET `AskedByUserID` = NULL WHERE `AskedByUserID` = _TargetUserID;
+    UPDATE `InstalmentRequests` SET `DecidedByUserID` = NULL WHERE `DecidedByUserID` = _TargetUserID;
+    UPDATE `CreditRefunds` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `CreditRefunds` SET `CancelledByUserID` = NULL WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `CreditTransfers` SET `AgreedByUserID` = NULL WHERE `AgreedByUserID` = _TargetUserID;
+    UPDATE `CreditTransfers` SET `ByUserID` = NULL WHERE `ByUserID` = _TargetUserID;
+    -- task 78: the cards they made or cancelled lose the id (the name became "Bivši korisnik" above); the cards OF their own
+    -- member records stay the club's with the record (the erased session signs the phone out, which wipes its copy of the card)
+    UPDATE `MemberCards` SET `IssuedByUserID` = NULL WHERE `IssuedByUserID` = _TargetUserID;
+    UPDATE `MemberCards` SET `CancelledByUserID` = NULL WHERE `CancelledByUserID` = _TargetUserID;
     -- task 22, the treasury: the club's books stay with the names (who typed, corrected, attached, closed); the ids go
     UPDATE `TreasuryEntries` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
     UPDATE `TreasuryEntries` SET `UpdatedByUserID` = NULL WHERE `UpdatedByUserID` = _TargetUserID;
@@ -606,11 +642,86 @@ MyProc:BEGIN
     UPDATE `Tournaments` SET `UpdatedByUserID` = NULL WHERE `UpdatedByUserID` = _TargetUserID;
     UPDATE `TournamentEvents` SET `CreatedByUserID` = NULL WHERE `CreatedByUserID` = _TargetUserID;
     UPDATE `TournamentEvents` SET `UpdatedByUserID` = NULL WHERE `UpdatedByUserID` = _TargetUserID;
+    -- task 79, team matches: THE SQUADS, THE LINEUPS AND THE TAPS ARE THE CLUB'S (who played, who scored: the season's record), and
+    -- a squad row names a member record, which stays the club's like a sheet's row (the member record goes only by the club's own
+    -- rules). Whatever they did for others -- made a match, sent a squad, scored a match, called a player, made a tap -- keeps
+    -- "Bivši korisnik" and loses the id.
+    UPDATE `TeamMatches` SET `CreatedByUserID` = NULL, `CreatedByName` = myformer WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `TeamMatches` SET `SquadSentByUserID` = NULL, `SquadSentByName` = myformer WHERE `SquadSentByUserID` = _TargetUserID;
+    UPDATE `TeamMatches` SET `ScorerUserID` = NULL, `ScorerName` = myformer WHERE `ScorerUserID` = _TargetUserID;
+    UPDATE `TeamMatchPlayers` SET `CalledByUserID` = NULL, `CalledByName` = myformer WHERE `CalledByUserID` = _TargetUserID;
+    UPDATE `TeamMatchEvents` SET `ByUserID` = NULL, `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
+    -- task 80, votes: THE STATUTE'S RULES, THE BODIES' LISTS, THE VOTES, THEIR FROZEN ROLLS AND THE ROLLS' LOG ARE THE CLUB'S (who
+    -- had the right to vote, and why the board changed it: the later proof of a vote); a roll's row names a member record, which
+    -- stays the club's. Whatever they did for others -- typed, confirmed or returned the rules, added or ended a body's member, called
+    -- or cancelled a vote, corrected a roll, decided an objection -- keeps "Bivši korisnik" and loses the id. An objection they wrote
+    -- stays with its answer (the roll's record) under "Bivši korisnik"; one still OPEN is withdrawn and its text cleared.
+    UPDATE `ClubStatutes` SET `TypedByUserID` = NULL, `TypedByName` = myformer WHERE `TypedByUserID` = _TargetUserID;
+    UPDATE `ClubStatutes` SET `ConfirmedByUserID` = NULL, `ConfirmedByName` = myformer WHERE `ConfirmedByUserID` = _TargetUserID;
+    UPDATE `ClubStatutes` SET `ReturnedByUserID` = NULL, `ReturnedByName` = myformer WHERE `ReturnedByUserID` = _TargetUserID;
+    UPDATE `ClubBodyMembers` SET `AddedByUserID` = NULL, `AddedByName` = myformer WHERE `AddedByUserID` = _TargetUserID;
+    UPDATE `ClubBodyMembers` SET `EndedByUserID` = NULL, `EndedByName` = myformer WHERE `EndedByUserID` = _TargetUserID;
+    UPDATE `Votes` SET `CalledByUserID` = NULL, `CalledByName` = myformer WHERE `CalledByUserID` = _TargetUserID;
+    UPDATE `Votes` SET `CancelledByUserID` = NULL, `CancelledByName` = myformer WHERE `CancelledByUserID` = _TargetUserID;
+    UPDATE `VoteRollChanges` SET `ByUserID` = NULL, `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
+    UPDATE `VoteObjections` SET `Status` = 'withdrawn', `Text` = '', `DecidedAt` = UTC_TIMESTAMP()
+        WHERE `ByUserID` = _TargetUserID AND `Status` = 'open';
+    UPDATE `VoteObjections` SET `ByUserID` = NULL, `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
+    UPDATE `VoteObjections` SET `DecidedByUserID` = NULL, `DecidedByName` = myformer WHERE `DecidedByUserID` = _TargetUserID;
+    -- task 81: who cast a vote and who added a vote's file -- the cast stays counted (the member's record is the club's), the name
+    -- goes; a secret vote's box never named anybody
+    UPDATE `VoteCasts` SET `CastByUserID` = NULL, `CastByName` = myformer WHERE `CastByUserID` = _TargetUserID;
+    UPDATE `VoteFiles` SET `AddedByUserID` = NULL, `AddedByName` = myformer WHERE `AddedByUserID` = _TargetUserID;
+    -- task 82, sessions: THE AGENDA, WHO WAS PRESENT, THE PROXIES (with their signed papers), THE ROUNDS' VOTERS, THE PAPER ENTRIES,
+    -- THE MINUTES AND THE FILINGS ARE THE CLUB'S (the minutes' proof: Zakon o udrugama cl. 19); their rows name member records, which
+    -- stay the club's, and the officers' names stay (the signed minutes name them). Whatever they did for others -- ticked somebody
+    -- in, added or withdrew a proxy, opened a round, typed or confirmed paper, saved, scanned or locked the minutes, marked a filing
+    -- done -- keeps "Bivši korisnik" and loses the id.
+    UPDATE `AssemblyAttendance` SET `ByUserID` = NULL, `ByName` = myformer WHERE `ByUserID` = _TargetUserID;
+    UPDATE `AssemblyProxies` SET `AddedByUserID` = NULL, `AddedByName` = myformer WHERE `AddedByUserID` = _TargetUserID;
+    UPDATE `AssemblyProxies` SET `WithdrawnByUserID` = NULL, `WithdrawnByName` = myformer WHERE `WithdrawnByUserID` = _TargetUserID;
+    UPDATE `AssemblyRounds` SET `OpenedByUserID` = NULL, `OpenedByName` = myformer WHERE `OpenedByUserID` = _TargetUserID;
+    UPDATE `AssemblyRounds` SET `PaperDoneByUserID` = NULL, `PaperDoneByName` = myformer WHERE `PaperDoneByUserID` = _TargetUserID;
+    UPDATE `AssemblyPaperEntries` SET `EnteredByUserID` = NULL, `EnteredByName` = myformer WHERE `EnteredByUserID` = _TargetUserID;
+    UPDATE `AssemblyPaperEntries` SET `ConfirmedByUserID` = NULL, `ConfirmedByName` = myformer WHERE `ConfirmedByUserID` = _TargetUserID;
+    UPDATE `AssemblyMinutes` SET `SavedByUserID` = NULL, `SavedByName` = myformer WHERE `SavedByUserID` = _TargetUserID;
+    UPDATE `AssemblyMinutes` SET `ScanByUserID` = NULL, `ScanByName` = myformer WHERE `ScanByUserID` = _TargetUserID;
+    UPDATE `AssemblyMinutes` SET `LockedByUserID` = NULL, `LockedByName` = myformer WHERE `LockedByUserID` = _TargetUserID;
+    UPDATE `AssemblyFilings` SET `DoneByUserID` = NULL, `DoneByName` = myformer WHERE `DoneByUserID` = _TargetUserID;
+    -- task 83, volunteers: THE ACTIONS, THE SIGN-UPS, THE HOURS, THE COSTS AND THE CONFIRMATIONS ARE THE CLUB'S (the yearly report
+    -- to the ministry and every confirmation it issued rest on them: Zakon o volonterstvu cl. 33, 34). A volunteer row of THEIR OWN
+    -- ACCOUNT (Kind 'adult') stays the club's record of who volunteered -- the name, the birth date and the sex the report counts --
+    -- but loses the account: it becomes a person from outside, and its sign-ups on actions not yet over are withdrawn (nobody is left
+    -- to come). A row of a member record stays with the record. Whatever they did for others -- made, changed or led an action, added
+    -- a volunteer, recorded a paper consent, signed somebody up, decided a sign-up, stored a contract, entered or confirmed hours, paid
+    -- a cost, asked for or issued a confirmation -- keeps "Bivši korisnik" and loses the id; the signer printed on an issued
+    -- confirmation stays (the paper names them).
+    UPDATE `VolunteerSignups` s INNER JOIN `Volunteers` v ON v.`VolunteerID` = s.`VolunteerID`
+        INNER JOIN `VolunteerActions` a ON a.`ActionID` = s.`ActionID`
+        SET s.`Status` = 'withdrawn'
+        WHERE v.`UserID` = _TargetUserID AND v.`Kind` = 'adult' AND s.`Status` IN ('signed', 'accepted')
+          AND a.`EndsOn` >= DATE(CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', 'Europe/Zagreb'));
+    UPDATE `Volunteers` SET `Kind` = 'outside', `UserID` = NULL WHERE `UserID` = _TargetUserID AND `Kind` = 'adult';
+    UPDATE `Volunteers` SET `UserID` = NULL WHERE `UserID` = _TargetUserID;
+    UPDATE `Volunteers` SET `AddedByUserID` = NULL, `AddedByName` = myformer WHERE `AddedByUserID` = _TargetUserID;
+    UPDATE `Volunteers` SET `PaperConsentByUserID` = NULL, `PaperConsentByName` = myformer WHERE `PaperConsentByUserID` = _TargetUserID;
+    UPDATE `VolunteerActions` SET `CreatedByUserID` = NULL, `CreatedByName` = myformer WHERE `CreatedByUserID` = _TargetUserID;
+    UPDATE `VolunteerActions` SET `ChangedByUserID` = NULL, `ChangedByName` = myformer WHERE `ChangedByUserID` = _TargetUserID;
+    UPDATE `VolunteerActions` SET `LeaderUserID` = NULL, `LeaderName` = myformer WHERE `LeaderUserID` = _TargetUserID;
+    UPDATE `VolunteerSignups` SET `SignedByUserID` = NULL, `SignedByName` = myformer WHERE `SignedByUserID` = _TargetUserID;
+    UPDATE `VolunteerSignups` SET `DecidedByUserID` = NULL, `DecidedByName` = myformer WHERE `DecidedByUserID` = _TargetUserID;
+    UPDATE `VolunteerSignups` SET `ContractByUserID` = NULL, `ContractByName` = myformer WHERE `ContractByUserID` = _TargetUserID;
+    UPDATE `VolunteerHours` SET `EnteredByUserID` = NULL, `EnteredByName` = myformer WHERE `EnteredByUserID` = _TargetUserID;
+    UPDATE `VolunteerHours` SET `ConfirmedByUserID` = NULL, `ConfirmedByName` = myformer WHERE `ConfirmedByUserID` = _TargetUserID;
+    UPDATE `VolunteerCosts` SET `AddedByUserID` = NULL, `AddedByName` = myformer WHERE `AddedByUserID` = _TargetUserID;
+    UPDATE `VolunteerConfirmations` SET `AskedByUserID` = NULL, `AskedByName` = myformer WHERE `AskedByUserID` = _TargetUserID;
+    UPDATE `VolunteerConfirmations` SET `IssuedByUserID` = NULL, `IssuedByName` = myformer WHERE `IssuedByUserID` = _TargetUserID;
     -- task 17, attendance: THE CLUB'S SHEETS AND THEIR CORRECTIONS STAY (who came: the later proof for grants); who marked
     -- a row or changed one, and a coach ticked present, lose the id -- the names the rows carry stay.
     UPDATE `Attendance` SET `ByUserID` = NULL WHERE `ByUserID` = _TargetUserID;
     UPDATE `Attendance` SET `CoachUserID` = NULL WHERE `CoachUserID` = _TargetUserID;
     UPDATE `AttendanceChanges` SET `ByUserID` = NULL WHERE `ByUserID` = _TargetUserID;
+    UPDATE `AttendanceChanges` SET `PrevByUserID` = NULL WHERE `PrevByUserID` = _TargetUserID;
     -- task 18, the chat: THEY LEAVE EVERY CONVERSATION (the rows go; the log keeps that somebody left, without the id).
     -- TASK 26: WHAT THEY WROTE LOSES ITS TEXT AND THEIR NAME (above: "Poruka je obrisana" under "Bivši korisnik", the 90-day
     -- copy in a conversation with minors); the line stays, so the others' history shows no hole. Their own marks on others' messages

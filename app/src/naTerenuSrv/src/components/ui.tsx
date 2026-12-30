@@ -44,7 +44,7 @@ export const EmptyState: React.FC<{ children: ReactNode }> = ({ children }) => (
     <div className="empty">{children}</div>
 );
 
-type BadgeTone = 'success' | 'danger' | 'warning' | 'primary' | 'indigo' | 'neutral';
+export type BadgeTone = 'success' | 'danger' | 'warning' | 'primary' | 'indigo' | 'neutral';
 
 export const Badge: React.FC<{ tone: BadgeTone; children: ReactNode; title?: string }> = ({
     tone, children, title,

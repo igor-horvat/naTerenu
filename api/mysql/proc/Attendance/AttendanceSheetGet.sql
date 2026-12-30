@@ -54,7 +54,7 @@ MyProc:BEGIN
     SELECT 'players' AS _set, x.`MemberID`, m.`MemberNo`, m.`Name`, m.`Surname`, x.`GroupID`, g.`Name` AS `GroupName`, x.`OnList`,
         IFNULL(a.`Guest`, 0) AS `Guest`, r.`Answer` AS `Rsvp`, r.`Reason` AS `RsvpReason`,
         a.`Status`, a.`Reason`, a.`FromRsvp`, CONCAT(LEFT(DATE_FORMAT(a.`MarkedAt`, '%Y-%m-%dT%H:%i:%s.%f'), 23), 'Z') AS `MarkedAt`, a.`ByName`,
-        IF(a.`AttendanceID` IS NULL AND r.`Answer` = 'no', 'excused', NULL) AS `Suggest`
+        IF(a.`AttendanceID` IS NULL AND r.`Answer` = 'no', 'excused', NULL) AS `Suggest`, a.`Via`, a.`ScanMark`
         FROM `tmpAttSheet` x
         INNER JOIN `ClubMembers` m ON m.`MemberID` = x.`MemberID`
         LEFT JOIN `ClubGroups` g ON g.`GroupID` = x.`GroupID`
@@ -90,7 +90,8 @@ MyProc:BEGIN
         FROM `Attendance` a WHERE a.`EventID` = _EventID AND a.`OccurDate` = _OccurDate;
     SELECT 'changes' AS _set, ch.`ChangeID`, a.`Kind`, a.`MemberID`, a.`CoachUserID`,
         IF(a.`Kind` = 'coach', a.`CoachName`, TRIM(CONCAT(m.`Name`, ' ', m.`Surname`))) AS `Who`,
-        ch.`OldStatus`, ch.`NewStatus`, ch.`OldReason`, ch.`NewReason`, ch.`ByName`, ch.`AfterDays`,
+        ch.`OldStatus`, ch.`NewStatus`, ch.`OldReason`, ch.`NewReason`, ch.`ByName`, ch.`AfterDays`, ch.`Outcome`, ch.`Via`, ch.`PrevByName`,
+        IF(ch.`PrevMarkedAt` IS NULL, NULL, CONCAT(LEFT(DATE_FORMAT(ch.`PrevMarkedAt`, '%Y-%m-%dT%H:%i:%s.%f'), 23), 'Z')) AS `PrevMarkedAt`,
         CONCAT(LEFT(DATE_FORMAT(ch.`TappedAt`, '%Y-%m-%dT%H:%i:%s.%f'), 23), 'Z') AS `TappedAt`, DATE_FORMAT(ch.`ChangedAt`, '%Y-%m-%d %H:%i') AS `ChangedAt`
         FROM `AttendanceChanges` ch
         INNER JOIN `Attendance` a ON a.`AttendanceID` = ch.`AttendanceID`

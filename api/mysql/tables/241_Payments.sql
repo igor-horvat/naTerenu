@@ -13,7 +13,10 @@ USE `naTerenu`;
 --   Status        active | undone. UNDOING (ClubPaymentUndo; audited; a reason) reverses the
 --                 payment AND its allocations; the charges and the card follow. The row stays: a
 --                 cash payment keeps its confirmation's number (no gaps), struck out.
---   Live          1 while active: UK_Payments_Transaction keeps ONE active payment per bank line.
+--   Live          1 while active: UK_Payments_Transaction keeps ONE active payment per bank line AND MEMBER (task 77: a
+--                 family's line pays each child by a payment of its own, all of one group).
+--   GroupID       task 77: the PaymentGroups row when the money came once for several members (a family reference, cash
+--                 for a family): the group has the confirmation's number and the treasury entries; undoing one undoes all.
 --   ConfirmationYear / ConfirmationNo   CASH: the "potvrda o uplati" number, the next of the
 --                 club's year from the locked counter row (CashCounters 'confirmation'): no gaps,
 --                 never reused, shown as "<No>/<Year>". NULL for a bank payment.
@@ -32,6 +35,7 @@ CREATE TABLE IF NOT EXISTS `Payments` (
     `AmountCents`          int(11) UNSIGNED NOT NULL,
     `PaidOn`               date NOT NULL,
     `TransactionID`        int(11) UNSIGNED NULL DEFAULT NULL,
+    `GroupID`              int(11) UNSIGNED NULL DEFAULT NULL,
     `PayerName`            varchar(140) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `Note`                 varchar(300) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
     `TakenByUserID`        int(11) UNSIGNED NULL DEFAULT NULL,
@@ -52,10 +56,12 @@ CREATE TABLE IF NOT EXISTS `Payments` (
     `Live`                 tinyint(1) GENERATED ALWAYS AS (IF(`Status` = 'active', 1, NULL)) STORED,
     `DateLC`               timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`PaymentID`),
-    UNIQUE KEY `UK_Payments_Transaction` (`TransactionID`, `Live`),
+    -- in the order a database migrated to 27 lists them (the transaction's key made again by ver26_to_ver27, the group's added last)
     UNIQUE KEY `UK_Payments_Confirmation` (`ClubID`, `ConfirmationYear`, `ConfirmationNo`),
+    UNIQUE KEY `UK_Payments_Transaction` (`TransactionID`, `MemberID`, `Live`),
     KEY `IX_Payments_Member` (`MemberID`, `Status`, `PaidOn`),
     KEY `IX_Payments_Club` (`ClubID`, `PaidOn`),
+    KEY `IX_Payments_Group` (`GroupID`),
     CONSTRAINT `FK_Payments_Clubs`
         FOREIGN KEY (`ClubID`) REFERENCES `Clubs` (`ClubID`) ON DELETE CASCADE ON UPDATE NO ACTION,
     CONSTRAINT `FK_Payments_ClubMembers`

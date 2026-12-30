@@ -8,6 +8,7 @@ export const configEnvProd: IConfig = {
     appScheme: 'naterenu',
     appWebUrl: 'https://app.naterenu.app',
     siteUrl: 'https://naterenu.app',
+    klubUrl: 'https://klub.naterenu.app',
 
     api: {
         baseUrl: 'https://api.naterenu.app',

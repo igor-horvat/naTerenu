@@ -107,7 +107,10 @@ export function partSheet(part: ExportPart, rows: readonly Row[]): { data: unkno
 export function filePaths(files: readonly Row[]): string[] {
     const seen = new Set<string>();
     return files.map((f) => {
-        const folder = cellText(f['Kind']) === 'decision' ? 'odluke' : cellText(f['Kind']) === 'announcement' ? 'obavijesti' : 'ostalo';
+        const kind = cellText(f['Kind']);
+        // task 82: a session's signed proxies and its signed minutes go under sjednice/
+        // task 83: a volunteer's signed contract under volonteri/
+        const folder = kind === 'decision' ? 'odluke' : kind === 'announcement' ? 'obavijesti' : kind === 'session' ? 'sjednice' : kind === 'volunteer' ? 'volonteri' : 'ostalo';
         const base = `datoteke/${folder}/${zipSafe(`${cellText(f['Label'])}_${cellText(f['FileName'])}`, 90)}`;
         let p = base; let n = 2;
         while (seen.has(p)) {

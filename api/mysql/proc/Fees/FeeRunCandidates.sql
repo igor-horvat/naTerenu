@@ -73,7 +73,8 @@ MyProc:BEGIN
     DELETE c FROM tmp_fee_cand c
         INNER JOIN tmp_fee_plans tp ON tp.`FeePlanID` = c.`FeePlanID`
         WHERE EXISTS (SELECT 1 FROM `Charges` ch
-                      WHERE ch.`MemberID` = c.`MemberID` AND ch.`Kind` = 'fee' AND ch.`PlanNo` = tp.`PlanNo` AND ch.`Live` = 1
+                      WHERE ch.`MemberID` = c.`MemberID` AND ch.`Kind` = 'fee' AND ch.`PlanNo` = tp.`PlanNo`
+                        AND (ch.`Live` = 1 OR (ch.`Instalments` > 0 AND ch.`InstalmentNo` = 0))   -- task 77: split = issued
                         AND (tp.`Season` = 1 OR ch.`Period` = _Period));
 END $$
 

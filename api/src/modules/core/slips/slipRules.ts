@@ -22,17 +22,18 @@ export const SLIP_MAILS_PER_RUN = 60;
 /**
  * THE SLIP'S STATE (the view SlipCharges' SlipState; a slip row's ReplacedAt overrides it with 'replaced'):
  *   open         it may be paid: the barcode, the PDF, the copy buttons
- *   replaced     the charge was cancelled and issued again (or its amount changed): "Zamijenjeno"
+ *   replaced     the charge was cancelled and issued again (or its amount changed), or split into instalments (task 77):
+ *                "Zamijenjeno"
  *   cancelled | paid | written_off   nothing to pay: the link is dead and says so
  *   unavailable  the club is neither active nor paused
  *   noAccount    the club has no default account now ("a club with no default IBAN cannot issue slips")
- *   none         not a charge a slip is for (an opening credit; no reference)
+ *   none         not a charge a slip is for (an opening credit, a refund, a transfer: task 77; no reference)
  */
 export const SLIP_STATES = ['open', 'replaced', 'cancelled', 'paid', 'written_off', 'unavailable', 'noAccount', 'none'] as const;
 export type SlipState = (typeof SLIP_STATES)[number];
 
 export interface SlipStateInput {
-    kind: 'fee' | 'opening' | 'opening_credit';
+    kind: 'fee' | 'opening' | 'opening_credit' | 'refund' | 'transfer_out' | 'transfer_in';
     reference: string;
     status: 'open' | 'partly' | 'paid' | 'cancelled' | 'written_off';
     amountCents: number;
@@ -43,12 +44,15 @@ export interface SlipStateInput {
     hasNewerLiveSibling: boolean;
     /** This slip row was replaced (Slips.ReplacedAt). */
     slipReplaced?: boolean;
+    /** Task 77: the charge was split into instalments (Instalments > 0, InstalmentNo 0: the parent). */
+    splitParent?: boolean;
 }
 
 /** The view's CASE, in the same order. */
 export function slipState(c: SlipStateInput): SlipState {
     if (c.slipReplaced) return 'replaced';
-    if (c.kind === 'opening_credit' || c.reference === '') return 'none';
+    if ((c.kind !== 'fee' && c.kind !== 'opening') || c.reference === '') return 'none';
+    if (c.status === 'cancelled' && c.splitParent) return 'replaced';
     if (c.status === 'cancelled') return c.hasNewerLiveSibling ? 'replaced' : 'cancelled';
     if (c.status === 'written_off') return 'written_off';
     if (c.status === 'paid' || c.paidCents >= c.amountCents) return 'paid';
@@ -103,7 +107,10 @@ export function slipHub3Fields(row: SlipRow): Hub3Fields {
         model: cellText(row['Model']) || SLIP_MODEL,
         reference: cellText(row['Reference']),
         purpose: SLIP_PURPOSE_CODE,
-        description: slipDescription({ kind: row['Kind'], planName: row['PlanName'], period: row['Period'], memberName: row['MemberName'], memberSurname: row['MemberSurname'] }),
+        // task 77: a family slip carries its own description (familyFeesRules.ts familyDescription: "Članarine 01/2027 Luka H., Ana H.")
+        description: cellText(row['Description'])
+            ? hub3Text(cellText(row['Description']), HUB3_MAX.description)
+            : slipDescription({ kind: row['Kind'], planName: row['PlanName'], period: row['Period'], memberName: row['MemberName'], memberSurname: row['MemberSurname'] }),
     };
 }
 

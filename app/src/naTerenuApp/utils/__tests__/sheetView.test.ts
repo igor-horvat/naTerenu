@@ -229,8 +229,9 @@ describe('S6: the screens\' sources -- the same taps, one medical read, Odbaci a
         assert.match(sheet, /const tapAll = \(\) => \{ add\(meta, \{ allPresentAt: tapNow\(\) \}\); void flush\(\); \};/);
         assert.match(sheet, /useHoldRestart\(true\);/);
         assert.match(sheet, /void Promise\.all\(\[load\(\), flush\(\)\]\)/);
-        assert.equal(count(sheet, /\badd\(meta, /g), 5, 'Svi prisutni, a status, a reason, a coach, a guest');
-        assert.equal(count(sheet, /void flush\(\);/g), 5);
+        assert.equal(count(sheet, /\badd\(meta, /g), 6, 'Svi prisutni, a status, a reason, a coach, a guest, a scanned card (task 78)');
+        assert.equal(count(sheet, /void flush\(\);/g), 6);
+        assert.match(sheet, /if \(o\.kind !== 'yes'\) return;\s+add\(meta, \{ mark: scanMark\(o, tapNow\(\)\) \}\);\s+void flush\(\);/);
     });
     it('ONE MEDICAL READ PER OPENING: useMedicalIcons once, by the occurrence; never again on a pull, the bump or a timer', () => {
         assert.equal(count(sheet, /useMedicalIcons\(/g), 1);

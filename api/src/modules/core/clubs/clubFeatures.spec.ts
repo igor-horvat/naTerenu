@@ -61,10 +61,11 @@ const TASK_SPORTS: Record<string, string[]> = {
 };
 
 describe('what each sport switches on: clubFeatures() and its twins (task 69, PLAN §4.17)', () => {
-    it('the list: six racket features, each with the task that builds it (0 = built: courts and booking since task 70, the prices since 71, the lessons since 72, the ladder since 73, the tournaments since 74: all six built)', () => {
+    it('the list: six racket features and the team one, each with the task that builds it (0 = built: courts and booking since task 70, the prices since 71, the lessons since 72, the ladder since 73, the tournaments since 74, a team\'s matches since 79: all seven built)', () => {
         expect(CLUB_FEATURES.map((f) => [f.key, [...f.kinds], f.task])).toEqual([
             ['courts', ['racket'], 0], ['booking', ['racket'], 0], ['courtPrices', ['racket'], 0],
             ['lessons', ['racket'], 0], ['ladder', ['racket'], 0], ['tournaments', ['racket'], 0],
+            ['matches', ['team'], 0],
         ]);
         expect([...CLUB_FEATURE_KEYS]).toEqual(CLUB_FEATURES.map((f) => f.key));
         expect([...SPORT_KINDS]).toEqual(['team', 'racket', 'individual', 'other']);
@@ -111,13 +112,14 @@ describe('what each sport switches on: clubFeatures() and its twins (task 69, PL
                 }
             }
         }
-        // the two clubs of the demo: a tennis club is offered all six (courts and booking on since task 70, the prices since 71, the
-        // lessons since 72, the ladder since 73, the tournaments since 74), a football club none
+        // the two clubs of the demo: a tennis club is offered the six racket ones (courts and booking on since task 70, the prices
+        // since 71, the lessons since 72, the ladder since 73, the tournaments since 74), a football club a team's matches (task 79)
         expect(clubFeatures({ kinds: ['racket'] }).filter((f) => f.offered).map((f) => f.task)).toEqual([0, 0, 0, 0, 0, 0]);
-        expect(clubFeatures({ kinds: ['team'] }).filter((f) => f.offered)).toEqual([]);
-        expect(clubFeatures({ kinds: ['team', 'racket'] }).filter((f) => f.on).map((f) => f.key)).toEqual(['courts', 'booking', 'courtPrices', 'lessons', 'ladder', 'tournaments']);
+        expect(clubFeatures({ kinds: ['team'] }).filter((f) => f.offered).map((f) => f.key)).toEqual(['matches']);
+        expect(clubFeatures({ kinds: ['team', 'racket'] }).filter((f) => f.on).map((f) => f.key)).toEqual(['courts', 'booking', 'courtPrices', 'lessons', 'ladder', 'tournaments', 'matches']);
         expect(clubFeatures({ kinds: ['racket'], off: ['booking'] }).filter((f) => f.on).map((f) => f.key)).toEqual(['courts', 'courtPrices', 'lessons', 'ladder', 'tournaments']);
-        expect(clubFeatures({ kinds: ['team'] }).filter((f) => f.on)).toEqual([]);
+        expect(clubFeatures({ kinds: ['team'] }).filter((f) => f.on).map((f) => f.key)).toEqual(['matches']);
+        expect(clubFeatures({ kinds: ['individual', 'other'] }).filter((f) => f.offered)).toEqual([]);
     });
 
     it('a feature is switched by its key only (FeatureParam): an unknown one is 42206', () => {

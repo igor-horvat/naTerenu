@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
-    MAX_TODAY_TILES, answerKey, daysOf, debtorsFact, listTiles, myGroups, obligationCounts, rsvpCounts, sheetShown, sheetValue, shownRows,
-    todayAnswer, todayTileKey, todayTiles, treasuryFor, waitingLines, type TodayEventLike, type TodayPartsLike, type TodayTilesInput,
+    MAX_TODAY_TILES, OFFLINE_SHEETS_MAX, answerKey, daysOf, debtorsFact, keptAt, listTiles, myGroups, obligationCounts, offlineSheets, rsvpCounts, sheetShown,
+    sheetValue, shownRows, todayAnswer, todayCacheKey, todayTileKey, todayTiles, treasuryFor, waitingLines, type TodayEventLike, type TodayPartsLike,
+    type TodayTilesInput,
 } from '../todayView';
 
 /**
@@ -227,6 +228,34 @@ describe('Termini (task 50): the Evidencija tiles of its rows, nothing of the ro
     it('one tile per sheet shown, as the chip was on its cards', () => {
         const rows = [ev(1, TODAY, '17:00', { AttCanWrite: 1 }), ev(2, '2026-12-09', '17:00'), ev(3, TODAY, '18:30', { AttMarked: 4, Cancelled: 1 })];
         assert.deepEqual(listTiles(rows).map(todayTileKey), [`attendance-1-${TODAY}`]);
+    });
+});
+
+describe('task 78: Danas with no signal (PLAN §4.23 step 6)', () => {
+    it('the sheets read ahead: today\'s, not cancelled, that I may write -- at most OFFLINE_SHEETS_MAX, in the API\'s order', () => {
+        const rows = [ev(1, TODAY, '16:30', { AttCanWrite: 1 }), ev(2, TODAY, '18:00', { AttCanWrite: 0, AttMarked: 4 }), ev(3, TODAY, '19:00', { AttCanWrite: 1, Cancelled: 1 }),
+            ev(4, '2026-12-09', '17:00', { AttCanWrite: 1 }), ev(5, TODAY, '20:00', { AttCanWrite: 1 })];
+        assert.deepEqual(offlineSheets(rows, TODAY), [{ eventID: 1, date: TODAY }, { eventID: 5, date: TODAY }]);
+        const many = Array.from({ length: 9 }, (_, i) => ev(10 + i, TODAY, '17:00', { AttCanWrite: 1 }));
+        assert.equal(offlineSheets(many, TODAY).length, OFFLINE_SHEETS_MAX);
+        assert.deepEqual(offlineSheets([], TODAY), []);
+    });
+    it('the kept answer\'s key (club, range, group) and its time in words: the hour today, the day before', () => {
+        assert.equal(todayCacheKey(3, TODAY, '2026-12-13', 0), '3|2026-12-08|2026-12-13|0');
+        assert.notEqual(todayCacheKey(3, TODAY, '2026-12-13', 7), todayCacheKey(3, TODAY, '2026-12-13', 0));
+        assert.deepEqual(keptAt(Date.parse('2026-12-08T09:05:00'), Date.parse('2026-12-08T16:00:00')), { key: 'app:klubToday.offlineKept', at: '09:05' });
+        assert.deepEqual(keptAt(Date.parse('2026-12-07T18:30:00'), Date.parse('2026-12-08T08:00:00')), { key: 'app:klubToday.offlineKeptDay', at: '7. 12. 18:30' });
+    });
+    it('THE SCREEN: an answer kept on every read, the kept one shown only with no connection (saying from when); the read-ahead after a fresh read', () => {
+        const screen = code('screens/KlubTodayScreen/index.tsx');
+        assert.match(screen, /const kept = r\.unreachable \? useTodayCacheStore\.getState\(\)\.answers\[cacheKey\] : undefined;/);
+        assert.match(screen, /else if \(kept\) \{ setData\(kept\.data\); setError\(null\); setKeptMs\(kept\.at\); \}/);
+        assert.match(screen, /useOfflineDay\(isToday && data \? offlineSheets\(data\.events, today\) : \[\], keptMs === null\);/);
+        assert.ok(screen.includes('klub-today-offline'));
+        const hook = code('hooks/useOfflineDay.ts');
+        assert.match(hook, /if \(!online \|\| !keys\) return;/);
+        assert.match(hook, /\}, \[online, keys\]\);/, 'the keys, never the socket\'s bump');
+        assert.doesNotMatch(hook, /medical|useMedical/i, 'no logged look');
     });
 });
 

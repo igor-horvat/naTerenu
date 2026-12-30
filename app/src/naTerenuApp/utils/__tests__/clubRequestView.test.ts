@@ -178,11 +178,12 @@ describe('Koji sport? (task 69): chosen rows, Ostalo\'s typed name, the live lin
         assert.equal(crStepReason('sports', { ...f, otherName: ' Š ' }), 'app:clubRequest.needOtherName');
         assert.equal(crStepReason('sports', { ...f, otherName: 'Šah' }), null);
     });
-    it('the live line: "Tenis: tereni i rezervacije, privatni sati, rang-lista i turniri"; a team sport the basic line; in the reader\'s language', () => {
+    it('the live line: "Tenis: tereni i rezervacije, privatni sati, rang-lista i turniri"; a team sport its matches (task 79); another the basic line; in the reader\'s language', () => {
         const f = { ...toggleSport(toggleSport(toggleSport(emptyCrForm(null), tennis), football), other), otherName: 'Šah' };
         assert.deepEqual(sportsLines(f, 'hr'), [
-            { name: 'Tenis', groups: ['courts', 'lessons', 'competition'] }, { name: 'Nogomet', groups: [] }, { name: 'Šah', groups: [] },
+            { name: 'Tenis', groups: ['courts', 'lessons', 'competition'] }, { name: 'Nogomet', groups: ['matches'] }, { name: 'Šah', groups: [] },
         ]);
+        for (const k of offeredBy(['team'])) assert.ok(FEATURE_GROUP[k], k);
         assert.deepEqual(sportsLines(f, 'en').map((x) => x.name), ['Tennis', 'Football', 'Šah']);
         for (const k of offeredBy(['racket'])) assert.ok(FEATURE_GROUP[k], k);
         for (const lang of ['HR', 'EN'] as const) {
@@ -195,6 +196,7 @@ describe('Koji sport? (task 69): chosen rows, Ostalo\'s typed name, the live lin
         assert.equal(lookup(locale('HR'), 'clubRequest.featureGroup.courts'), 'tereni i rezervacije');
         assert.equal(lookup(locale('HR'), 'clubRequest.featureGroup.lessons'), 'privatni sati');
         assert.equal(lookup(locale('HR'), 'clubRequest.featureGroup.competition'), 'rang-lista i turniri');
+        assert.equal(lookup(locale('HR'), 'clubRequest.featureGroup.matches'), 'utakmice, sastavi i rezultati');
     });
     it('THE TWIN: the library\'s CLUB_FEATURES and clubFeatures() are the API\'s clubRules.ts, for every mix of kinds and switches', () => {
         assert.deepEqual(CLUB_FEATURES.map((f) => ({ ...f, kinds: [...f.kinds] })), apiRules.CLUB_FEATURES.map((f) => ({ ...f, kinds: [...f.kinds] })));

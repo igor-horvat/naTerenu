@@ -24,7 +24,7 @@ export const NOT_FEE_TYPES = ['ticket', 'bar', 'rental', 'sponsorship', 'donatio
 export type NotFeeType = (typeof NOT_FEE_TYPES)[number];
 /** Why the API suggested a line (or listed candidates): each has its sentence on the screen. */
 export const SUGGEST_WHY = ['amountDiffers', 'chargePaid', 'chargeClosed', 'manualOnly', 'wrongDigit', 'noCharge', 'hintIban', 'hintName', 'nameInText',
-    'payerContact', 'several'] as const;
+    'payerContact', 'several', 'familyShort', 'familyOver', 'familyChanged'] as const;
 export type SuggestWhy = (typeof SUGGEST_WHY)[number];
 /** The columns a bank's CSV can be mapped to. */
 export const CSV_FIELDS = ['date', 'valueDate', 'amount', 'credit', 'debit', 'partyName', 'partyIban', 'model', 'reference', 'description', 'bankRef',
@@ -60,19 +60,24 @@ export interface StatementsAnswer {
 }
 export interface LineAllocation {
     Source: 'suggested' | 'paid'; ChargeID: number; AmountCents: number; Kind: 'fee' | 'opening'; PlanName: string; Period: string; Reference: string; ChargeStatus: string;
+    /** task 77: whose charge (a family line pays several members) */
+    MemberID?: number; MemberName?: string; MemberSurname?: string;
 }
 export interface StatementLine {
     TransactionID: number; BookingDate: string; ValueDate: string | null; Direction: 'in' | 'out'; AmountCents: number;
     PartyName: string; PartyIban: string; Model: string; Reference: string; Description: string; BankRef: string;
     /** our HR01 reference as found ('' = none), where, and whether its control digit holds */
     RefFound: string; RefSource: '' | 'structured' | 'description'; RefValid: number;
-    Status: LineStatus; MatchKind: '' | 'exact' | 'member' | 'hint' | 'name' | 'manual'; AutoOff: number;
+    Status: LineStatus; MatchKind: '' | 'exact' | 'member' | 'hint' | 'name' | 'manual' | 'family'; AutoOff: number;
     SuggestMemberID: number | null; SuggestMemberNo: number | null; SuggestName: string | null; SuggestSurname: string | null; SuggestChargeID: number | null;
     Why: SuggestWhy | null; SuggestCreditCents: number | null;
     PaymentID: number | null; PaidMemberID: number | null; PaidMemberNo: number | null; PaidName: string | null; PaidSurname: string | null;
     NotFeeType: '' | NotFeeType; Note: string; DecidedByName: string; DecidedAt: string | null; TreasuryEntryID: number | null;
     allocations: LineAllocation[];
     candidates: Array<{ MemberID: number; MemberNo: number; Name: string; Surname: string }>;
+    /** task 77: a family slip's line -- the slip, the split's group once paid, whose credit the rest goes to, the slip's members */
+    FamilySlipID?: number | null; PaymentGroupID?: number | null; SuggestCreditMemberID?: number | null; RefundID?: number | null;
+    familyMembers?: Array<{ MemberID: number; MemberNo: number; Name: string; Surname: string }>;
 }
 export interface StatementDetail {
     statement: StatementRow & { ClubID: number; ClubStatus: string; BankName: string; FileKept: number } | null;

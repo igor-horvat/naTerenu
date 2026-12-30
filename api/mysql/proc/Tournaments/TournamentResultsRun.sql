@@ -7,7 +7,7 @@ CREATE PROCEDURE `TournamentResultsRun`(
 MyProc:BEGIN
     -- THE 48 HOURS RUN BY THEMSELVES (PLAN §4.21 step 5, §5.11; task 74): the hourly job `tournament-confirm`. A side's result still
     -- 'pending' when its ConfirmBy has passed is 'confirmed' ('timeout'), the match 'played', the winner on (TournamentMatchFinish);
-    -- both sides told ('tournament_result'). ACTIVE CLUBS WITH THE FEATURE ON only. IDEMPOTENT: a second run of the same instant
+    -- both sides told ('tournament_result'). ACTIVE CLUBS WITH THE FEATURE ON AND IN THEIR PLAN only. IDEMPOTENT: a second run of the same instant
     -- finds nothing pending (tournaments.db.spec.ts runs it twice). One match at a time under its row lock, as the requests do.
     -- Sets: alerts, summary { Confirmed }.
     DECLARE myasof DATETIME DEFAULT IFNULL(_AsOf, UTC_TIMESTAMP());
@@ -39,6 +39,9 @@ MyProc:BEGIN
     WHILE myclub > 0 DO
         SET mycode = 0;
         CALL `ClubFeatureCheck`(myclub, 'tournaments', mycode);
+        IF mycode = 0 THEN
+            CALL `ClubPlanCheck`(myclub, 'tournaments', mycode);   -- read-only: nothing moves by itself (task 84)
+        END IF;
         IF mycode <> 0 THEN
             DELETE FROM `tmpTournamentRunClubs` WHERE `ClubID` = myclub;
         END IF;

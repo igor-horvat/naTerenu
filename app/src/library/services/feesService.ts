@@ -1,5 +1,6 @@
 import { useApiClient } from '../providers/ApiClientProvider';
 import type { ApiResponse } from '../types';
+import type { CardInstalmentRequest, CardRefund, CardTransfer, MyInstalmentRequest, MyRefund } from './familyFeesService';
 
 /**
  * FEE PLANS AND CHARGES (članarine; api/src/modules/core/fees/fees.controller.ts; PLAN §4.3, §4.4 step 1; task 12).
@@ -20,7 +21,8 @@ export const RULE_KINDS = ['discount', 'exempt', 'other_plan'] as const;
 export type FeeRuleKind = (typeof RULE_KINDS)[number];
 export const RULE_REASONS = ['sibling', 'social', 'scholarship', 'other'] as const;
 export type FeeRuleReason = (typeof RULE_REASONS)[number];
-export type ChargeKind = 'fee' | 'opening' | 'opening_credit';
+/** task 77 added the credit's own kinds: refund (paid back), transfer_out / transfer_in (moved to a brother or sister). */
+export type ChargeKind = 'fee' | 'opening' | 'opening_credit' | 'refund' | 'transfer_out' | 'transfer_in';
 export type ChargeStatus = 'open' | 'partly' | 'paid' | 'cancelled' | 'written_off';
 export const CHARGE_FILTERS = ['unpaid', 'overdue', 'paid', 'cancelled', 'written_off'] as const;
 export type ChargeFilter = (typeof CHARGE_FILTERS)[number];
@@ -168,6 +170,10 @@ export interface Charge {
     /** The club's side only (never sent to a parent). */
     FeePlanID?: number | null; PlanNo?: number; IncomeType?: IncomeType; RunID?: number | null; Reason?: string; StatusByName?: string; StatusAt?: string | null;
     IssuedByName?: string; IssuedAt?: string;
+    /** task 77: a charge split into instalments (Instalments = N on the parent, cancelled) and its parts (InstalmentNo 1..N) */
+    Instalments?: number; InstalmentNo?: number; InstalmentOfChargeID?: number | null;
+    /** task 77, the payer's read: whether I may ask to pay it in instalments (the club decides) */
+    MayAskInstalments?: number;
 }
 export interface ClubCharge extends Charge { MemberID: number; MemberNo: number; Name: string; Surname: string; HasLeft: number }
 export interface ChargesAnswer {
@@ -196,6 +202,8 @@ export interface MemberPayment {
     // the club's side only:
     PayerName?: string; Note?: string; TakenByName?: string; UndoneAt?: string | null; UndoneByName?: string; UndoReason?: string;
     ConfirmationMailedAt?: string | null; TransactionID?: number | null; StatementID?: number | null; BankRef?: string; CreatedByName?: string; CreatedAt?: string;
+    /** task 77: one payment of a family's (a family slip by bank, or cash for several children): its confirmation is the group's */
+    GroupID?: number | null;
 }
 export interface PaymentAllocation {
     AllocationID: number; PaymentID: number | null; CreditChargeID: number | null; ChargeID: number; AmountCents: number;
@@ -222,6 +230,10 @@ export interface ClubMemberFees {
     dunningPause?: { PauseID: number; FromDate: string; Until: string; Reason: string; ByName: string; CreatedAt: string } | null;
     dunningSent?: Array<{ SentID: number; RunDay: string; StepKey: 'before' | 'after' | 'warning' | 'monthly'; Round: number; ChargeID: number; OpenCents: number;
         State: string; DropReason: string; Push: number; Email: number; PayerName: string }>;
+    /** task 77 (the card only): the payers' requests to pay in instalments, the credit paid back, the credit moved */
+    instalmentRequests?: CardInstalmentRequest[];
+    refunds?: CardRefund[];
+    transfers?: CardTransfer[];
 }
 /** GET /fees/mine: the members whose fees I may see. */
 export interface MyFeesMember extends FeeStateAmounts {
@@ -240,6 +252,9 @@ export interface MyMemberFees {
     payee: { Name: string; Iban: string } | null;
     /** task 14: the payments, a cash one with its confirmation (`paymentMineConfirmationPath`). */
     payments?: MemberPayment[];
+    /** task 77: my own requests to pay in instalments (another guardian's are not sent), the credit paid back */
+    instalmentRequests?: MyInstalmentRequest[];
+    refunds?: MyRefund[];
 }
 
 // ---- opening balances ---------------------------------------------------------------------------------------------------

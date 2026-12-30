@@ -109,6 +109,21 @@ describe('THE CLUB\'S EXPORT: the parts, never a chat text, the sensitive data o
             expect(p.sheet).not.toMatch(/[[\]:*?/\\]/);
         }
         expect(partCsvName(0, EXPORT_PARTS[0])).toBe('podaci-csv/01-clanovi.csv');
+        // a new part goes at the end: the files a club already has keep their numbers (task 77 put two in the middle first and
+        // the rehearsal's ZIP lost 17-evidencija-dolazaka.csv). The sensitive parts stay last before the later additions.
+        const plain = EXPORT_PARTS.filter((p) => !p.sensitive);
+        const at = (file: string): string => { const i = plain.findIndex((p) => p.file === file); return partCsvName(i, plain[i]); };
+        expect([at('zaduzenja'), at('uplate'), at('evidencija-dolazaka'), at('rezultati-anketa')])
+            .toEqual(['podaci-csv/10-zaduzenja.csv', 'podaci-csv/11-uplate.csv', 'podaci-csv/17-evidencija-dolazaka.csv', 'podaci-csv/20-rezultati-anketa.csv']);
+        expect(EXPORT_PARTS.slice(-31).map((p) => p.file)).toEqual(['povrati-preplata', 'prijenosi-preplata', 'utakmice', 'sastavi-utakmica',
+            'pravila-statuta', 'clanovi-tijela', 'glasanja', 'popisi-biraca', 'ispravci-popisa-biraca', 'prigovori-na-popis',
+            // task 81: binding votes (the secret box and the chain only of a vote counted or cancelled; the box names nobody)
+            'prijedlozi-glasanja', 'prilozi-glasanja', 'predani-glasovi', 'javni-glasovi', 'tajna-glasacka-kutija', 'lanac-glasanja',
+            // task 82: sessions (a secret round's paper only as its confirmed totals; the minutes and filings as kept)
+            'sjednice', 'dnevni-red', 'prisutnost-sjednica', 'punomoci', 'krugovi-glasanja', 'glasaci-krugova', 'papirnati-glasovi', 'zapisnici',
+            'prijave-uredu',
+            // task 83: volunteers (the signed contracts as files under datoteke/volonteri/)
+            'volonterske-akcije', 'volonteri', 'prijave-volontera', 'sati-volontiranja', 'troskovi-volontera', 'potvrde-o-volontiranju']);
     });
 
     it('NEVER A CHAT TEXT: no part, and ClubExportData reads no conversation, message, kept copy, report or concern', () => {

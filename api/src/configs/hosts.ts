@@ -11,7 +11,10 @@
  *   app    the app's web build (`expo export --platform web`): the club's sign-up form
  *          (/k/<slug>/upis), the claim code (/p/<code>), and the whole app in a browser.
  *          PRINTED LETTERS WITH A CLAIM CODE POINT HERE: never change it once they exist.
- *   admin  the console (naTerenuSrv)
+ *   admin  our console (naTerenuSrv's staff build, dist/): our admin and the platform only
+ *   klub   the clubs' console (naTerenuSrv's klub build, dist-klub/; task 75): a club's board (the
+ *          president, the treasurer, the secretary) and the club's screens. Every link mailed to a
+ *          board points here (fixLinks.klubLink)
  *   web    the site (naTerenuWeb): landing, a club's page (/k/<slug>), the slip by link
  *          (/u/<token>), legal texts, and every mailed link (/verifyemail/<uuid>,
  *          /newpassword/<uuid>, /invite/<token>)
@@ -24,6 +27,7 @@ export interface IPublicHosts {
     api: string;
     app: string;
     admin: string;
+    klub: string;
     web: string;
     webAliases: string[];
 }
@@ -32,6 +36,7 @@ export const HOSTS_PROD: IPublicHosts = {
     api:        'api.naterenu.app',
     app:        'app.naterenu.app',
     admin:      'admin.naterenu.app',
+    klub:       'klub.naterenu.app',
     web:        'naterenu.app',
     webAliases: ['www.naterenu.app'],
 };
@@ -40,6 +45,7 @@ export const HOSTS_DEV: IPublicHosts = {
     api:        'api.dev.naterenu.app',
     app:        'app.dev.naterenu.app',
     admin:      'admin.dev.naterenu.app',
+    klub:       'klub.dev.naterenu.app',
     web:        'dev.naterenu.app',
     webAliases: [],
 };
@@ -47,7 +53,8 @@ export const HOSTS_DEV: IPublicHosts = {
 /**
  * The local profile (PLAN §1.3; ~/_mycode/_docs/PORTS.txt, the naTerenu rows): the API on
  * 5190, the app on Metro 8095 (also `npm run web`) and its web build's preview on 4975, srv
- * on 5973 (Vite) / 4973 (preview), the site on 5974 / 4974.
+ * (our admin's build) on 5973 (Vite) / 4973 (preview), klub (the clubs' build of the same
+ * console, task 75) on 5975 / 4976, the site on 5974 / 4974.
  */
 export const LOCAL = {
     api:        'http://localhost:5190',
@@ -55,6 +62,8 @@ export const LOCAL = {
     appPreview: 'http://localhost:4975',
     srv:        'http://localhost:5973',
     srvPreview: 'http://localhost:4973',
+    klub:       'http://localhost:5975',
+    klubPreview: 'http://localhost:4976',
     web:        'http://localhost:5974',
     webPreview: 'http://localhost:4974',
 } as const;

@@ -13,6 +13,7 @@ import { isReadOnly } from '@/utils/readOnly';
 import { dayOf, useClubDetail } from './clubUi';
 import { inviteRelationOf } from './claimsUi';
 import { MemberClaimsPanels } from './MemberClaimsPanels';
+import { MemberCardsPanel } from './MemberCardsPanel';
 import { MemberConsentsPanel } from './MemberConsentsPanel';
 import { MemberFeesPanel } from './MemberFeesPanel';
 import { MemberMedicalPanel } from './medicalUi';
@@ -280,6 +281,9 @@ export const MemberScreen: React.FC = () => {
 
             {/* Task 20: the medical certificate -- closed until "Prikaži" (opening it is a look the API logs). */}
             {Number(data.my?.CanEdit ?? 0) === 1 ? <MemberMedicalPanel memberID={memberID} closed /> : null}
+
+            {/* Task 78: the membership card -- the app card's state, the printed ones, print and cancel (the president and the secretary). */}
+            {Number(data.my?.CanEdit ?? 0) === 1 ? <MemberCardsPanel memberID={memberID} reloadKey={data} /> : null}
 
             {canEdit ? (
                 <Panel title={t('members.page.membership')} hint={hasLeft ? t('members.page.backHint') : t('members.page.leftHint')}>

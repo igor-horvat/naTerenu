@@ -12,11 +12,22 @@ CREATE PROCEDURE `AdminFlagsSet`(
 MyProc:BEGIN
     -- The console's System page. Staff only (115202), checked here as well as by
     -- @Roles('admin'). Answers the values as they are now.
+    -- TURNING beta_all_free OFF (task 84, PLAN §4.29) is refused with 117405 while a club that would lose something was not told at least 30
+    -- days before (PlanLossFill; Pretplate lists them). Then nothing here is written.
     DECLARE myrole TINYINT UNSIGNED DEFAULT NULL;
+    DECLARE mynottold INT UNSIGNED DEFAULT 0;
     SELECT `Role` INTO myrole FROM `Users` WHERE `UserID` = _ActorUserID AND `Activity` = 1 LIMIT 1;
     IF myrole IS NULL OR myrole > 1 THEN
         SELECT 115202 AS exit_code;
         LEAVE MyProc;
+    END IF;
+    IF _BetaAllFree = 0 AND EXISTS (SELECT 1 FROM `AppConfig` g WHERE g.`ConfigKey` = 'beta_all_free' AND LOWER(TRIM(g.`ConfigValue`)) IN ('1', 'true', 'yes', 'on')) THEN
+        CALL `PlanLossFill`(DATE(CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', 'Europe/Zagreb')));
+        SET mynottold = (SELECT COUNT(*) FROM `tmpPlanLoss` t WHERE t.`IsTold` = 0);
+        DROP TEMPORARY TABLE IF EXISTS `tmpPlanLoss`;
+        IF mynottold > 0 THEN
+            SELECT 117405 AS exit_code; LEAVE MyProc;
+        END IF;
     END IF;
     IF _MaintenanceEnabled IS NOT NULL THEN
         INSERT INTO `AppConfig` (`ConfigKey`, `ConfigValue`) VALUES ('maintenance_enabled', IF(_MaintenanceEnabled = 1, '1', '0'))

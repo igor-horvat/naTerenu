@@ -186,7 +186,7 @@ describe('the procs of courts and booking (mysql/proc/Courts/)', () => {
         for (const w of writers) {
             const sql = noComments(proc(w));
             const role = sql.indexOf('CALL `ClubAccessGet`');
-            const check = sql.indexOf('CALL `ClubWriteCheck`');
+            const check = sql.search(/CALL `Club(?:Feature)?WriteCheck`\(/);
             const write = Math.min(...['INSERT INTO `', 'UPDATE `', 'DELETE FROM `'].map((k) => {
                 const i = sql.indexOf(k, check);
                 return i < 0 ? Infinity : i;
@@ -204,7 +204,7 @@ describe('the procs of courts and booking (mysql/proc/Courts/)', () => {
         for (const p of ['BookingCreate', 'BookingDayGet', 'ClubBookingsList']) expect(proc(p)).toContain("CALL `ClubFeatureCheck`(_ClubID, 'booking', mycode)");
         // booking only while the club is active: ClubSendCheck 'parents' (setup 117009) after ClubWriteCheck (closed, paused)
         const create = noComments(proc('BookingCreate'));
-        expect(create.indexOf("CALL `ClubSendCheck`(_ClubID, 'parents', mycode)")).toBeGreaterThan(create.indexOf('CALL `ClubWriteCheck`'));
+        expect(create.indexOf("CALL `ClubSendCheck`(_ClubID, 'parents', mycode)")).toBeGreaterThan(create.search(/CALL `Club(?:Feature)?WriteCheck`\(/));
     });
 
     it('NEVER TWO BOOKINGS ON ONE COURT AT ONE TIME: BookingCreate locks the court, then counts the overlap, then inserts -- in one transaction', () => {

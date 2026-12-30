@@ -79,15 +79,17 @@ export const configEnvCode: IEnvConfig = {
         accConAllowOrigin: [
             LOCAL.app,                      // naTerenuApp on Metro 8095 (also `npm run web`)
             LOCAL.appPreview,               // the app's web build, preview 4975
-            LOCAL.srv,                      // naTerenuSrv (Vite dev server, 5973)
-            LOCAL.srvPreview,               // naTerenuSrv `vite preview` (4973)
+            LOCAL.srv,                      // naTerenuSrv, our build (Vite dev server, 5973)
+            LOCAL.srvPreview,               // naTerenuSrv, our build, `vite preview` (4973)
+            LOCAL.klub,                     // naTerenuSrv, the clubs' build (`npm run dev:klub`, 5975; task 75)
+            LOCAL.klubPreview,              // naTerenuSrv, the clubs' build, `npm run preview:klub` (4976)
             WEB_LOCAL,                      // naTerenuWeb (Vite dev server, 5974): the mailed links
             LOCAL.webPreview,               // naTerenuWeb `vite preview` (4974)
             // The same ports reached over the LAN (a phone on the Wi-Fi) -- a pattern because
             // the LAN address changes. LOCAL PROFILE ONLY: anchored, http-only, private
             // ranges, just these ports. dev/prod keep exact origins.
-            /^http:\/\/192\.168\.\d{1,3}\.\d{1,3}:(8095|4975|5973|4973|5974|4974)$/,
-            /^http:\/\/10\.\d{1,3}\.\d{1,3}\.\d{1,3}:(8095|4975|5973|4973|5974|4974)$/,
+            /^http:\/\/192\.168\.\d{1,3}\.\d{1,3}:(8095|4975|5973|4973|5975|4976|5974|4974)$/,
+            /^http:\/\/10\.\d{1,3}\.\d{1,3}\.\d{1,3}:(8095|4975|5973|4973|5975|4976|5974|4974)$/,
         ],
     },
     fixLinks: {
@@ -103,7 +105,7 @@ export const configEnvCode: IEnvConfig = {
         announcementLink: `${LOCAL.app}/obavijest/`,
         membershipLink: `${LOCAL.app}/klubovi/clanstvo/`,
         medicalListLink: `${LOCAL.app}/klub/lijecnicki`,
-        srvLink: LOCAL.srv,
+        klubLink: LOCAL.klub,
     },
     swagger: {
         status: 1,

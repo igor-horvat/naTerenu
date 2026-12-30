@@ -53,7 +53,7 @@ MyProc:BEGIN
             SELECT 118085 AS exit_code; LEAVE MyProc;
         END IF;
     END IF;
-    CALL `ClubWriteCheck`(_ClubID, mycode);
+    CALL `ClubFeatureWriteCheck`(_ClubID, 'lessons', mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;

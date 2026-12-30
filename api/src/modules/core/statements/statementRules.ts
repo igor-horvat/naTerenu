@@ -31,7 +31,9 @@ export type LineStatus = (typeof LINE_STATUSES)[number];
 
 /** Why a line was suggested (BankLineMatch's `Why`), worded by the screens. */
 export const SUGGEST_WHY = ['amountDiffers', 'chargePaid', 'chargeClosed', 'manualOnly', 'wrongDigit', 'noCharge', 'hintIban', 'hintName', 'nameInText',
-    'payerContact', 'several'] as const;
+    'payerContact', 'several',
+    // task 77: a family slip's reference (BankLineFamilyMatch): less than the slip, more, a charge on it paid or changed since
+    'familyShort', 'familyOver', 'familyChanged'] as const;
 
 /** One line as read from a file, before it gets its key and its reference. Amounts are euro cents, always > 0. */
 export interface RawLine {
@@ -176,7 +178,17 @@ export interface FoundReference {
     period: string;
     /** P3 without K: the plan's number (0 = the opening balance); null when it does not fit */
     planNo: number | null;
+    /**
+     * A FAMILY SLIP'S NUMBER (task 77, PLAN §4.22): the reference `0-<YYYYMM>-<No><K>` -- P1 0, No 10000-9999999 -- with its
+     * control digit holding and a real month; null otherwise (a family reference with a wrong digit is no reference at all:
+     * the line goes on to the payer's hints). `valid` stays false for it: `valid` is a MEMBER's reference.
+     */
+    familyNo: number | null;
 }
+
+/** The family slips' numbers (FamilyReference in SQL): 10000 up, at most 7 digits. */
+export const FAMILY_NO_MIN = 10000;
+export const FAMILY_NO_MAX = 9999999;
 
 /** "HR01 1042-202703-36", "HR011042-202703-36", "HR 01 ..." -> { model 'HR01', rest }; "RF18..." -> RF; else model ''. */
 export function splitModel(model: string, reference: string): { model: string; reference: string } {
@@ -201,6 +213,8 @@ function parts(raw: string): { p1: string; p2: string; p3k: string } | null {
         // "5-20261127": the period and P3 run together
         return { p1: m[1], p2: m[2].slice(0, 6), p3k: m[2].slice(6) };
     }
+    // a family slip's "0202612100013": P1 0, the month, the slip's number and K run together
+    if (/^0\d{12,14}$/.test(c) && isPeriod(c.slice(1, 7))) return { p1: '0', p2: c.slice(1, 7), p3k: c.slice(7) };
     if (/^\d{9,20}$/.test(c)) {
         for (let i = 1; i <= 9 && i + 8 <= c.length; i++) {
             const p2 = c.slice(i, i + 6);
@@ -219,9 +233,15 @@ function asFound(raw: string, source: FoundReference['source']): FoundReference 
     const planDigits = p.p3k.slice(0, -1);
     const planNo = p.p3k.length >= 2 && (planDigits === '0' || !planDigits.startsWith('0')) && Number(planDigits) <= MAX_PLAN_NO ? Number(planDigits) : null;
     const period = isPeriod(p.p2) ? p.p2 : '';
+    if (p.p1 === '0') {
+        // task 77: a family slip's reference, or nothing
+        const no = /^[1-9]\d{4,6}$/.test(planDigits) ? Number(planDigits) : 0;
+        const ok = no >= FAMILY_NO_MIN && no <= FAMILY_NO_MAX && period !== '' && isValidHr01(content);
+        return ok ? { content, source, valid: false, memberNo: null, period, planNo: null, familyNo: no } : null;
+    }
     const valid = memberNo !== null && planNo !== null && period !== '' && isValidHr01(content);
     if (memberNo === null && !valid) return null;
-    return { content, source, valid, memberNo, period, planNo };
+    return { content, source, valid, memberNo, period, planNo, familyNo: null };
 }
 
 const DESC_PATTERNS: RegExp[] = [
@@ -231,6 +251,8 @@ const DESC_PATTERNS: RegExp[] = [
     /HR\s*0?1\s*[:.]?\s*(\d{9,20})(?!\d)/gi,
     // "5-202611-27" alone: the month in the middle makes it ours
     /(?<![\d-])(\d{1,9}\s?[-–]\s?20\d{2}(?:0[1-9]|1[0-2])\s?[-–]\s?\d{2,5})(?![\d-])/g,
+    // task 77: a family slip's "0-202612-100013" alone (its number and K are 6-8 digits)
+    /(?<![\d-])(0\s?[-–]\s?20\d{2}(?:0[1-9]|1[0-2])\s?[-–]\s?\d{6,8})(?![\d-])/g,
 ];
 
 /**
@@ -254,7 +276,7 @@ export function findFeeReference(line: { model: string; reference: string; descr
             if (f && !found.some((x) => x.content === f.content)) found.push(f);
         }
     }
-    return found.find((f) => f.valid) ?? found.find((f) => f.memberNo !== null) ?? null;
+    return found.find((f) => f.valid || f.familyNo !== null) ?? found.find((f) => f.memberNo !== null) ?? null;
 }
 
 // ---- the line's key ---------------------------------------------------------------------------------------------------
@@ -298,6 +320,7 @@ export function lineRows(lines: readonly RawLine[], ibanHash: (iban: string) => 
             pn: clean(l.partyName, 140), pi: iban.slice(0, 34), ph: iban ? ibanHash(iban) : '', pk: nameKey(l.partyName),
             m: split.model.slice(0, 4), rf: split.reference.slice(0, 35), ds: clean(l.description, 500),
             f: ref?.content ?? '', fs: ref?.source ?? '', fv: ref?.valid ? 1 : 0, fm: ref?.memberNo ?? null, fp: ref?.period ?? '', fl: ref?.planNo ?? null,
+            ff: ref?.familyNo ?? null,
         };
     });
 }

@@ -24,11 +24,11 @@ const ACCOUNT = ['profile', 'settings', 'help', 'alerts'];
  * out: a change to who sees a row fails here first.
  */
 const TODAY: Record<ClubRole, string[]> = {
-    president: ['kEvents', 'kAttendance', 'kCourts', 'kLadders', 'kTournaments', 'kRoster', 'kMembers', 'kSignups', 'kAnnounce', 'kMedical', 'kDebtors', 'kCash', 'kPolls', 'kDecisions', 'kDuties', 'kSafeguarding', 'kConcern'],
+    president: ['kEvents', 'kAttendance', 'kCourts', 'kLadders', 'kTournaments', 'kMatches', 'kRoster', 'kMembers', 'kSignups', 'kAnnounce', 'kMedical', 'kDebtors', 'kCash', 'kPolls', 'kDecisions', 'kDuties', 'kSafeguarding', 'kConcern'],
     treasurer: ['kCourts', 'kMembers', 'kDebtors', 'kCash', 'kDecisions', 'kDuties', 'kSafeguarding', 'kConcern'],
-    secretary: ['kEvents', 'kAttendance', 'kCourts', 'kLadders', 'kTournaments', 'kMembers', 'kSignups', 'kAnnounce', 'kMedical', 'kPolls', 'kDecisions', 'kDuties', 'kSafeguarding', 'kConcern'],
-    coach: ['kEvents', 'kAttendance', 'kLessons', 'kCourts', 'kLadders', 'kTournaments', 'kRoster', 'kAnnounce', 'kMedical', 'kCoachProfile', 'kPolls', 'kDecisions', 'kSafeguarding', 'kConcern'],
-    team_manager: ['kEvents', 'kAttendance', 'kRoster', 'kAnnounce', 'kCoachProfile', 'kPolls', 'kDecisions', 'kSafeguarding', 'kConcern'],
+    secretary: ['kEvents', 'kAttendance', 'kCourts', 'kLadders', 'kTournaments', 'kMatches', 'kMembers', 'kSignups', 'kAnnounce', 'kMedical', 'kPolls', 'kDecisions', 'kDuties', 'kSafeguarding', 'kConcern'],
+    coach: ['kEvents', 'kAttendance', 'kLessons', 'kCourts', 'kLadders', 'kTournaments', 'kMatches', 'kRoster', 'kAnnounce', 'kMedical', 'kCoachProfile', 'kPolls', 'kDecisions', 'kSafeguarding', 'kConcern'],
+    team_manager: ['kEvents', 'kAttendance', 'kMatches', 'kRoster', 'kAnnounce', 'kCoachProfile', 'kPolls', 'kDecisions', 'kSafeguarding', 'kConcern'],
 };
 const MIXES: ClubRole[][] = [
     ['president'], ['treasurer'], ['secretary'], ['coach'], ['team_manager'],
@@ -37,16 +37,20 @@ const MIXES: ClubRole[][] = [
 ];
 const todayKlub = (roles: ClubRole[]) => [...new Set(roles.flatMap((r) => TODAY[r]))];
 /** "Moje" mode has no role filter: a parent, a helper, a player, a coach in "Moje" -- everybody -- saw every row. */
-const TODAY_MOJE = ['children', 'clubs', 'bookCourt', 'lessons', 'ladder', 'tournaments', 'clubRequest', 'fees', 'consents', 'profile', 'settings', 'help', 'alerts', 'concern', 'decisions', 'background'];
+/** Task 78: Članska iskaznica, for everybody in "Moje" (a holder of no card sees an empty list that says so). */
+/** Task 80: Glasanja, for everybody in "Moje" under Više beside Odluke (one with no vote called for them sees a page that says so). */
+/** Task 83: Volontiranje, for everybody in "Moje" under Više after Glasanja (one whose clubs have no action sees a page that says so). */
+const TODAY_MOJE = ['children', 'clubs', 'card', 'bookCourt', 'lessons', 'ladder', 'tournaments', 'clubRequest', 'fees', 'consents', 'profile', 'settings', 'help', 'alerts', 'concern', 'decisions', 'votes', 'volunteering', 'background'];
 
 /**
  * Task 70: the rows that name a club feature (the booking's: Rezerviraj teren in "Moje", Tereni in "Klub"). They are in the lists
  * above for the roles that get them, and show only while the feature is on (utils/featureGate.ts): without a context they do not.
  * Task 72: Privatni sati in both modes (the feature `lessons`; "Klub" for a coach). Task 73: Rang-lista in "Moje", Rang-liste in "Klub"
  * for the president, the secretary and a coach (the feature `ladder`). Task 74: Turniri in "Moje", Turniri in "Klub" for the same three
- * (the feature `tournaments`).
+ * (the feature `tournaments`). Task 79: Klub › Utakmice for the president, the secretary, a coach and a team manager (the feature
+ * `matches`, a team sport's; "Moje" has no row: a match opens from its event).
  */
-const FEATURE_ROWS = ['bookCourt', 'kCourts', 'lessons', 'kLessons', 'ladder', 'kLadders', 'tournaments', 'kTournaments'];
+const FEATURE_ROWS = ['bookCourt', 'kCourts', 'lessons', 'kLessons', 'ladder', 'kLadders', 'tournaments', 'kTournaments', 'kMatches'];
 const noFeature = (keys: string[]) => keys.filter((k) => !FEATURE_ROWS.includes(k));
 const keysOf = (v: ReturnType<typeof menuView>) => [...(v.account ? [v.account.key] : []), ...v.rows.map((m) => m.key), ...v.more.map((m) => m.key)];
 
@@ -104,23 +108,29 @@ describe('Izbornik: every role sees exactly today\'s rows (task 48)', () => {
         assert.deepEqual(menuView('klub', ['coach'], on).rows.map((m) => m.key).slice(0, 4), ['kEvents', 'kAttendance', 'kCourts', 'kRoster']);
         assert.deepEqual(menuView('klub', ['treasurer'], on).rows.map((m) => m.key)[0], 'kCourts');
         assert.ok(!menuView('klub', ['team_manager'], on).rows.some((m) => m.key === 'kCourts'), 'a team manager does not run the courts');
-        assert.deepEqual(menuView('moje', [], on).rows.map((m) => m.key).slice(0, 4), ['children', 'clubs', 'bookCourt', 'fees']);
+        assert.deepEqual(menuView('moje', [], on).rows.map((m) => m.key).slice(0, 5), ['children', 'clubs', 'card', 'bookCourt', 'fees']);
         // Task 72, with the lessons on too: Privatni sati after Rezerviraj teren in "Moje", the coach's before Tereni in "Klub".
         const both = (m: MenuItemDef) => !m.feature || m.feature === 'booking' || m.feature === 'lessons';
-        assert.deepEqual(menuView('moje', [], both).rows.map((m) => m.key).slice(0, 5), ['children', 'clubs', 'bookCourt', 'lessons', 'fees']);
+        assert.deepEqual(menuView('moje', [], both).rows.map((m) => m.key).slice(0, 6), ['children', 'clubs', 'card', 'bookCourt', 'lessons', 'fees']);
         assert.deepEqual(menuView('klub', ['coach'], both).rows.map((m) => m.key).slice(0, 5), ['kEvents', 'kAttendance', 'kLessons', 'kCourts', 'kRoster']);
         assert.ok(!menuView('klub', ['president'], both).rows.some((m) => m.key === 'kLessons'), 'the board marks coaches in the console; the row is the coach\'s own');
         // Task 73, with the ladder on too: Rang-lista after Privatni sati in "Moje", Rang-liste after Tereni in "Klub" (not the treasurer's).
         const all = (m: MenuItemDef) => !m.feature || ['booking', 'lessons', 'ladder'].includes(m.feature);
-        assert.deepEqual(menuView('moje', [], all).rows.map((m) => m.key).slice(0, 6), ['children', 'clubs', 'bookCourt', 'lessons', 'ladder', 'fees']);
+        assert.deepEqual(menuView('moje', [], all).rows.map((m) => m.key).slice(0, 7), ['children', 'clubs', 'card', 'bookCourt', 'lessons', 'ladder', 'fees']);
         assert.deepEqual(menuView('klub', ['coach'], all).rows.map((m) => m.key).slice(0, 6), ['kEvents', 'kAttendance', 'kLessons', 'kCourts', 'kLadders', 'kRoster']);
         assert.deepEqual(menuView('klub', ['president'], all).rows.map((m) => m.key).slice(0, 5), ['kEvents', 'kAttendance', 'kCourts', 'kLadders', 'kRoster']);
         assert.ok(!menuView('klub', ['treasurer'], all).rows.some((m) => m.key === 'kLadders'), 'the treasurer runs no ladder');
         // Task 74, with the tournaments on too: Turniri after Rang-lista in "Moje", Klub › Turniri after Rang-liste (not the treasurer's).
         const every = (m: MenuItemDef) => !m.feature || ['booking', 'lessons', 'ladder', 'tournaments'].includes(m.feature);
-        assert.deepEqual(menuView('moje', [], every).rows.map((m) => m.key).slice(0, 7), ['children', 'clubs', 'bookCourt', 'lessons', 'ladder', 'tournaments', 'fees']);
+        assert.deepEqual(menuView('moje', [], every).rows.map((m) => m.key).slice(0, 8), ['children', 'clubs', 'card', 'bookCourt', 'lessons', 'ladder', 'tournaments', 'fees']);
         assert.deepEqual(menuView('klub', ['coach'], every).rows.map((m) => m.key).slice(0, 7), ['kEvents', 'kAttendance', 'kLessons', 'kCourts', 'kLadders', 'kTournaments', 'kRoster']);
         assert.ok(!menuView('klub', ['treasurer'], every).rows.some((m) => m.key === 'kTournaments'), 'the treasurer runs no tournament');
+        // Task 79, a team club with the matches on: Klub › Utakmice after Dolasci (the racket rows off), for the team manager too.
+        const team = (m: MenuItemDef) => !m.feature || m.feature === 'matches';
+        assert.deepEqual(menuView('klub', ['coach'], team).rows.map((m) => m.key).slice(0, 4), ['kEvents', 'kAttendance', 'kMatches', 'kRoster']);
+        assert.deepEqual(menuView('klub', ['team_manager'], team).rows.map((m) => m.key).slice(0, 4), ['kEvents', 'kAttendance', 'kMatches', 'kRoster']);
+        assert.ok(!menuView('klub', ['treasurer'], team).rows.some((m) => m.key === 'kMatches'), 'the treasurer keeps no match');
+        assert.deepEqual(menuView('moje', [], team), menuView('moje', []), '"Moje" has no matches row');
     });
 
     it('Prijavi zabrinutost is first-level in both modes; Zaštita djece shows to every club role, as today (the API refuses all but SG and PR)', () => {
@@ -139,7 +149,7 @@ describe('Izbornik: every role sees exactly today\'s rows (task 48)', () => {
         for (const m of KLUB_MENU) assert.equal(klubPlaced.filter((k) => k === m.key).length, 1, m.key);
         for (const k of ACCOUNT.filter((k) => k !== ACCOUNT_TILE_KEY)) assert.ok(KLUB_FIRST.includes(k), k);
         // The paperwork (§6, 4) is under Više, the everyday rows are not.
-        for (const k of ['consents', 'decisions', 'background', 'clubRequest']) assert.ok(MOJE_MORE.includes(k), k);
+        for (const k of ['consents', 'decisions', 'votes', 'volunteering', 'background', 'clubRequest']) assert.ok(MOJE_MORE.includes(k), k);
         for (const k of ['kDebtors', 'kCash', 'kMedical', 'kDuties', 'kDecisions', 'kSafeguarding']) assert.ok(KLUB_MORE.includes(k), k);
     });
 

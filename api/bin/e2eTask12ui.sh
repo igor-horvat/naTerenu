@@ -14,8 +14,8 @@
 #                the card with the data to pay (the club's IBAN, model and reference); A HELPER SEES NOTHING
 #
 #   bash bin/e2eTask12ui.sh     # needs: the API (5190), the app's web build's preview (4975: npm run build:web &&
-#                               # npm run preview:web) and the console's preview of a CODE build (4973: npm run
-#                               # build:code && npm run preview)
+#                               # npm run preview:web) and the clubs' console's preview of a CODE build (4976: npm run
+#                               # build:klub:code && npm run preview:klub; task 75)
 #
 # * The CODE PROFILE ONLY. It WRITES to the local database: accounts e2e12u-<run>-*@example.com and one club.
 # * Prints PASS / FAIL per check and exits 1 if any failed. Screenshots: /tmp/nt12/shots/.
@@ -57,7 +57,7 @@ day(){ node -e 'const d=new Date();d.setHours(12);d.setDate(d.getDate()+Number(p
 PW='Proba2026x'
 E(){ echo "e2e12u-$RUN-$1@example.com"; }
 APP="${APP:-http://localhost:4975}"
-SRV="${SRV:-http://localhost:4973}"
+KLUB="${KLUB:-http://localhost:4976}"   # the clubs' console (task 75: klub, the board's screens; admin on 4973 is ours)
 SHOTS=/tmp/nt12/shots; mkdir -p "$SHOTS"
 YEAR=$(date +%Y); P=$(date +%Y%m); PL="${P:4:2}/${P:0:4}"
 
@@ -78,13 +78,13 @@ pause(){ echo "{\"eval\":\"new Promise(r => setTimeout(r, ${1:-600}))\",\"as\":\
 go(){ echo "{\"goto\":\"$APP$1\"}"; }
 signInAt(){ echo "$(go "$1"),$(w login-email 60000),$(f login-email "$2"),$(f login-password "$PW"),$(c login-submit)"; }
 shot(){ echo "{\"shot\":\"$SHOTS/$1.png\",\"width\":${2:-390},\"height\":${3:-844}}"; }
-gos(){ echo "{\"goto\":\"$SRV$1\"}"; }
+gos(){ echo "{\"goto\":\"$KLUB$1\"}"; }
 ws(){ echo "{\"wait\":\"$1\",\"timeout\":${2:-15000}}"; }
 cs(){ echo "{\"click\":\"$1\"}"; }
 srvIn(){ echo "{\"size\":[1280,900]},$(gos /login),$(ws '#login-email' 30000),{\"fill\":\"#login-email\",\"value\":\"$1\"},{\"fill\":\"#login-password\",\"value\":\"$PW\"},$(cs 'button[type=submit]'),$(ws '.sidebar, [data-testid=club-switcher], nav' 30000),$(pause 600)"; }
 spa(){ echo "{\"eval\":\"(history.pushState({}, '', '$1'), window.dispatchEvent(new PopStateEvent('popstate')), true)\",\"as\":\"_\"}"; }
 BODYTXT='{"eval":"document.body.textContent","as":"body"}'
-for u in "$APP" "$SRV"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
+for u in "$APP" "$KLUB"; do curl -s -o /dev/null "$u/" || { echo "ERROR: nothing answers at $u" >&2; exit 1; }; done
 
 echo "== run $RUN  (period $P)"
 $Q -e "DELETE FROM Log4Procedures" 2>/dev/null

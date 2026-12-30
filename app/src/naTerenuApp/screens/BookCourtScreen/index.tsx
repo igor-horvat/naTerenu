@@ -12,6 +12,7 @@ import { DateStep } from '../../components/DateStep';
 import { Page } from '../../components/Page';
 import { Facts } from '../../components/Facts';
 import { PageAnswer } from '../../components/PageAnswer';
+import { ReadOnlyNote } from '../../components/ReadOnlyNote';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { SwipeBackWrapper } from '../../components/SwipeBackWrapper';
@@ -293,6 +294,7 @@ export default function BookCourtScreen({ clubID: clubParam, day: dayParam, plac
                 const max = day && Number(day.my.Staff) !== 1 ? day.my.LastDay : null;
                 return (
                     <Page header={header(t('booking.title'))} testID="book-day-page" refreshing={false} onRefresh={() => void loadDay(draft.clubID, draft.day)}>
+                        <ReadOnlyNote feature="booking" clubID={draft.clubID} />
                         {question(t('booking.whenQuestion'))}
                         <DateStep byDay value={draft.day || today} onChange={(v) => { if (v) set({ day: v, placeID: 0, start: '', length: 0 }); }} min={today} max={max} today={today}
                             testID="book-day-step" />

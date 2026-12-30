@@ -45,6 +45,7 @@ MyProc:BEGIN
     IF myown = 0 AND CHAR_LENGTH(myreason) < 3 THEN
         SELECT 118121 AS exit_code; LEAVE MyProc;
     END IF;
+    -- plan-open: withdraw: a player may always leave
     CALL `ClubWriteCheck`(myclub, mycode);
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;

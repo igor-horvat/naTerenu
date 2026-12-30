@@ -3,38 +3,44 @@
 printf '\33c\e[3J'
 # clear
 
-# Build-and-ship for a release. Uploads up to FOUR archives to
+# Build-and-ship for a release. Uploads up to FIVE archives to
 # ~/naTerenu_dev/exports (or ~/naTerenu_prod/exports with TARGET=prod), in the order
 # they have to be deployed:
 #
 #   1. the API       api_<target>_<stamp>.tar.bz2   (this script)
-#   2. naTerenuSrv     srv_<target>_<stamp>.tar.bz2   (app/bin/exportSrvToAWSgen.sh, task 03)
-#   3. naTerenuWeb     web_<target>_<stamp>.tar.bz2   (app/bin/exportWebToAWSgen.sh, task 04)
-#   4. the app's web build  appweb_<target>_<stamp>.tar.bz2  (app/bin/exportAppWebToAWSgen.sh, task 06)
+#   2. naTerenuSrv, our admin's console   srv_<target>_<stamp>.tar.bz2   (app/bin/exportSrvToAWSgen.sh, task 03)
+#   3. naTerenuSrv, the clubs' console    klub_<target>_<stamp>.tar.bz2  (app/bin/exportSrvToAWSgen.sh --klub, task 76)
+#   4. naTerenuWeb     web_<target>_<stamp>.tar.bz2   (app/bin/exportWebToAWSgen.sh, task 04)
+#   5. the app's web build  appweb_<target>_<stamp>.tar.bz2  (app/bin/exportAppWebToAWSgen.sh, task 06)
 #
+# The console is one source built twice (task 75): admin(.dev).naterenu.app for us, klub(.dev).naterenu.app for a club's
+# board. The klub archive comes right after admin's and before the site: the site links it ("Prijava za upravu kluba").
 # naTerenuWeb is the public site and the mailed links (naterenu.app); the app's web build is
 # app.naterenu.app, where the sign-up form and the claim codes point. The static builds ride along because their deploys are gated on this one: the console's
 # admin endpoints and the CORS origins travel in the API's dist/, so shipping them
 # separately is how they end up out of step. Until tasks 03, 04 and 06 have written their
 # export scripts, those steps are skipped with a note. (Ported from weAndMe.)
-# Uploading is not deploying -- the server side is still three manual steps, in
+# Uploading is not deploying -- the server side is still manual steps, in
 # that order. See ORDERTODO.md and docs/RUNBOOK-environments.md.
 #
 # Flags (env vars):
-#   TARGET=dev    (default) ship to ~/naTerenu_dev  -- api/admin/app .dev.naterenu.app
+#   TARGET=dev    (default) ship to ~/naTerenu_dev  -- api/admin/klub/app .dev.naterenu.app
 #   TARGET=prod   ship to ~/naTerenu_prod -- the live environment. Asks for confirmation.
 #   DRY_RUN=1     build and pack everything, upload nothing
-#   SKIP_SRV=1    API (+ web) only
+#   SKIP_SRV=1    without our admin's console
+#   SKIP_KLUB=1   without the clubs' console
 #   SKIP_WEB=1    without the site
 #   SKIP_APPWEB=1 without the app's web build
 #   API_ONLY=1    just the API archive
 DRY_RUN="${DRY_RUN:-0}"
 SKIP_SRV="${SKIP_SRV:-0}"
+SKIP_KLUB="${SKIP_KLUB:-0}"
 SKIP_WEB="${SKIP_WEB:-0}"
 SKIP_APPWEB="${SKIP_APPWEB:-0}"
 API_ONLY="${API_ONLY:-0}"
 if [ "${API_ONLY}" = "1" ]; then
     SKIP_SRV=1
+    SKIP_KLUB=1
     SKIP_WEB=1
     SKIP_APPWEB=1
 fi
@@ -108,6 +114,7 @@ SERVER_BIN=(
     bin/ensureSecrets.sh            # JWT/cookie secrets into the home's .env, never printed
     bin/CheckDbTimezones.sh         # read-only: the server's time-zone tables (RUNBOOK §5's check)
     bin/uptimeCheck.sh              # cron every 5 minutes (RUNBOOK §7): mails once when the health check fails, once when it is back
+    bin/CheckVoteChain.js           # read-only: a vote's hash chain (task 81; `node running/bin/CheckVoteChain.js --all`)
     bin/start.sh
 )
 for f in "${SERVER_BIN[@]}" ORDERTODO.md pnpm-lock.yaml pnpm-workspace.yaml; do
@@ -117,17 +124,19 @@ for f in "${SERVER_BIN[@]}" ORDERTODO.md pnpm-lock.yaml pnpm-workspace.yaml; do
     fi
 done
 
-# The SERVER-SIDE deploy scripts of the two static builds live in the app tree,
+# The SERVER-SIDE deploy scripts of the static builds live in the app tree,
 # but they have to travel in THIS archive too: prepareThatVersion.sh does
 # `rm -rf bin` and refills bin/ from the API archive alone, so copies lifted out of
 # a srv_/web_ archive are deleted by the very next API deploy -- and since the API
 # deploys FIRST, `bash bin/deploySrvVersion.sh` would then be a file that is no
-# longer there. The srv_/web_ archives still carry their own copies.
+# longer there. The srv_/klub_/web_ archives still carry their own copies. The console's three
+# (deploySrvVersion.sh, basicSrvExports.sh, checkSrvBundle.sh: the bundle's check, task 76) serve
+# both of its archives: `bash bin/deploySrvVersion.sh [--klub] exports/<srv_|klub_ archive>`.
 FRONTEND_BIN=()
 if [ -n "${HOMEFRONTENDDIR}" ] && [ -d "${HOMEFRONTENDDIR}" ]; then
     if [ -f "${HOMEFRONTENDDIR}/src/naTerenuSrv/bin/deploySrvVersion.sh" ]; then
         FRONTEND_BIN+=( -C "${HOMEFRONTENDDIR}/src/naTerenuSrv"
-                        bin/deploySrvVersion.sh bin/basicSrvExports.sh )
+                        bin/deploySrvVersion.sh bin/basicSrvExports.sh bin/checkSrvBundle.sh )
     fi
     if [ -f "${HOMEFRONTENDDIR}/src/naTerenuWeb/bin/deployWebVersion.sh" ]; then
         FRONTEND_BIN+=( -C "${HOMEFRONTENDDIR}/src/naTerenuWeb"
@@ -162,6 +171,7 @@ fi
 
 API_ARCHIVE=$(basename ${NAME})
 SRV_ARCHIVE=""
+KLUB_ARCHIVE=""
 WEB_ARCHIVE=""
 APPWEB_ARCHIVE=""
 
@@ -172,6 +182,7 @@ APPWEB_ARCHIVE=""
 # ---------------------------------------------------------------------------
 runFrontendExport() {
     local label="${1}" script="${2}"
+    shift 2   # what is left is the script's own arguments (--klub)
     if [ ! -f "${HOMEFRONTENDDIR}/${script}" ]; then
         echo "NOTE: ${HOMEFRONTENDDIR}/${script} not there yet -- ${label} skipped." >&2
         return 2
@@ -181,7 +192,7 @@ runFrontendExport() {
     echo "## ${label}"
     echo "############################################################"
     # A subshell, not a source: those scripts run under `set -eo pipefail -u`.
-    NO_CLEAR=1 DRY_RUN="${DRY_RUN}" TARGET="${TARGET}" bash "${HOMEFRONTENDDIR}/${script}"
+    NO_CLEAR=1 DRY_RUN="${DRY_RUN}" TARGET="${TARGET}" bash "${HOMEFRONTENDDIR}/${script}" "$@"
 }
 
 newestArchive() {
@@ -190,7 +201,7 @@ newestArchive() {
     [ -n "${newest}" ] && basename "${newest}"
 }
 
-if [ "${SKIP_SRV}" != "1" ] || [ "${SKIP_WEB}" != "1" ] || [ "${SKIP_APPWEB}" != "1" ]; then
+if [ "${SKIP_SRV}" != "1" ] || [ "${SKIP_KLUB}" != "1" ] || [ "${SKIP_WEB}" != "1" ] || [ "${SKIP_APPWEB}" != "1" ]; then
     if [ -z "${HOMEFRONTENDDIR}" ] || [ ! -d "${HOMEFRONTENDDIR}" ]; then
         echo "ERROR: the app tree was not found next to api/. The API archive uploaded;" >&2
         echo "       naTerenuSrv and naTerenuWeb did not. Re-run with API_ONLY=1." >&2
@@ -199,12 +210,23 @@ if [ "${SKIP_SRV}" != "1" ] || [ "${SKIP_WEB}" != "1" ] || [ "${SKIP_APPWEB}" !=
 fi
 
 if [ "${SKIP_SRV}" != "1" ]; then
-    runFrontendExport "naTerenuSrv (admin console)" "bin/exportSrvToAWSgen.sh"; rc=$?
+    runFrontendExport "naTerenuSrv, our admin's console (admin)" "bin/exportSrvToAWSgen.sh"; rc=$?
     if [ ${rc} -eq 0 ]; then
         SRV_ARCHIVE=$(newestArchive naTerenuSrv srv)
     elif [ ${rc} -ne 2 ]; then
         echo "ERROR: the naTerenuSrv export failed. ${API_ARCHIVE} is already uploaded;" >&2
-        echo "       naTerenuWeb was NOT exported." >&2
+        echo "       klub, naTerenuWeb and the app's web build were NOT exported." >&2
+        exit 1
+    fi
+fi
+
+if [ "${SKIP_KLUB}" != "1" ]; then
+    runFrontendExport "naTerenuSrv, the clubs' console (klub)" "bin/exportSrvToAWSgen.sh" --klub; rc=$?
+    if [ ${rc} -eq 0 ]; then
+        KLUB_ARCHIVE=$(newestArchive naTerenuSrv klub)
+    elif [ ${rc} -ne 2 ]; then
+        echo "ERROR: the clubs' console export failed. ${API_ARCHIVE}${SRV_ARCHIVE:+ and ${SRV_ARCHIVE}} already uploaded;" >&2
+        echo "       naTerenuWeb and the app's web build were NOT exported." >&2
         exit 1
     fi
 fi
@@ -214,7 +236,7 @@ if [ "${SKIP_WEB}" != "1" ]; then
     if [ ${rc} -eq 0 ]; then
         WEB_ARCHIVE=$(newestArchive naTerenuWeb web)
     elif [ ${rc} -ne 2 ]; then
-        echo "ERROR: the naTerenuWeb export failed. ${API_ARCHIVE}${SRV_ARCHIVE:+ and ${SRV_ARCHIVE}} already uploaded." >&2
+        echo "ERROR: the naTerenuWeb export failed. The archives before it are already uploaded." >&2
         exit 1
     fi
 fi
@@ -246,24 +268,30 @@ echo "                  bash bin/prepareThatVersion.sh exports/${API_ARCHIVE}"
 echo "                  bash bin/saveProceduresInDB.sh      # only if mysql/proc changed"
 echo "                  bash bin/runWorkingToRunning.sh"
 if [ -n "${SRV_ARCHIVE}" ]; then
-echo "  2. naTerenuSrv    bash bin/deploySrvVersion.sh exports/${SRV_ARCHIVE}"
+echo "  2. admin        bash bin/deploySrvVersion.sh exports/${SRV_ARCHIVE}"
 else
-echo "  2. naTerenuSrv    skipped"
+echo "  2. admin        skipped"
+fi
+if [ -n "${KLUB_ARCHIVE}" ]; then
+echo "  3. klub         bash bin/deploySrvVersion.sh --klub exports/${KLUB_ARCHIVE}"
+else
+echo "  3. klub         skipped"
 fi
 if [ -n "${WEB_ARCHIVE}" ]; then
-echo "  3. naTerenuWeb   bash bin/deployWebVersion.sh exports/${WEB_ARCHIVE}"
+echo "  4. naTerenuWeb  bash bin/deployWebVersion.sh exports/${WEB_ARCHIVE}"
 else
-echo "  3. naTerenuWeb   skipped"
+echo "  4. naTerenuWeb  skipped"
 fi
 if [ -n "${APPWEB_ARCHIVE}" ]; then
-echo "  4. app on the web bash bin/deployAppWebVersion.sh exports/${APPWEB_ARCHIVE}"
+echo "  5. app on the web bash bin/deployAppWebVersion.sh exports/${APPWEB_ARCHIVE}"
 else
-echo "  4. app on the web skipped"
+echo "  5. app on the web skipped"
 fi
 echo
 if [ "${TARGET}" = "prod" ]; then
-echo "  Check an admin can sign in at admin.naterenu.app before step 3."
+echo "  Check our admin can sign in at admin.naterenu.app and a club's president at klub.naterenu.app before step 4."
 else
-echo "  DEV: check an admin can sign in at admin.dev.naterenu.app."
+echo "  DEV: check our admin can sign in at admin.dev.naterenu.app and a club's president at klub.dev.naterenu.app."
 fi
+echo "  The first klub deploy into a home: api/docs/RUNBOOK-environments.md §4b (DNS, vhost, certificate first)."
 echo

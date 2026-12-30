@@ -34,6 +34,8 @@ import { makeStyles } from './styles';
 interface KlubCashScreenProps {
     memberID: number;
     onClose: () => void;
+    /** Task 77: Naplata za cijelu obitelj (one entry for the brothers and sisters by a common payer, one confirmation). */
+    onOpenFamily: (memberID: number) => void;
     /** Što je ovo? (AppContent's `onOpenWhatIs`, `onOpenHelp`). */
     onOpenWhatIs: (params: WhatIsParams) => void;
     onOpenHelp: (articleId?: HelpArticleID) => void;
@@ -60,7 +62,7 @@ type CashLevel = 'amount' | 'payer';
  * (`api/bin/e2eTask14ui.sh`; `klub-cash-amount` / `klub-cash-payer` are the fields on their pages, reached through
  * `klub-cash-amount-row` / `klub-cash-payer-row`).
  */
-export default function KlubCashScreen({ memberID, onClose, onOpenWhatIs, onOpenHelp }: KlubCashScreenProps) {
+export default function KlubCashScreen({ memberID, onClose, onOpenFamily, onOpenWhatIs, onOpenHelp }: KlubCashScreenProps) {
     const { t } = useTranslation('app');
     const styles = useThemedStyles(makeStyles);
     const { colors } = useTheme();
@@ -178,6 +180,7 @@ export default function KlubCashScreen({ memberID, onClose, onOpenWhatIs, onOpen
             })()}
             <Row title={t('cash.payer')} value={cashPayerValue(payer, t)} onPress={() => setLevels(['payer'])} testID="klub-cash-payer-row" />
             {errorLine}
+            <Row title={t('cashFamily.title')} line={t('cashFamily.rowLine')} wrap onPress={() => onOpenFamily(memberID)} testID="klub-cash-family" />
             <WhatIsRow name="cash.title" texts={CASH_WHAT_IS} onOpenWhatIs={onOpenWhatIs} onOpenHelp={onOpenHelp} testID="klub-cash-what-is" />
         </>
     ) : null;

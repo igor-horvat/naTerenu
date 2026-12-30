@@ -252,10 +252,12 @@ get "/clubs/$C/members/export?Format=pdf" "$TREN" "$TMP/x.pdf"; expectCode "nor 
 get "/clubs/$C/members/export?Format=pdf" "$NITKO" "$TMP/x.pdf"; expectCode "nor another club's person (403, 117001)" 403 117001
 req GET "/admin/actions?targetType=club&targetID=$C&limit=50" "$ADM"
 expect "every export is in the audit: who, which day, which format; the refusals too; no name and no OIB in a row" 200 "([.rows[] | select(.Action == \"members.list-export\" and .Result == 1)] | length) == 5 and ([.rows[] | select(.Action == \"members.list-export\" and .Result == 0)] | length) == 4 and ([.rows[] | select(.Action == \"members.list-export\" and .Result == 1) | .Summary] | any(test(\"state on 2025-06-30\") and test(\"as xlsx\"))) and ([.rows[] | select(.Action == \"members.list-export\") | .Summary] | any(test(\"$OIB3|Željko|Đurđević\")) | not)"
-$Q -e "UPDATE AppConfig SET ConfigValue='0' WHERE ConfigKey='beta_all_free'"
+# task 84: the list the law asks for is in the free core, so it exports for a club that pays nothing.
+$Q -e "UPDATE AppConfig SET ConfigValue='0' WHERE ConfigKey='beta_all_free'; UPDATE AppConfig SET ConfigValue='2026-01-01' WHERE ConfigKey='subscription_starts_on'; INSERT INTO ClubSubscriptions (ClubID, FreeUntil) VALUES ($C, NULL) ON DUPLICATE KEY UPDATE FreeUntil=NULL;"
+EFF=$($Q -N -e "CALL ClubEffectivePlanGet($C, @p, @t); SELECT CONCAT(@p, '/', @t)")
 get "/clubs/$C/members/export?Format=pdf" "$TAJ" "$TMP/x.pdf"; R1S=$STATUS; R1B=$BODY
-$Q -e "UPDATE AppConfig SET ConfigValue='1' WHERE ConfigKey='beta_all_free'"
-STATUS=$R1S; BODY=$R1B; expectCode "an Uprava feature: with the free beta off a free club is refused (117401) -- ClubEffectivePlanGet is the gate" 406 117401
+$Q -e "UPDATE AppConfig SET ConfigValue='1' WHERE ConfigKey='beta_all_free'; UPDATE AppConfig SET ConfigValue='2027-09-01' WHERE ConfigKey='subscription_starts_on'"
+STATUS=$R1S; BODY="$EFF"; [ "$R1S" = 200 ] && [ "$EFF" = "1/0" ] && ok "with the free beta off and nothing paid the members list still exports (the law's list; task 84)" || no "the members list of a club that pays nothing"
 
 echo "== 7. 'Nova sezona': the preview, then the copy by group key with members moved up by age"
 req PUT "/members/$A/groups" "$TAJ" "{\"GroupIDs\":[$G11]}"                       # Željko (2015) back in U11

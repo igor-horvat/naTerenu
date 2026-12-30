@@ -25,7 +25,7 @@ MyProc:BEGIN
     IF mypres = 0 AND mytreas = 0 THEN
         SELECT 117002 AS exit_code; LEAVE MyProc;
     END IF;
-    SELECT 'payment' AS _set, p.`PaymentID`, p.`ClubID`, p.`MemberID`, p.`Method`, p.`AmountCents`, p.`PaidOn`, p.`PayerName`, p.`TakenByName`, p.`Status`,
+    SELECT 'payment' AS _set, p.`PaymentID`, p.`ClubID`, p.`MemberID`, p.`GroupID`, p.`Method`, p.`AmountCents`, p.`PaidOn`, p.`PayerName`, p.`TakenByName`, p.`Status`,
         p.`UndoneAt`, p.`ConfirmationNo`, p.`ConfirmationYear`, p.`TransactionID`, p.`CreatedAt`, p.`Note`, p.`UndoReason`, p.`UndoneByName`, p.`ConfirmationMailedAt`, p.`ConfirmationMails`, p.`CreatedByName`,
         CAST(IFNULL((SELECT SUM(a.`AmountCents`) FROM `PaymentAllocations` a WHERE a.`PaymentID` = p.`PaymentID` AND a.`Status` = 'active'), 0) AS UNSIGNED) AS `AllocatedCents`
         FROM `Payments` p WHERE p.`PaymentID` = _PaymentID;

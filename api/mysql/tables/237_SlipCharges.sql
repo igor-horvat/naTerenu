@@ -9,12 +9,13 @@ USE `naTerenu`;
 --   SlipState      open        a slip can be paid
 --                  replaced    the charge was cancelled and issued again (a newer live charge of
 --                              the same member, plan and period -- for a season plan or an opening
---                              in any period): "Zamijenjeno"
+--                              in any period): "Zamijenjeno"; or it was SPLIT into instalments
+--                              (task 77: Instalments > 0, InstalmentNo 0) -- each part has its own slip
 --                  cancelled | paid | written_off   the charge's own state: nothing to pay
 --                  unavailable the club is neither active nor paused (setup sends nothing; a
 --                              closed club takes no payments through us)
 --                  noAccount   the club has no default account now
---                  none        not a charge a slip is for (an opening credit, no reference)
+--                  none        not a charge a slip is for (an opening credit, a refund, a transfer: no reference)
 --                  A slip row's own ReplacedAt overrides it with 'replaced' (SlipPublicGet).
 --                  slips/slipRules.ts slipState() is its twin (slips.spec.ts compares).
 CREATE OR REPLACE VIEW `SlipCharges` AS
@@ -29,7 +30,8 @@ CREATE OR REPLACE VIEW `SlipCharges` AS
         c.`Address` AS `RecipientStreet`, TRIM(CONCAT(c.`PostalCode`, ' ', c.`City`)) AS `RecipientCity`,
         b.`Iban`,
         CAST(CASE
-            WHEN ch.`Kind` = 'opening_credit' OR ch.`Reference` = '' THEN 'none'
+            WHEN ch.`Kind` NOT IN ('fee', 'opening') OR ch.`Reference` = '' THEN 'none'
+            WHEN ch.`Status` = 'cancelled' AND ch.`Instalments` > 0 AND ch.`InstalmentNo` = 0 THEN 'replaced'
             WHEN ch.`Status` = 'cancelled' AND EXISTS (SELECT 1 FROM `Charges` n LEFT JOIN `FeePlans` p ON p.`FeePlanID` = n.`FeePlanID`
                      WHERE n.`MemberID` = ch.`MemberID` AND n.`Kind` = ch.`Kind` AND n.`PlanNo` = ch.`PlanNo` AND n.`Live` = 1
                        AND n.`ChargeID` > ch.`ChargeID` AND (n.`Period` = ch.`Period` OR p.`Rhythm` = 'season' OR ch.`Kind` = 'opening')) THEN 'replaced'

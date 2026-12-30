@@ -74,7 +74,7 @@ export const taxSwitches = (
  */
 export type SportKind = 'team' | 'racket' | 'individual' | 'other';
 export const SPORT_KINDS: readonly SportKind[] = ['team', 'racket', 'individual', 'other'];
-export type ClubFeatureKey = 'courts' | 'booking' | 'courtPrices' | 'lessons' | 'ladder' | 'tournaments';
+export type ClubFeatureKey = 'courts' | 'booking' | 'courtPrices' | 'lessons' | 'ladder' | 'tournaments' | 'matches';
 export const CLUB_FEATURES: readonly { readonly key: ClubFeatureKey; readonly kinds: readonly SportKind[]; readonly task: number }[] = [
     { key: 'courts', kinds: ['racket'], task: 0 },
     { key: 'booking', kinds: ['racket'], task: 0 },
@@ -82,6 +82,7 @@ export const CLUB_FEATURES: readonly { readonly key: ClubFeatureKey; readonly ki
     { key: 'lessons', kinds: ['racket'], task: 0 },
     { key: 'ladder', kinds: ['racket'], task: 0 },
     { key: 'tournaments', kinds: ['racket'], task: 0 },
+    { key: 'matches', kinds: ['team'], task: 0 },
 ];
 export interface ClubFeatureState { key: ClubFeatureKey; task: number; offered: boolean; built: boolean; enabled: boolean; on: boolean }
 /** Every feature for one club: the kinds of its active sections, the features the president switched off. */
@@ -110,6 +111,10 @@ export const sportName = (s: { NameHr?: string | null; NameEn?: string | null; K
 export interface ClubFeatureRow { ClubID?: number; Feature: ClubFeatureKey; Task: number; Offered?: number; Enabled: number; IsOn: number }
 /** A sport of one of my clubs (GET /clubs `sports`). */
 export interface MyClubSport { ClubID: number; SportID: number; Code: string; Kind: SportKind; NameHr: string; NameEn: string; Name: string }
+export interface ClubReadOnlyRow { ClubID: number; Feature: string }
+/** Task 84: is the feature read-only in that club now (GET /clubs `readOnly`)? The API refuses a new entry either way. */
+export const featureReadOnly = (rows: readonly ClubReadOnlyRow[] | undefined, clubID: number | null | undefined, feature: string): boolean =>
+    !!clubID && (rows ?? []).some((r) => Number(r.ClubID) === Number(clubID) && r.Feature === feature);
 /** Is the feature on in the club (GET /clubs' rows)? */
 export const featureOn = (features: readonly ClubFeatureRow[] | undefined, clubID: number | null | undefined, key: string): boolean =>
     !!clubID && (features ?? []).some((f) => Number(f.ClubID) === Number(clubID) && f.Feature === key && Number(f.IsOn) === 1);
@@ -166,6 +171,8 @@ export interface MyClubs {
     /** Task 69: the sports and the offered features of every club of mine (a role's, and a member record's). */
     sports?: MyClubSport[];
     features?: ClubFeatureRow[];
+    /** Task 84: what takes nothing new now in a club of mine; reads and exports work. An older API sends none. */
+    readOnly?: ClubReadOnlyRow[];
 }
 
 /** Does this person sit on the club's board (the console's club part)? */

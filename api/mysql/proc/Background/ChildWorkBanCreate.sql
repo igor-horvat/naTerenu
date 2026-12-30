@@ -21,12 +21,14 @@ MyProc:BEGIN
     --   3 for a conviction THE THREE DATED STEPS (backgroundRules.ts banSteps is the twin): removed by ConvictionOn + 3 days (done
     --     by 2, at once), the contract ended by + 8 days (open when the person coaches / manages or has a contract with the club,
     --     else n/a), the office left by + 30 days (open when they hold a board office, else n/a) -- the president marks them
+    --   2b off every volunteers' action with children that has not ended (VolunteerBanEnforce; task 83, PLAN §4.28 step 4)
     --   4 the sensitive-data log ('background' / create | change / 'ban')
     -- NEVER THE OFFENCE: there is no such column, no such parameter. The days: today or before, at most a year back (117901).
     -- Codes: 117001 | 117891 | 117892 | 117401 | 117003 / 117004 | 117893 | 117900 | 117901 | 117903 a kind | 117919.
     -- Sets: ban { BanID, Created, Kind, FromDate, ConvictionOn, RemovedBy, ContractBy, OfficeBy }, removed [{ GroupID, Name }]
     -- (the groups left), then BackgroundPersonSets'.
     DECLARE mycode, mywc INT DEFAULT 0;
+    DECLARE myvolremoved INT DEFAULT 0;
     DECLARE myrole VARCHAR(20) DEFAULT '';
     DECLARE mypres TINYINT UNSIGNED DEFAULT 0;
     DECLARE myopen INT UNSIGNED DEFAULT 0;
@@ -54,7 +56,8 @@ MyProc:BEGIN
     IF mypres = 0 THEN
         SELECT 117892 AS exit_code; LEAVE MyProc;
     END IF;
-    IF mywc <> 0 THEN
+    -- plan-open: child: a ban on working with children is always recorded and carried out
+    IF mywc NOT IN (0, 117401) THEN
         SELECT mywc AS exit_code; LEAVE MyProc;
     END IF;
     IF IFNULL(_Kind, '') NOT IN ('pending', 'conviction') THEN
@@ -115,6 +118,8 @@ MyProc:BEGIN
     END IF;
     -- out of every group with minors and every conversation with minors, IN THIS CALL (ChatRosterSync -> ChildWorkBanGroupsEnforce)
     CALL `ChatRemoveFromMinors`(_ClubID, _SubjectUserID, 'safeguarding', _UserID);
+    -- and off every volunteers' action with children that has not ended (task 83, PLAN §4.28 step 4)
+    CALL `VolunteerBanEnforce`(_ClubID, _SubjectUserID, myvolremoved);
     CALL `SensitiveSubjectsReset`();
     INSERT IGNORE INTO `tmpSensPersons` (`PersonID`) SELECT p.`PersonID` FROM `Persons` p WHERE p.`UserID` = _SubjectUserID;
     CALL `SensitiveAccessLogAdd`(_ClubID, _UserID, myrole, 'background', IF(mycreated = 1, 'create', 'change'), 'ban', NULL, NULL, NULL, _Session);

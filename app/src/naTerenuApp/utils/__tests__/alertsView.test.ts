@@ -48,7 +48,7 @@ const oldAge = (iso: string, now: number, t: (k: string) => string): string => {
 
 describe('Obavijesti: the rows (A 318)', () => {
     it('every kind\'s words as the old typeLabel had them, in HR and EN; a kind the app does not know is "Obavijest"', () => {
-        assert.equal(Object.keys(ALERT_TYPE_KEY).length, 51); // task 70: booking_cancelled; task 72: lesson_booked, lesson_cancelled; task 73: the seven ladder_*; task 74: the six tournament_*
+        assert.equal(Object.keys(ALERT_TYPE_KEY).length, 68); // task 83: the six volunteer_*; task 82: session_round (and task 81's vote_reminder, vote_result); task 80: the four vote_*; task 70: booking_cancelled; task 72: lesson_booked, lesson_cancelled; task 73: the seven ladder_*; task 74: the six tournament_*; task 77: instalment_asked, instalment_decided; task 79: match_called, match_result
         for (const [type, key] of Object.entries(ALERT_TYPE_KEY)) {
             assert.equal(typeof lookup(HR, key.replace('app:', '')), 'string', `HR ${type}`);
             assert.equal(typeof lookup(EN, key.replace('app:', '')), 'string', `EN ${type}`);

@@ -610,14 +610,7 @@ export const useAdminService = () => {
     const s3Sweep = (apply: boolean, reauthProof?: string): Promise<ApiResponse<AdminSweepReport>> =>
         post<AdminSweepReport>('/api/v1/storage/admin/sweep', { Apply: apply ? 1 : 0 }, reauthHeaders(reauthProof), { timeoutMs: 120000 });
 
-    // ── the password step-up ────────────────────────────────────────────────────
-    /**
-     * Checks the caller's own password; the proof goes to the @RequireReauth calls. POST /user/reauth works for every
-     * signed-in user: our admin, and a club's president for the bank accounts and the president's role (later the
-     * criminal-record data, task 21).
-     */
-    const reauth = (password: string): Promise<ApiResponse<{ ReauthProof: string; ExpiresInSeconds: number; ExpiresAt: string }>> =>
-        post<{ ReauthProof: string; ExpiresInSeconds: number; ExpiresAt: string }>('/api/v1/user/reauth', { Password: password });
+    // The password step-up (POST /user/reauth) is services/reauthService.ts since task 75: the klub build needs it too.
 
     /** The children one account is tied to, each with ALL its adults (audited as guardian.view). */
     const guardiansOfUser = (userID: number): Promise<ApiResponse<{ links: AdminGuardianLink[] }>> =>
@@ -631,7 +624,7 @@ export const useAdminService = () => {
         dashboard, timeSeries, notifications, mailLog, pushTokens, pushTokenDelete, pushTokenTest, refData, refRename,
         logs, dbState, health, backups,
         configList, configSet,
-        reauth, s3Sweep, userDetail, revokeAllSessions, clearRetry, sendPasswordReset,
+        s3Sweep, userDetail, revokeAllSessions, clearRetry, sendPasswordReset,
         users, deletionRequests, exportUser, fileDeletionRequest, eraseUser, resolveDeletionRequest,
         flags, setFlags, dailyJob, runDailyStep, actions, announcements, saveAnnouncement, books, bookConfirm,
     };

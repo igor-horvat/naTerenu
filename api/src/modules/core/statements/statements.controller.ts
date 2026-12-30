@@ -245,16 +245,19 @@ export class StatementsController {
     @Get('/statements/:StatementID')
     @Roles('user')
     @ApiBearerAuth()
-    @ApiOkResponse({ description: '{ statement: { StatementID, ClubID, ClubStatus, BankAccountID, Iban, BankName, Format, FileName, StatementNo, SeqNo, FromDate, ToDate, OpeningCents, ClosingCents, CreditCents, DebitCents, LinesInFile, LinesNew, LinesKnown, LinesSkipped, ImportedByName, ImportedAt, FileKept, BalanceOk }, lines: [{ TransactionID, BookingDate, ValueDate, Direction, AmountCents, PartyName, PartyIban, Model, Reference, Description, BankRef, RefFound, RefSource, RefValid, Status, MatchKind, AutoOff, SuggestMemberID, SuggestMemberNo, SuggestName, SuggestSurname, SuggestChargeID, Why, SuggestCreditCents, PaymentID, PaidMemberID, PaidMemberNo, PaidName, PaidSurname, NotFeeType, Note, DecidedByName, DecidedAt, TreasuryEntryID, allocations: [{ Source, ChargeID, AmountCents, Kind, PlanName, Period, Reference, ChargeStatus }], candidates: [{ MemberID, MemberNo, Name, Surname }] }] }' })
+    @ApiOkResponse({ description: '{ statement: { StatementID, ClubID, ClubStatus, BankAccountID, Iban, BankName, Format, FileName, StatementNo, SeqNo, FromDate, ToDate, OpeningCents, ClosingCents, CreditCents, DebitCents, LinesInFile, LinesNew, LinesKnown, LinesSkipped, ImportedByName, ImportedAt, FileKept, BalanceOk }, lines: [{ TransactionID, BookingDate, ValueDate, Direction, AmountCents, PartyName, PartyIban, Model, Reference, Description, BankRef, RefFound, RefSource, RefValid, Status, MatchKind, AutoOff, SuggestMemberID, SuggestMemberNo, SuggestName, SuggestSurname, SuggestChargeID, Why, SuggestCreditCents, PaymentID, PaidMemberID, PaidMemberNo, PaidName, PaidSurname, NotFeeType, Note, DecidedByName, DecidedAt, TreasuryEntryID, PaymentGroupID, FamilySlipID, SuggestCreditMemberID, RefundID, allocations: [{ Source, ChargeID, AmountCents, Kind, PlanName, Period, Reference, ChargeStatus, MemberID, MemberName, MemberSurname }], candidates: [{ MemberID, MemberNo, Name, Surname }], familyMembers: [{ MemberID, MemberNo, Name, Surname }] }] }' })
     async get(@RequestID() requestID: string, @Param() param: StatementIdParam, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET statements/:id => validationOK' });
         const d = (await this.statements.get(requestID, uid(res), param.StatementID))['data'];
         const alloc = pickSet(d, 'allocations');
         const cands = pickSet(d, 'candidates');
+        // task 77: a family line's members (its slip's children: the treasurer picks whose the rest's credit is)
+        const fam = pickSet(d, 'familyMembers');
         const lines = pickSet(d, 'lines').map((l) => ({
             ...l,
             allocations: alloc.filter((a) => Number(a['TransactionID']) === Number(l['TransactionID'])).map(({ TransactionID: _t, _set: _s, ...a }) => a),
             candidates: cands.filter((c) => Number(c['TransactionID']) === Number(l['TransactionID'])).map(({ TransactionID: _t, _set: _s, ...c }) => c),
+            familyMembers: fam.filter((c) => Number(c['TransactionID']) === Number(l['TransactionID'])).map(({ TransactionID: _t, _set: _s, ...c }) => c),
         }));
         const statement = pickRow(d, 'statement');
         if (statement) delete statement['FileS3Key'];
@@ -507,7 +510,11 @@ export class StatementsController {
     @ApiNotAcceptableResponse({ description: 'Not a cash payment (117653).' })
     async confirmation(@RequestID() requestID: string, @Param() param: PaymentIdParam, @Query() query: ConfirmationQuery, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET payments/:id/confirmation => validationOK' });
-        await this.sendConfirmation(res, (await this.statements.payment(requestID, uid(res), param.PaymentID))['data'], query.Lang === 'en' ? 'en' : 'hr');
+        let d = (await this.statements.payment(requestID, uid(res), param.PaymentID))['data'];
+        // task 77: a payment of a family group: the group's one confirmation
+        const groupID = Number(pickRow(d, 'payment')?.['GroupID'] ?? 0);
+        if (groupID > 0) d = (await this.statements.group(requestID, uid(res), groupID))['data'];
+        await this.sendConfirmation(res, d, query.Lang === 'en' ? 'en' : 'hr');
     }
 
     /** The same for who acts for the member (the app's Članarine): MemberFeesAccessCheck. */
@@ -518,6 +525,10 @@ export class StatementsController {
     @ApiNotAcceptableResponse({ description: 'Not a cash payment (117653).' })
     async confirmationMine(@RequestID() requestID: string, @Param() param: PaymentIdParam, @Query() query: ConfirmationQuery, @Res() res: Response): Promise<void> {
         this.logger.log({ requestID, message: '|router GET fees/mine/payments/:id/confirmation => validationOK' });
-        await this.sendConfirmation(res, (await this.statements.paymentMine(requestID, uid(res), param.PaymentID))['data'], query.Lang === 'en' ? 'en' : 'hr');
+        let d = (await this.statements.paymentMine(requestID, uid(res), param.PaymentID))['data'];
+        // task 77: a payment of a family group: the group's one confirmation (for a payer of every child on it: 118183 otherwise)
+        const groupID = Number(pickRow(d, 'payment')?.['GroupID'] ?? 0);
+        if (groupID > 0) d = (await this.statements.groupMine(requestID, uid(res), groupID))['data'];
+        await this.sendConfirmation(res, d, query.Lang === 'en' ? 'en' : 'hr');
     }
 }

@@ -37,6 +37,15 @@ export class AttendanceMarkDto {
     /** When the tap happened, on the phone (UTC, ISO with Z): a tap sent late from a phone that was offline keeps its time. */
     @IsOptional() @Matches(INSTANT, { message: '42136' })
     TappedAt?: string;
+
+    /** How the mark was made (task 78; PLAN §4.23): 'tap' (the default: the coach's finger) or 'scan' (a member's card at
+     *  check-in). "Svi prisutni" is the API's own 'all'. An older app sends neither. */
+    @IsOptional() @IsIn(['tap', 'scan'], { message: '42136' })
+    Via?: string;
+
+    /** A scan of a card shown FROM THE PHONE'S COPY with no signal ('offline'; the code's F = O): kept with the mark. */
+    @IsOptional() @IsIn(['', 'offline'], { message: '42136' })
+    ScanMark?: string;
 }
 
 /** What a phone sends: one tap at once, or every tap it kept while offline, in the order they were tapped. */

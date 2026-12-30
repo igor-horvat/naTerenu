@@ -33,7 +33,8 @@ MyProc:BEGIN
     IF mycode <> 0 THEN
         SELECT mycode AS exit_code; LEAVE MyProc;
     END IF;
-    IF mywc <> 0 THEN
+    -- plan-open: law: criminal-record data entered by mistake can always be removed
+    IF mywc NOT IN (0, 117401) THEN
         SELECT mywc AS exit_code; LEAVE MyProc;
     END IF;
     START TRANSACTION;

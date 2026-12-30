@@ -1,23 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { useApiClient, useRealtime } from '@library/providers';
 import { formatIban } from '@library/services/clubsService';
 import { formatCents, formatReference, useFeesService, type Charge, type MyMemberFees } from '@library/services/feesService';
+import { useFamilyFeesService } from '@library/services/familyFeesService';
 import { confirmationNumber, paymentMineConfirmationPath } from '@library/services/statementsService';
 import { appAlert } from '@library/utils/appAlert';
 
 import type { HelpArticleID } from '../../assets/helpContent';
+import { Ask } from '../../components/Ask';
+import { BottomButton } from '../../components/BottomButton';
 import { CopyRow } from '../../components/CopyRow';
 import { MoreGroup } from '../../components/MoreGroup';
 import { Page } from '../../components/Page';
 import { PageAnswer } from '../../components/PageAnswer';
 import { Row } from '../../components/Row';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { Stepper } from '../../components/Stepper';
 import { SwipeBackWrapper } from '../../components/SwipeBackWrapper';
 import { WhatIsRow } from '../../components/WhatIsRow';
 import configEnv from '../../environment/configEnv';
+import { useSizes } from '../../hooks/useSizes';
 import { useTheme, useThemedStyles } from '../../providers/ThemeProvider';
 import { useFeesStore } from '../../stores/useFeesStore';
 import { levelBack } from '../../utils/announcementView';
@@ -27,6 +32,10 @@ import {
     COPIED_MS, FEES_MEMBER_WHAT_IS, FEES_WHAT_IS, chargeOpens, chargeRow, feesMore, leftCents, ledgerLineView, memberAnswer, memberRowView, openCharges,
     otherChargeLine, otherCharges, payDataRows, paymentView, type Fmt,
 } from '../../utils/feesView';
+import { familyRowShown } from '../../utils/familySlipView';
+import {
+    INSTALMENTS_WHAT_IS, NOTE_MAX, PARTS_DEFAULT, PARTS_RANGE, askBody, askableCharges, instalmentsShown, partHint, partsWord, requestAnswer, requestRow,
+} from '../../utils/instalmentRequestView';
 import { fullName } from '../../utils/members';
 import { shareSlipFile } from '../../utils/slipFiles';
 import { toneColors } from '../../utils/tone';
@@ -41,13 +50,18 @@ interface FeesScreenProps {
     onOpenMember: (memberID: number) => void;
     /** An open charge with a reference: its Uplatnica (it was "Plati"). */
     onOpenSlip: (memberID: number, chargeID: number) => void;
+    /** Task 77: the list's Zajednička uplatnica (one slip for several children of one club). */
+    onOpenFamilySlip: () => void;
     /** Što je ovo? (AppContent's `onOpenWhatIs`, `onOpenHelp`). */
     onOpenWhatIs: (params: WhatIsParams) => void;
     onOpenHelp: (articleId?: HelpArticleID) => void;
 }
 
 /** The member's page's inner levels: a charge's pay data, Ostala terećenja, Uplate, Kartica. */
-type FeesStep = { kind: 'pay'; chargeID: number } | { kind: 'earlier' } | { kind: 'payments' } | { kind: 'card' };
+type FeesStep = { kind: 'pay'; chargeID: number } | { kind: 'earlier' } | { kind: 'payments' } | { kind: 'card' }
+    // task 77: Plaćanje na rate -- my requests and what I may ask for; one question a page (how many parts, a note); a request; its withdrawal
+    | { kind: 'instalments' } | { kind: 'askParts'; chargeID: number } | { kind: 'askNote'; chargeID: number } | { kind: 'request'; requestID: number }
+    | { kind: 'withdraw'; requestID: number };
 
 /**
  * ☰ › ČLANARINE I UPLATE (/clanarine, /clanarine/<member>; PLAN §4.3 step 7 "in the app for the guardians"; task 12; task 14's
@@ -68,11 +82,13 @@ type FeesStep = { kind: 'pay'; chargeID: number } | { kind: 'earlier' } | { kind
  * API's `fees:changed` on my own socket). Nothing is changed on this screen and nothing is paid through the app. Its rules:
  * utils/feesView.ts.
  */
-export default function FeesScreen({ memberID, onClose, onOpenMember, onOpenSlip, onOpenWhatIs, onOpenHelp }: FeesScreenProps) {
+export default function FeesScreen({ memberID, onClose, onOpenMember, onOpenSlip, onOpenFamilySlip, onOpenWhatIs, onOpenHelp }: FeesScreenProps) {
     const { t } = useTranslation('app');
     const styles = useThemedStyles(makeStyles);
     const { colors } = useTheme();
     const svc = useFeesService();
+    const family = useFamilyFeesService();
+    const sizes = useSizes();
     const realtime = useRealtime();
     const api = useApiClient();
     const members = useFeesStore((s) => s.members);
@@ -85,6 +101,11 @@ export default function FeesScreen({ memberID, onClose, onOpenMember, onOpenSlip
     const [steps, setSteps] = useState<FeesStep[]>([]);
     const [sharing, setSharing] = useState<number | null>(null);
     const [copied, setCopied] = useState<string | null>(null);
+    // task 77: an instalments request being written
+    const [parts, setParts] = useState(PARTS_DEFAULT);
+    const [note, setNote] = useState('');
+    const [asking, setAsking] = useState(false);
+    const [askError, setAskError] = useState<string | null>(null);
     const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const load = useCallback(async () => {
@@ -151,6 +172,9 @@ export default function FeesScreen({ memberID, onClose, onOpenMember, onOpenSlip
                                 onPress={() => onOpenMember(m.MemberID)} testID={`fees-member-${String(m.MemberID)}`} />
                         );
                     })}
+                    {familyRowShown(members) ? (
+                        <Row title={t('familySlip.title')} line={t('familySlip.rowLine')} wrap onPress={onOpenFamilySlip} testID="fees-family-slip" />
+                    ) : null}
                     <Text style={styles.line} testID="fees-footnote">{t('fees.footnote')}</Text>
                     <WhatIsRow name="fees.title" texts={FEES_WHAT_IS} onOpenWhatIs={onOpenWhatIs} onOpenHelp={onOpenHelp} testID="fees-what-is" />
                 </Page>
@@ -164,11 +188,33 @@ export default function FeesScreen({ memberID, onClose, onOpenMember, onOpenSlip
     const rest = otherCharges(one?.charges ?? []);
     const answer = one ? memberAnswer(one.state, t, fmt) : null;
     const more = one ? feesMore(one) : [];
+    const requests = one?.instalmentRequests ?? [];
+    const askable = one ? askableCharges(one.charges, requests) : [];
     const push = (s: FeesStep) => setSteps((x) => [...x, s]);
     const back = () => {
         const b = levelBack(steps);
         if (b === 'close') onClose(); else setSteps(b);
     };
+    // task 77: Pošaljite zahtjev (one call, from the note's page) and Povucite zahtjev (from its asking page)
+    const ask = async (chargeID: number) => {
+        setAsking(true); setAskError(null);
+        const body = askBody(parts, note);
+        const r = await family.instalmentAsk(chargeID, body.Parts, body.Note);
+        setAsking(false);
+        if (!r.success) { setAskError(r.error ?? t('instalments.failed')); return; }
+        setNote(''); setParts(PARTS_DEFAULT);
+        setSteps((x) => [...x.filter((y) => y.kind !== 'askParts' && y.kind !== 'askNote')]);
+        void load();
+    };
+    const withdraw = async (requestID: number) => {
+        setAsking(true); setAskError(null);
+        const r = await family.instalmentWithdraw(requestID);
+        setAsking(false);
+        if (!r.success) { setAskError(r.error ?? t('instalments.failed')); return; }
+        setSteps((x) => x.filter((y) => y.kind !== 'withdraw'));
+        void load();
+    };
+    const startAsk = (chargeID: number) => { setParts(PARTS_DEFAULT); setNote(''); setAskError(null); push({ kind: 'askParts', chargeID }); };
     const openCharge = (c: Charge) => {
         if (!m) return;
         if (chargeOpens(c) === 'slip') onOpenSlip(m.MemberID, c.ChargeID); else push({ kind: 'pay', chargeID: c.ChargeID });
@@ -208,6 +254,10 @@ export default function FeesScreen({ memberID, onClose, onOpenMember, onOpenSlip
                             ) : null}
                             {more.includes('card') ? (
                                 <Row title={t('fees.cardTitle')} value={String(one.ledger.length)} onPress={() => push({ kind: 'card' })} testID="fees-card-toggle" />
+                            ) : null}
+                            {instalmentsShown(one.charges, requests) ? (
+                                <Row title={t('instalments.title')} value={requests.some((r) => r.Status === 'open') ? t('instalments.state.open') : null}
+                                    onPress={() => push({ kind: 'instalments' })} testID="fees-instalments-open" />
                             ) : null}
                         </MoreGroup>
                         <WhatIsRow name="fees.title" texts={FEES_MEMBER_WHAT_IS} onOpenWhatIs={onOpenWhatIs} onOpenHelp={onOpenHelp} testID="fees-what-is" />
@@ -313,6 +363,87 @@ export default function FeesScreen({ memberID, onClose, onOpenMember, onOpenSlip
                             </View>
                         )}
                     </Page>
+                );
+            case 'instalments':
+                // Plaćanje na rate: my requests, then what I may ask for (each a row to its question)
+                return (
+                    <Page header={header(t('instalments.title'), back)} testID="fees-instalments">
+                        <PageAnswer value={String(askable.length)} line={t('instalments.answerLine')} />
+                        {requests.length > 0 ? <Text style={styles.heading} accessibilityRole="header">{t('instalments.mine')}</Text> : null}
+                        {requests.map((r) => {
+                            const c = one.charges.find((x) => x.ChargeID === r.ChargeID) ?? null;
+                            const v = requestRow(r, c ? chargeTitle(t, c) : null, t, fmt);
+                            return (
+                                <Row key={r.RequestID} title={v.title} line={v.line} wrap value={v.value} valueTone={v.tone}
+                                    onPress={() => push({ kind: 'request', requestID: r.RequestID })} testID={`fees-instalment-request-${String(r.RequestID)}`} />
+                            );
+                        })}
+                        {askable.length > 0 ? <Text style={styles.heading} accessibilityRole="header">{t('instalments.askTitle')}</Text> : null}
+                        {askable.map((c) => {
+                            const r = chargeRow(c, chargeTitle(t, c), t, fmt);
+                            return (
+                                <Row key={c.ChargeID} title={r.title} line={r.line} wrap value={r.value} valueLine={r.valueLine} valueWrap
+                                    onPress={() => startAsk(c.ChargeID)} testID={`fees-instalment-ask-${String(c.ChargeID)}`} />
+                            );
+                        })}
+                        <WhatIsRow name="instalments.title" texts={INSTALMENTS_WHAT_IS} onOpenWhatIs={onOpenWhatIs} onOpenHelp={onOpenHelp} testID="fees-instalments-what-is" />
+                    </Page>
+                );
+            case 'askParts': {
+                const c = one.charges.find((x) => x.ChargeID === s.chargeID);
+                if (!c) return null;
+                return (
+                    <Page header={header(t('instalments.title'), back)} testID="fees-instalment-parts"
+                        bottom={<BottomButton label={t('instalments.next')} onPress={() => push({ kind: 'askNote', chargeID: c.ChargeID })} testID="fees-instalment-parts-next" />}>
+                        <Text style={styles.question} accessibilityRole="header">{t('instalments.partsQuestion')}</Text>
+                        <Text style={styles.line}>{`${chargeTitle(t, c)} · ${fmt.money(leftCents(c))}`}</Text>
+                        <Stepper value={parts} onChange={(v) => setParts(typeof v === 'number' ? v : PARTS_DEFAULT)} min={PARTS_RANGE.min} max={PARTS_RANGE.max}
+                            format={(n) => partsWord(n, t)} label={t('instalments.partsQuestion')} testID="fees-instalment-parts-stepper" />
+                        <Text style={styles.line} testID="fees-instalment-part-hint">{partHint(c, parts, t, fmt)}</Text>
+                    </Page>
+                );
+            }
+            case 'askNote': {
+                const c = one.charges.find((x) => x.ChargeID === s.chargeID);
+                if (!c) return null;
+                return (
+                    <Page header={header(t('instalments.title'), back)} testID="fees-instalment-note"
+                        bottom={<BottomButton label={t('instalments.send')} busy={asking} onPress={() => { void ask(c.ChargeID); }} testID="fees-instalment-send" />}>
+                        <Text style={styles.question} accessibilityRole="header">{t('instalments.noteQuestion')}</Text>
+                        <Text style={styles.line}>{`${chargeTitle(t, c)} · ${partsWord(parts, t)}`}</Text>
+                        <TextInput style={[styles.input, { minHeight: sizes.heights.bottomButton * 2 }]} value={note} onChangeText={setNote} maxLength={NOTE_MAX}
+                            multiline placeholder={t('instalments.notePlaceholder')} placeholderTextColor={colors.textSecondary}
+                            accessibilityLabel={t('instalments.noteQuestion')} testID="fees-instalment-note-input" />
+                        {askError ? <Text style={[styles.note, { color: toneColors(colors, 'bad').text }]} testID="fees-instalment-error">{askError}</Text> : null}
+                    </Page>
+                );
+            }
+            case 'request': {
+                const r = requests.find((x) => x.RequestID === s.requestID);
+                if (!r) return null;
+                const c = one.charges.find((x) => x.ChargeID === r.ChargeID) ?? null;
+                const a = requestAnswer(r, t);
+                return (
+                    <Page header={header(t('instalments.title'), back)} testID={`fees-instalment-page-${String(r.RequestID)}`}>
+                        <PageAnswer tone={{ kind: a.kind, word: a.word }} line={a.line} testID="fees-instalment-answer" />
+                        <Text style={styles.line}>{`${c ? chargeTitle(t, c) : t('instalments.charge')} · ${partsWord(r.Parts, t)}`}</Text>
+                        {r.Note ? <Text style={styles.line}>{t('instalments.yourNote', { note: r.Note })}</Text> : null}
+                        {r.Status === 'open' ? (
+                            <Row title={t('instalments.withdraw')} danger onPress={() => { setAskError(null); push({ kind: 'withdraw', requestID: r.RequestID }); }}
+                                testID="fees-instalment-withdraw" />
+                        ) : null}
+                    </Page>
+                );
+            }
+            case 'withdraw':
+                return (
+                    <Ask header={{ title: t('instalments.title'), back: { label: t('common.back'), onPress: back } }}
+                        question={t('instalments.withdrawQuestion')} body={t('instalments.withdrawBody')} error={askError}
+                        actions={[
+                            { label: t('common.cancel'), look: 'secondary', onPress: back },
+                            { label: t('instalments.withdrawYes'), look: 'danger', busy: asking, onPress: () => { void withdraw(s.requestID); } },
+                        ]}
+                        testID="fees-instalment-withdraw-ask" />
                 );
         }
     };

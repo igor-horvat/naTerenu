@@ -241,11 +241,14 @@ describe('THE PROCS, HELD TO THEIR RULES (PLAN §4.5, §5.12)', () => {
     it('ONE place a payment is made (PaymentMake), ONE place a charge\'s paid amount moves (ChargePaidRecalc, PaymentMake), ONE place a credit is spent', () => {
         const writersOf = (re: RegExp) => allProcs().filter((p) => re.test(p.sql)).map((p) => p.name).sort();
         expect(writersOf(/INSERT INTO `Payments`/)).toEqual(['PaymentMake']);
-        expect(writersOf(/INSERT INTO `PaymentAllocations`/)).toEqual(['MemberCreditApply', 'PaymentMake']);
+        // task 77: the credit is spent in ONE place, MemberCreditSpend (MemberCreditApply = it on the oldest open charges)
+        expect(writersOf(/INSERT INTO `PaymentAllocations`/)).toEqual(['MemberCreditSpend', 'PaymentMake']);
         expect(writersOf(/(SET|,)\s*(ch\.)?`PaidCents` = /)).toEqual(['ChargePaidRecalc', 'PaymentMake']);
-        expect(writersOf(/CALL `PaymentMake`\(/)).toEqual(['BankLinePay', 'ClubCashPaymentAdd']);
-        // the confirmation's number (PaymentMake) and the uplatnica / isplatnica of a treasury entry (task 22: its one writer)
-        expect(writersOf(/CALL `CashNumberNext`\(/)).toEqual(['PaymentMake', 'TreasuryEntryInsert']);
+        // task 77: a group of payments (one per child of a family payment) is PaymentMake's, once per member
+        expect(writersOf(/CALL `PaymentMake`\(/)).toEqual(['BankLinePay', 'ClubCashPaymentAdd', 'PaymentGroupMake']);
+        // the confirmation's number (PaymentMake; a group's: PaymentGroupMake, one for the family) and the uplatnica / isplatnica of a
+        // treasury entry (task 22: its one writer)
+        expect(writersOf(/CALL `CashNumberNext`\(/)).toEqual(['PaymentGroupMake', 'PaymentMake', 'TreasuryEntryInsert']);
         // a credit pays the next charge: every place a charge is issued calls the credit rule BEFORE its slips
         for (const [dir, name] of [['Fees', 'ChargeRunIssueDo'], ['Fees', 'ClubChargeIssueOne'], ['Fees', 'FeeOpeningInsert']]) {
             const sql = proc(dir, name);
@@ -261,9 +264,11 @@ describe('THE PROCS, HELD TO THEIR RULES (PLAN §4.5, §5.12)', () => {
             expect(allProcs().filter((p) => new RegExp(`DELETE FROM \`${t}\``).test(p.sql)).map((p) => p.name)).toEqual([]);
         }
         const u = st('ClubPaymentUndo');
-        expect(u).toMatch(/UPDATE `PaymentAllocations` SET `Status` = 'undone', `UndoneAt` = NOW\(\) WHERE `PaymentID` = _PaymentID AND `Status` = 'active';/);
+        // task 77: the payment, or every payment of its group, one by one
+        expect(u).toMatch(/IF mygroup > 0 THEN\s+INSERT INTO `tmpUndoPayments` \(`PaymentID`, `MemberID`\)\s+SELECT p\.`PaymentID`, IFNULL\(p\.`MemberID`, 0\) FROM `Payments` p WHERE p\.`GroupID` = mygroup AND p\.`Status` = 'active';/);
+        expect(u).toMatch(/UPDATE `PaymentAllocations` SET `Status` = 'undone', `UndoneAt` = NOW\(\) WHERE `PaymentID` = mypid AND `Status` = 'active';/);
         expect(u).toMatch(/SET `Status` = 'unmatched', `PaymentID` = NULL, .*`AutoOff` = 1/s);
-        expect(u).toMatch(/CALL `TreasuryPaymentHook`\(_PaymentID, 'undone'\)/);
+        expect(u).toMatch(/CALL `TreasuryPaymentHook`\(mypid, 'undone'\)/);
         expect(st('PaymentMake')).toMatch(/CALL `TreasuryPaymentHook`\(_PaymentID, 'made'\)/);
     });
 

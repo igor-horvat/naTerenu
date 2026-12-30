@@ -81,6 +81,9 @@ MyProc:BEGIN
             WHERE `ClubID` = _ClubID AND `Status` = 'asked';
     ELSE
         UPDATE `Clubs` SET `Status` = _Status, `StatusAt` = NOW() WHERE `ClubID` = _ClubID;
+        IF _Status = 'active' THEN
+            CALL `SubscriptionStart`(_ClubID, NULL);   -- the free days begin, once per club (task 84)
+        END IF;
     END IF;
     COMMIT;
     SELECT 'club' AS _set, _ClubID AS `ClubID`, _Status AS `Status`, myold AS `OldStatus`;
